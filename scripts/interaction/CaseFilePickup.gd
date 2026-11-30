@@ -53,10 +53,6 @@ func _build_visual() -> void:
 func execute_interaction(_player) -> void:
 	if not is_active:
 		return
-	is_active = false
-	set_highlight(false)
 	GameManager.has_case_file = true
 	ObjectiveManager.complete_objective("take_case")
-	if _visual != null:
-		_visual.visible = false
-	queue_free()
+	animate_pickup_to_camera()

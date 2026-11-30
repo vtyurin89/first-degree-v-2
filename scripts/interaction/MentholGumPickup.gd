@@ -47,8 +47,6 @@ func _build_visual() -> void:
 func execute_interaction(_player) -> void:
 	if not is_active:
 		return
-	is_active = false
-	set_highlight(false)
 	GameManager.add_flag(FLAG_TAKEN)
 	GameManager.add_energy(1)
-	queue_free()
+	animate_pickup_to_camera()

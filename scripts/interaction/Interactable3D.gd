@@ -128,3 +128,31 @@ func _ensure_proxy() -> void:
 
 func execute_interaction(_player) -> void:
 	pass
+
+
+func animate_pickup_to_camera() -> void:
+	is_active = false
+	set_highlight(false)
+	for node in find_children("*", "CollisionShape3D", true, false):
+		var shape := node as CollisionShape3D
+		if shape != null:
+			shape.set_deferred("disabled", true)
+	if _volume != null:
+		_volume.monitorable = false
+
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		queue_free()
+		return
+
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.set_ease(Tween.EASE_IN_OUT)
+	tween.set_trans(Tween.TRANS_QUAD)
+
+	var target_pos := camera.global_position + camera.global_transform.basis * Vector3(0, 0.0, -0.5)
+	tween.tween_property(self, "global_position", target_pos, 0.28)
+	tween.tween_property(self, "rotation:z", rotation.z - deg_to_rad(15.0), 0.28)
+
+	tween.set_parallel(false)
+	tween.tween_callback(queue_free)

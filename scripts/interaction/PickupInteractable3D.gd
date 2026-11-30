@@ -17,17 +17,4 @@ func execute_interaction(player) -> void:
 		return
 	if on_pickup.is_valid():
 		on_pickup.call(player)
-	_consume()
-
-
-func _consume() -> void:
-	is_active = false
-	set_highlight(false)
-	visible = false
-	for node in find_children("*", "CollisionShape3D", true, false):
-		var shape := node as CollisionShape3D
-		if shape != null:
-			shape.set_deferred("disabled", true)
-	if _volume != null:
-		_volume.monitorable = false
-	queue_free()
+	animate_pickup_to_camera()
