@@ -610,19 +610,19 @@ func _build_corridor() -> void:
 
 
 func _build_lobby() -> void:
-	# Reception desk and duty station.
-	_make_box(Vector3(2.4, 1.0, 0.6), Vector3(0.0, 0.5, -5.5), _mat_wood)
-	_make_box(Vector3(2.5, 0.05, 0.68), Vector3(0.0, 1.025, -5.5), _mat_wood_light, false)
-	_add_wall_sign(Vector3(0.0, 0.76, -5.8), PI, "INFORMATION", Vector2(1.0, 0.16), 28, 0.0040, _mat_plate, WorldPalette.SIGN_TEXT)
-	_add_crt_monitor(Vector3(0.45, 1.05, -5.52), 0.0, true)
-	_add_desk_phone(Vector3(-0.48, 1.05, -5.45), 0.0)
-	_add_paper_stack(Vector3(-0.05, 1.05, -5.42), 2, false)
-	_add_mug(Vector3(0.95, 1.05, -5.34))
-	_add_in_tray(Vector3(-0.94, 1.05, -5.52))
+	# Reception faces the waiting bench, leaving the entrance aisle clear.
+	var desk := Vector3(-1.16, 0.0, -4.75)
+	_make_box(Vector3(0.6, 1.0, 2.4), desk + Vector3.UP * 0.5, _mat_wood)
+	_make_box(Vector3(0.68, 0.05, 2.5), desk + Vector3.UP * 1.025, _mat_wood_light, false)
+	_add_wall_sign(desk + Vector3(0.3, 0.76, 0), PI * 0.5, "INFORMATION", Vector2(1.0, 0.16), 28, 0.0040, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_chair(desk + Vector3(-0.72, 0, 0), -PI * 0.5)
+	_add_crt_monitor(desk + Vector3(0.02, 1.05, 0.45), -PI * 0.5, true)
+	_add_desk_phone(desk + Vector3(-0.05, 1.05, -0.48), -PI * 0.5)
+	_add_paper_stack(desk + Vector3(-0.08, 1.05, -0.05), 2, false, -PI * 0.5)
+	_add_mug(desk + Vector3(-0.16, 1.05, 0.95))
+	_add_in_tray(desk + Vector3(0.02, 1.05, -0.94))
 
-	# Local +Z is the backrest. Leave clearance for the baseboard on each side.
-	for side: float in [-1, 1]:
-		_add_bench(Vector3(side * 2.04, 0, -3.5), side * PI * 0.5, 1.5, true)
+	_add_bench(Vector3(2.04, 0, -3.5), PI * 0.5, 1.5, true)
 	_add_paper_stack(Vector3(2.04, 0.47, -3.72), 1, true, PI * 0.5)
 
 	# Entrance mat, sickly plant, brochure rack and bin.
