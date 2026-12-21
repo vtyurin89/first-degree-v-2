@@ -9,6 +9,8 @@ const SETTINGS_PATH := "user://settings.cfg"
 var skip_prologue := false
 var dev_tools_enabled := true
 var menu_vhs := true
+var master_volume := 100
+var ambience_volume := 100
 
 
 func _ready() -> void:
@@ -22,6 +24,16 @@ func load_settings() -> void:
 		skip_prologue = bool(config.get_value("gameplay", "skip_prologue", false))
 		dev_tools_enabled = bool(config.get_value("general", "dev_tools", true))
 		menu_vhs = bool(config.get_value("general", "menu_vhs", true))
+		master_volume = clampi(int(config.get_value("audio", "master", 100)), 0, 100)
+		ambience_volume = clampi(int(config.get_value("audio", "ambience", 100)), 0, 100)
+
+
+func set_volumes(master: int, ambience: int) -> void:
+	if master_volume == master and ambience_volume == ambience:
+		return
+	master_volume = clampi(master, 0, 100)
+	ambience_volume = clampi(ambience, 0, 100)
+	save_settings()
 
 
 func set_menu_vhs(enabled: bool) -> void:
@@ -53,4 +65,6 @@ func save_settings() -> void:
 	config.set_value("gameplay", "skip_prologue", skip_prologue)
 	config.set_value("general", "dev_tools", dev_tools_enabled)
 	config.set_value("general", "menu_vhs", menu_vhs)
+	config.set_value("audio", "master", master_volume)
+	config.set_value("audio", "ambience", ambience_volume)
 	config.save(SETTINGS_PATH)

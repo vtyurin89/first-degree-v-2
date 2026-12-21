@@ -7,6 +7,11 @@ var _title: Label
 var _close_x: Button
 var _tab_general: Button
 var _tab_controls: Button
+var _tab_sound: Button
+var _pages: TabContainer
+var _sound_page: VBoxContainer
+var _master_volume: HSlider
+var _ambience_volume: HSlider
 var _general_page: VBoxContainer
 var _controls_page: VBoxContainer
 var _language_label: Label
@@ -99,14 +104,21 @@ func _build() -> void:
 	_tab_controls.pressed.connect(func() -> void: _set_tab("controls"))
 	tabs.add_child(_tab_controls)
 
-	var pages := VBoxContainer.new()
-	pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(pages)
+	_tab_sound = _make_tab_button()
+	_tab_sound.pressed.connect(func() -> void: _set_tab("sound"))
+	tabs.add_child(_tab_sound)
+
+	_pages = TabContainer.new()
+	_pages.tabs_visible = false
+	_pages.use_hidden_tabs_for_min_size = true
+	_pages.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_pages.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(_pages)
 
 	_general_page = VBoxContainer.new()
 	_general_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_general_page.add_theme_constant_override("separation", 14)
-	pages.add_child(_general_page)
+	_pages.add_child(_general_page)
 
 	var language_row := HBoxContainer.new()
 	language_row.add_theme_constant_override("separation", 10)
@@ -184,7 +196,7 @@ func _build() -> void:
 	_controls_page = VBoxContainer.new()
 	_controls_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_controls_page.add_theme_constant_override("separation", 6)
-	pages.add_child(_controls_page)
+	_pages.add_child(_controls_page)
 
 	_add_control_row("WASD / ARROWS", "CONTROLS_MOVE")
 	_add_control_row("MOUSE", "CONTROLS_LOOK")
@@ -198,6 +210,14 @@ func _build() -> void:
 	controls_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	controls_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_controls_page.add_child(controls_spacer)
+
+	_sound_page = VBoxContainer.new()
+	_sound_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_sound_page.add_theme_constant_override("separation", 14)
+	_pages.add_child(_sound_page)
+	_master_volume = _add_volume_row("SETTINGS_MASTER_VOLUME", GameSettings.master_volume)
+	_ambience_volume = _add_volume_row("SETTINGS_AMBIENCE_VOLUME", GameSettings.ambience_volume)
+	tree_exiting.connect(AudioManager.apply_saved_volumes)
 
 	var footer := HBoxContainer.new()
 	vbox.add_child(footer)
@@ -222,6 +242,42 @@ func _build() -> void:
 	_style_primary(_save_button)
 	_save_button.pressed.connect(_on_save_pressed)
 	footer.add_child(_save_button)
+
+
+func _add_volume_row(key: String, initial: int) -> HSlider:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.custom_minimum_size.y = 40
+	_sound_page.add_child(row)
+	var caption := Label.new()
+	caption.text = key
+	caption.theme_type_variation = UITheme.LOG
+	caption.add_theme_color_override("font_color", UIPalette.TEXT)
+	caption.custom_minimum_size.x = 220
+	row.add_child(caption)
+
+	var slider := HSlider.new()
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.max_value = 100
+	slider.step = 1
+	slider.value = initial
+	slider.add_theme_stylebox_override("slider", UIPalette.make_style(UIPalette.GREY_LINE, UIPalette.GREY_LINE, 0, 1, 2))
+	for state in ["grabber_area", "grabber_area_highlight"]:
+		slider.add_theme_stylebox_override(state, UIPalette.make_style(UIPalette.SELECTED_BG, UIPalette.SELECTED_BG, 0, 1, 2))
+	row.add_child(slider)
+
+	var percent := Label.new()
+	percent.text = "%d%%" % initial
+	percent.custom_minimum_size.x = 56
+	percent.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	percent.add_theme_color_override("font_color", UIPalette.TEXT)
+	row.add_child(percent)
+	slider.value_changed.connect(func(value: float) -> void:
+		percent.text = "%d%%" % value
+		AudioManager.apply_volumes(_master_volume.value, _ambience_volume.value)
+	)
+	return slider
 
 
 func _make_tab_button() -> Button:
@@ -267,6 +323,7 @@ func _apply_texts() -> void:
 	_title.text = tr("SETTINGS_TITLE")
 	_tab_general.text = tr("SETTINGS_TAB_GENERAL")
 	_tab_controls.text = tr("SETTINGS_TAB_CONTROLS")
+	_tab_sound.text = tr("SETTINGS_TAB_SOUND")
 	_language_label.text = tr("SETTINGS_LANGUAGE")
 	_language_ru.text = tr("LANGUAGE_RU")
 	_language_en.text = tr("LANGUAGE_EN")
@@ -288,8 +345,8 @@ func _apply_texts() -> void:
 
 func _set_tab(tab: String) -> void:
 	_active_tab = tab
-	_general_page.visible = tab == "general"
-	_controls_page.visible = tab == "controls"
+	var page: Control = {"general": _general_page, "controls": _controls_page, "sound": _sound_page}[tab]
+	_pages.current_tab = _pages.get_tab_idx_from_control(page)
 	_style_tabs()
 
 
@@ -297,6 +354,8 @@ func _on_locale_changed(_locale: String) -> void:
 	_apply_texts()
 	if _active_tab == "controls":
 		_tab_controls.grab_focus()
+	elif _active_tab == "sound":
+		_tab_sound.grab_focus()
 	else:
 		_tab_general.grab_focus()
 
@@ -318,6 +377,7 @@ func _on_save_pressed() -> void:
 	GameSettings.set_skip_prologue(_draft_skip_prologue)
 	GameSettings.set_dev_tools_enabled(_draft_dev_tools)
 	GameSettings.set_menu_vhs(_menu_vhs.button_pressed)
+	GameSettings.set_volumes(int(_master_volume.value), int(_ambience_volume.value))
 	if LocalizationManager.current_locale != _draft_locale:
 		LocalizationManager.set_locale(_draft_locale)
 	closed.emit()
@@ -326,6 +386,7 @@ func _on_save_pressed() -> void:
 func _style_tabs() -> void:
 	_style_tab(_tab_general, _active_tab == "general")
 	_style_tab(_tab_controls, _active_tab == "controls")
+	_style_tab(_tab_sound, _active_tab == "sound")
 
 
 func _style_tab(button: Button, active: bool) -> void:

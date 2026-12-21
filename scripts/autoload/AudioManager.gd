@@ -41,6 +41,22 @@ func menu_stream(id: String) -> AudioStream:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_bus()
+	apply_saved_volumes()
+
+
+func apply_saved_volumes() -> void:
+	apply_volumes(GameSettings.master_volume, GameSettings.ambience_volume)
+
+
+func apply_volumes(master: float, ambience: float) -> void:
+	_set_volume(AudioServer.get_bus_index("Master"), master)
+	_set_volume(_bus_index, ambience)
+
+
+func _set_volume(bus: int, percent: float) -> void:
+	if percent > 0:
+		AudioServer.set_bus_volume_linear(bus, percent / 100.0)
+	AudioServer.set_bus_mute(bus, percent <= 0)
 
 
 func set_zone(_zone_name: String, room_size: float, damping: float, cutoff_hz: float) -> void:

@@ -94,3 +94,7 @@ static func _register_line(theme: Theme, variation: String, font_size: int) -> v
 static func _register_check(theme: Theme, variation: String, font_size: int) -> void:
 	theme.set_type_variation(variation, "CheckBox")
 	theme.set_font_size("font_size", variation, font_size)
+	var outline := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	outline.fill_rect(Rect2i(1, 1, 14, 14), UIPalette.TEXT)
+	outline.fill_rect(Rect2i(3, 3, 10, 10), Color.TRANSPARENT)
+	theme.set_icon("unchecked", variation, ImageTexture.create_from_image(outline))
