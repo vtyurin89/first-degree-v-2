@@ -1,6 +1,119 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="96" viewBox="0 0 64 96">
-  <circle cx="32" cy="22" r="14" fill="#8fa6c2"/>
-  <path d="M20 12 Q32 2 44 12 Q38 6 32 6 Q26 6 20 12 Z" fill="#223143"/>
-  <rect x="12" y="38" width="40" height="56" fill="#4d6b94"/>
-  <rect x="26" y="44" width="12" height="50" fill="#223143" opacity="0.4"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="2000" viewBox="0 0 720 1000">
+  <!-- Martin Weller: neutral and serious. Each cell is 360 by 1000 units. -->
+  <defs>
+    <linearGradient id="shirt" x1="0%" y1="0%" x2="98%" y2="32%">
+      <stop stop-color="#b9c3c4"/><stop offset=".6" stop-color="#82939f"/><stop offset="1" stop-color="#566272"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0%" y1="0%" x2="25%" y2="100%">
+      <stop stop-color="#bd9988"/><stop offset=".6" stop-color="#e1c4aa"/><stop offset="1" stop-color="#c09b87"/>
+    </linearGradient>
+    <g id="martin" stroke-linejoin="round" stroke-linecap="round">
+      <!-- Oxfords and charcoal slacks -->
+      <g stroke="#0d1119" stroke-width="2.5">
+        <path fill="#1c1c21" d="M75 914l70 6-4 49-8 9-33-1-2-8-44 17-44-2q-4-16 9-21l41-19zM221 919l63-7 12 32 34 21q10 6 7 22l-58 3-37-19-3 9-29-2-2-19z"/>
+        <path fill="#313643" d="M94 394l158-5 16 103-5 114 9 73 15 139 5 77-6 10 8 24-51 16-37-1 2-23-8-39-5-101-10-66-14-170-12 103-5 80-9 85 5 86-5 22 5 19-9 25-42-5-40-15 9-26-2-40 3-98 8-84-5-107 3-96z"/>
+      </g>
+      <path fill="#151b27" d="M91 416l144-11-34 60-48 38-42 26 33-9-9 89-11 60-30 27 35-12-24 19 24 6-20 174-31 31 37-11-20 19 45 11 8-13-6-21 7-20-5-87 9-85 16-182 16 167 9 69 5 100 8 40-2 22 36 2 45-16-51-6 32-19-40 7-10-100 7-99-18-36 37 15-30-29-17-124 46-77-50 38 24-36 33-34-5-22z"/>
+      <path fill="#444b57" d="M84 497l20 39-16 107-8-75zm5 221 12-10-12 147-10 37zm148-213 10 146-24-93zm-4 210 20 12 20 144-24-65z"/>
+      <path fill="none" stroke="#56575f" stroke-width="2" d="M17 968l34-5 31-20m189 4 22 15 28 5"/>
+      <path fill="none" stroke="#0a0c12" stroke-width="5" d="M10 980l42 1 43-16m161 8 25 12 54-3"/>
+      <!-- Shirt and creases -->
+      <path fill="url(#shirt)" stroke="#151c2a" stroke-width="2.5" d="M142 129l-69 31-21 34 15 91 21 62-4 40 10 17 74 5 91-15 5-23-9-62 35-114-21-35-60-30z"/>
+      <path fill="#435164" d="M80 198l37 99-26-15 33 53-32-14 3 19 33 34-28-12 36 36-39 3-10-15 4-40-23-64zm187-6-35 77 9-7-28 53 24-7-29 37 38-14-37 33 30-10-36 32-84 16 45 5 90-14 8-23-10-64z"/>
+      <path fill="#c3cccb" d="M101 163l23-12 25 49-29-15 17 62-25-36 9 57-23-43zm15 151 38 19-26-2 29 43zm69-102 44-32-28 48-15 51z"/>
+      <path fill="none" stroke="#354052" stroke-width="1.7" d="M176 205l4 101-3 66 8 26m10-162 48-4-5 57-22 8-17-6z"/>
+      <path fill="#263441" d="M202 232l-2-19 6-1 2 19z"/><path fill="#a49e8c" d="M203 213h2l2 29-2 1z"/>
+      <!-- Loose burgundy tie -->
+      <path fill="#55323d" stroke="#251e2c" stroke-width="2" d="M141 179l29 3-5 25 4 72 3 92-17 26-18-25 13-162-10-21z"/>
+      <path fill="#342335" d="M144 186l18 6-8 16 8 48-9 104 5 26 12-17-5-101-2-61 5-23z"/>
+      <path fill="#875152" d="M146 189l9 5-3 9zm5 32 4 16-10 111z"/>
+      <!-- Belt, clipped shield -->
+      <path fill="#221d22" stroke="#0f131b" stroke-width="2" d="M88 395q66 10 170-9l2 25q-73 16-174 8z"/>
+      <path fill="#99907b" d="M136 400l39-1 2 23-40 2z"/><path fill="#393238" d="M141 404l30-1 1 15-30 1z"/>
+      <path fill="#1d1b21" stroke="#0c0e18" stroke-width="2" d="M188 395l45-6 6 55-42 8z"/>
+      <path fill="#b49965" d="M195 407l6-6 10 1 9-5 8 4 3 20q0 11-13 20-16-4-20-16z"/>
+      <circle cx="214" cy="418" r="12" fill="#5a4a39"/><path fill="#dec28c" d="M213 407l3 7 8 1-6 5 2 8-6-5-7 5 2-8-6-5 8-1z"/>
+      <!-- Rolled-up sleeve, left hand in pocket -->
+      <path fill="url(#shirt)" stroke="#202736" stroke-width="2" d="M76 159Q53 162 47 195L26 294l-7 29 56 24 20-74-7-66"/>
+      <path fill="#556575" d="M84 205l-13 70-32 19 27-4-36 20 40 21 19-68z"/>
+      <path fill="#c39f88" stroke="#392b32" stroke-width="2" d="M26 319l44 10-1 34 41 73-25 30-54-78-11-31z"/>
+      <path fill="#876764" d="M33 332l35 2-1 27 36 67-26 20-27-67 31 45-33-68z"/>
+      <path fill="#91a1ab" stroke="#253140" stroke-width="2" d="M23 292l62 21-9 32-60-19z"/>
+      <path fill="#c2c9c6" d="M24 296l28 12-22 1-10 14z"/>
+      <path fill="#202534" stroke="#161822" stroke-width="1.6" d="M77 448l44-32-24 49-26 23z"/>
+      <!-- Manila case file tucked under the right arm -->
+      <g transform="rotate(12 228 341)">
+        <path fill="#6b5744" stroke="#28222a" stroke-width="2" d="M150 255h43l9 9h99v194H150z"/>
+        <path fill="#c2b9a2" d="M154 265l141-4 3 186H154z"/>
+        <path fill="#a4916d" stroke="#4a3831" stroke-width="1.7" d="M150 274l151-5v189H150z"/>
+        <path fill="#827054" d="M157 275l8 178 130-4-4-40-37-72-62 3-30-40 5-25z"/>
+        <path fill="#d7ceaf" d="M169 289h66v26h-66z"/>
+        <path fill="#554e46" d="M175 294h31v4h-31zm0 9h54v1h-54zm0 4h39v1h-39z"/>
+        <path fill="#753c39" d="M245 288h37v9h-37z"/>
+      </g>
+      <!-- Forearm wraps around the folder -->
+      <path fill="url(#shirt)" stroke="#1c2432" stroke-width="2.2" d="M267 160q25 5 30 30l25 85 4 31 11 24-52 29-13-28-9-44-5-55-12-34"/>
+      <path fill="#455368" d="M258 204l25 69-2-32 16 45-16 8 34-4-26 19 29-10 6 28-38 15-19-64z"/>
+      <path fill="#afbabe" d="M278 172l12 28 28 78-14-19-17-51z"/>
+      <path fill="#bea08b" stroke="#332932" stroke-width="2" d="M284 329l46-10 6 35-6 20-15 9-113 18-11-37 87-25z"/>
+      <path fill="#876663" d="M282 331l44-8 5 14-29 6-17 19-38 12 51-6-90 30-7-13 34-13-36 5-2-10z"/>
+      <path fill="#d5b39a" d="M321 348l12-5-6 25-16 7-65 13 61-19z"/>
+      <path fill="#8c9ca6" stroke="#2d3747" stroke-width="2" d="M268 305l58-14 12 37-58 17z"/>
+      <path fill="#5a6776" d="M270 307l18 10-10 3 4 20 54-13-4-7-33 4-2-21z"/>
+      <path fill="#ccd0c9" d="M277 307l45-13-13 9-21 7z"/>
+      <path fill="#c6a48c" stroke="#432f32" stroke-width="1.8" d="M208 365l-29-18-19-5-27 4-4 7 8 3-15 5q-5 5 1 9l-3 6 4 5 3 9 21 9 25 3 34-6z"/>
+      <path fill="#896665" d="M136 354l25-3 21 14-26-9-19 2zm-13 15 35-5 14 7-19-3zm2 12 27-5 16 8-18-4zm5 9 18-2 21 6 27-8 9 8-34 7-26-4z"/>
+      <path fill="#22242d" d="M196 360l15-3 13 43-17 4z"/>
+      <circle cx="211" cy="379" r="15" fill="#8d8e85"/><circle cx="211" cy="379" r="12" fill="#252d38"/>
+      <path fill="none" stroke="#c6c5af" stroke-width="1.6" d="M207 372l4 7 8-2"/>
+      <!-- Neck and unbuttoned collar -->
+      <path fill="#ac8476" stroke="#392735" stroke-width="1.6" d="M142 100l-3 37-11 11 27 41 53-46-5-58z"/>
+      <path fill="#654950" d="M142 109l59-17-5 33-30 28-10 23-5-22-12-11z"/>
+      <path fill="#d4b298" d="M202 118l2 20-39 32 24-31z"/>
+      <path fill="#b0bfc2" stroke="#334053" stroke-width="1.8" d="M139 119l-19 23 7 56 22-23-15-31zm65-9 18 27-36 72-22-31 42-39z"/>
+      <path fill="#657381" d="M126 152l19 23-15 14zm41 27 41-37-25 44 2 14z"/>
+      <!-- Jaw, ears, cheek planes -->
+      <path fill="#261f24" d="M139 57l11-35 67 18 7 38-11 29-10 12-5-9-65-5-7-29z"/>
+      <path fill="#b38c7b" stroke="#352631" stroke-width="1.4" d="M132 78q-12-13-12-2l5 18q3 6 10 2z"/>
+      <path fill="url(#face)" stroke="#35232b" stroke-width="1.5" d="M130 42l29-20 44 13 8 37-5 28-10 15-28 22-17-2-18-21-5-29 2-18z"/>
+      <path fill="#a67b71" d="M130 42l25-18 46 12 7 41-8 13-5-31-9-12-16 2-20 10 6-9-19 12 3-10-10 14zm72 41 4 13-12 18-26 21-16-2-9-13 13 6 18-3 15-17-1-10z"/>
+      <path fill="#846062" d="M197 85l6-12 3 24-12 17-13 10 12-20-1-9z"/>
+      <path fill="#c69d86" stroke="#372530" stroke-width="1.4" d="M203 79q11-16 16-6l-4 17q-3 10-13 9"/>
+      <path fill="#795256" d="M206 83q7-13 10-7l-4 11-4 4 1-8z"/>
+      <path fill="#edcdb1" d="M161 79l-6 18 7 1-3-7zm9 10 17-3-9 8z"/>
+      <path fill="#ae8076" d="M153 78l-6 19 8 5 12-4-7-3-4 3-5-2z"/>
+      <path fill="none" stroke="#583b3e" stroke-width="1.1" d="M151 89l-4 8 6 3m6 0 5-2 2 1"/>
+      <path fill="#ad7f73" d="M151 118l15-1-5 4-8-1z"/>
+      <!-- Five o'clock shadow -->
+      <path fill="#503e48" opacity=".2" d="M130 94l9 14 8 12 12 3 14-4 21-23 4 12-29 28-17-2-18-20z"/>
+      <path fill="none" stroke="#755555" stroke-width=".9" d="M136 108l1 4m3 1 1 4m3 1 2 4m5 5 1 3m4-2 1 4m6-4-1 4m6-5-1 4m6-6-1 3m5-7-1 3m6-8-1 4m5-9-1 4m4-9-1 4"/>
+      <!-- Swept, slightly unruly chestnut hair -->
+      <path fill="#33282a" stroke="#18171e" stroke-width="1.8" d="M128 81l-6-19-9-10 8 2-10-17 10 3-6-15 13 6q14-18 44-17l-12-7q24-2 36 14l7-9-1 11q11-6 24 6l-13-1q17 8 17 26l-6-7 4 23-5-7-3 17q-6-17-16 2l-4 5-5-28-7-17-16 7 8-8q-17 11-37 14l8-6-17 4-4 27z"/>
+      <path fill="#5a4136" d="M119 31l14 5q14-16 38-17l-17 9 23-6-39 20 10-10-16 10zm50-20q17 1 25 14l-11-6 4 6zm30 16 10-2-4 3 12 6-14-1 11 9z"/>
+      <path fill="#80604a" d="M134 34l14-10-6 7 18-9-17 12zm24-4 22-11-8 7z"/>
+      <path fill="#201d24" d="M123 51l14 2 45-18-17 10 22-8 8 12-8-6-10 8 3-6-29 11 6-7-22 6-6 22zm80-11 19 16-13-4 6 10-7-3 3 10-9 13-5-28z"/>
+      <path fill="none" stroke="#211c24" stroke-width="1.3" d="M188 35q-12 21-32 23m33-21-13 18m13-17q11 6 12 27m-12-44q-17-17-44-8m58 12q14-5 22 10"/>
+    </g>
+    <g id="eyes">
+      <path fill="#b28a7f" d="M131 73l11-6 11 6-5 11-10-1zm33 0 10-6 21 3-10 14-14 1z"/>
+      <path fill="#e2d4bc" d="M133 75l7-3 10 4-4 4-8-1zm34 2 9-5 14 1-8 7-12 1z"/>
+      <path fill="#485b60" stroke="#211d27" stroke-width="1.1" d="M137 73l9 1q1 7-5 6-5-1-4-7zm35 2 10-3q2 8-5 9-6-1-5-6z"/>
+      <g fill="#181922"><circle cx="141" cy="76" r="3"/><circle cx="177" cy="76" r="3.4"/></g>
+      <g fill="#fff1d2"><circle cx="142.5" cy="75" r=".95"/><circle cx="179" cy="75" r="1.1"/></g>
+      <path fill="#29202a" d="M131 73l8-2q7 0 12 6l-11-3-5 1 2 3zm35 5q7-10 25-6l-4 4v-2l-11 .2zm5 3 12-2-5 3zm-34-2 10 1-5 1z"/>
+      <path fill="none" stroke="#89625f" stroke-width=".9" d="M134 70q7-3 13 1m24 0q7-4 16-2m-14 16 9-2m-43 0 7 1"/>
+    </g>
+  </defs>
+  <use xlink:href="#martin"/>
+  <use xlink:href="#eyes"/>
+  <path fill="#3a292a" d="M131 65l7-4 14 4 1 4-15-5zm33 2 2-4 17-4 11 4-12-1-15 6z"/>
+  <path fill="#9a685f" d="M144 110l11-2 9 1 11-2-11 7-11 1z"/>
+  <path fill="#442a33" d="M142 110l14 .5q13 0 21-5l-3 4-12 3-13-.5z"/>
+  <g transform="translate(360 0)">
+    <use xlink:href="#martin"/>
+    <use xlink:href="#eyes" transform="translate(0 11.4) scale(1 .85)"/>
+    <path fill="#35252b" d="M130 64l8-2 15 5-1 4-14-6zm33 2 4 1 16-6 11 3-12 .5-16 7z"/>
+    <path fill="#986560" d="M145 111l9-3 16 2-8 4-10-1z"/>
+    <path fill="#442a33" d="M142 112l5-3 20 1 7 3-11-1.5-16-.5z"/>
+  </g>
 </svg>
