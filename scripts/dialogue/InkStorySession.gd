@@ -53,6 +53,7 @@ func start() -> void:
 		dialogue_ended.emit()
 		return
 	_ink_ended = false
+	_current_meta = {}
 	if _can_restore_ink_state():
 		_story.state.load_json(DialogueStateManager.ink_state_json)
 		_restore_ink_position()
@@ -93,7 +94,7 @@ func reload_for_locale(_path: String) -> bool:
 	if _story.current_choices.size() > 0:
 		_emit_ink_choices()
 	elif _current_text != "":
-		_emit_ink_line()
+		_emit_ink_line(true)
 	return true
 
 
@@ -113,11 +114,18 @@ func _advance_ink() -> void:
 	_finish()
 
 
-func _emit_ink_line() -> void:
+func _emit_ink_line(replay := false) -> void:
 	var meta := _parse_tags(_current_tags)
 	var line_id := String(meta.get("id", ""))
 	var text := _localized(line_id, _current_text)
 	var speaker := String(meta.get("speaker", ""))
+	# ink_current_meta is already saved, including when the story awaits a choice.
+	var previous: Dictionary = _current_meta.get("portrait_state", {})
+	if replay and not previous.is_empty():
+		meta["portrait_state"] = previous
+	else:
+		meta["portrait_state"] = DialogueLine.portrait_state(previous, speaker,
+			meta.get("emotion", meta.get("portrait", "")), meta.get("cinematic", ""))
 	meta["id"] = line_id
 	if meta.has("chapter"):
 		meta["chapter"] = tr(String(meta["chapter"]))
@@ -289,7 +297,7 @@ func _restore_ink_position() -> void:
 	if _showing_choices and _story.current_choices.size() > 0:
 		_emit_ink_choices()
 	elif _current_text.strip_edges() != "":
-		_emit_ink_line()
+		_emit_ink_line(true)
 	elif _story.current_choices.size() > 0:
 		_emit_ink_choices()
 	else:
@@ -313,6 +321,9 @@ func _finish() -> void:
 	if _ink_ended:
 		return
 	_ink_ended = true
+	_current_meta.erase("portrait_state")
+	if DialogueStateManager.ink_path == _path:
+		DialogueStateManager.ink_current_meta.erase("portrait_state")
 	DialogueStateManager.dialogue_active = false
 	dialogue_ended.emit()
 

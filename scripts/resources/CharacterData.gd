@@ -8,12 +8,23 @@ class_name CharacterData
 @export var name_color: Color = Color.WHITE
 @export var default_portrait: Texture2D
 @export var portraits: Dictionary = {}
+@export var cinematic_portraits: Dictionary[String, String] = {}
+var _cinematic_textures: Dictionary[String, Texture2D] = {}
 @export var sprite_texture: Texture2D
 @export var sprite_portrait_region: Rect2
 @export var sprite_emotions: Dictionary[String, Texture2D] = {}
 @export var sprite_color: Color = Color(0.5, 0.5, 0.5)
 @export var sprite_pixel_size: float = 0.021
 @export var sprite_ground_offset: float = 1.0
+
+
+func get_cinematic_portrait(shot: String) -> Texture2D:
+	var path: String = cinematic_portraits.get(shot.to_snake_case(), "")
+	if path.is_empty():
+		return null
+	if not _cinematic_textures.has(path) and ResourceLoader.exists(path, "Texture2D"):
+		_cinematic_textures[path] = load(path) as Texture2D
+	return _cinematic_textures.get(path)
 
 
 func get_sprite_texture(emotion: String = "") -> Texture2D:

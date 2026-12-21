@@ -22,6 +22,10 @@ const RED_DIM := Color(0.420, 0.102, 0.094)
 
 const DISCOVERY_ACCENT := Color(0.878, 0.663, 0.267)
 
+const PORTRAIT_TOP := Color("4B535B")
+const PORTRAIT_BOTTOM := Color("30363C")
+const PORTRAIT_BORDER := Color("626970")
+
 const MENU_BACKGROUND := BG_DEEP
 const MENU_PAUSE_DIM := Color(BG_DEEP, 0.67)
 const MENU_TITLE := Color("eeeef0")

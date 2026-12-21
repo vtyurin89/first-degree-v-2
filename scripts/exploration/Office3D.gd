@@ -148,11 +148,7 @@ func _flavor_sequence(interact_id: String) -> Array:
 
 
 func _flavor_line(entry: Dictionary) -> DialogueLine:
-	var line := DialogueLine.new()
-	line.speaker = entry.get("speaker", "")
-	line.text = LocalizationManager.get_entry_text(entry)
-	line.internal_thought = entry.get("internal", false)
-	return line
+	return DialogueLine.from_entry(entry)
 
 
 func _start_dialogue(lines: Array, on_finish: Callable, restore_control := true) -> void:

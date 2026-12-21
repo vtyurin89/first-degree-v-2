@@ -7,6 +7,8 @@ signal start_interrogation_requested
 var _title: Label
 var _hint: Label
 var _interrogation_button: Button
+var _preview := preload("res://scripts/ui/DialoguePortrait.gd").new()
+var _portrait_title: Label
 var _header_close: Button
 var _close_button: Button
 var _built := false
@@ -24,7 +26,7 @@ func _ready() -> void:
 
 func _build() -> void:
 	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.62)
+	dim.color = UIPalette.with_alpha(UIPalette.OVERLAY, .62)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
@@ -85,6 +87,7 @@ func _build() -> void:
 	_interrogation_button.add_theme_stylebox_override("pressed", UIPalette.make_style(UIPalette.SELECTED_BG.darkened(0.12), UIPalette.SELECTED_BG, 1, 2, 10))
 	_interrogation_button.pressed.connect(func() -> void: start_interrogation_requested.emit())
 	box.add_child(_interrogation_button)
+	_build_portrait_preview(box)
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -104,10 +107,38 @@ func _build() -> void:
 	footer.add_child(_close_button)
 
 
+func _build_portrait_preview(box: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	box.add_child(row)
+	row.add_child(_preview)
+	_preview.display("anna", "neutral")
+	var controls := VBoxContainer.new()
+	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	controls.alignment = BoxContainer.ALIGNMENT_CENTER
+	controls.add_theme_constant_override("separation", 8)
+	row.add_child(controls)
+	_portrait_title = Label.new()
+	_portrait_title.add_theme_color_override("font_color", UIPalette.TEXT)
+	controls.add_child(_portrait_title)
+	var group := ButtonGroup.new()
+	var anna := CharacterDatabase.get_character("anna")
+	for shot in [""] + anna.cinematic_portraits.keys():
+		var button := Button.new()
+		button.text = "Neutral" if shot == "" else String(shot).to_pascal_case()
+		button.toggle_mode = true
+		button.button_group = group
+		button.button_pressed = shot == ""
+		button.custom_minimum_size.y = 36
+		button.pressed.connect(_preview.display.bind("anna", "neutral", shot))
+		controls.add_child(button)
+
+
 func _apply_texts() -> void:
 	if not _built:
 		return
 	_title.text = tr("DEV_MENU_TITLE")
+	_portrait_title.text = CharacterDatabase.get_full_name("anna")
 	_hint.text = tr("DEV_MENU_INTERROGATION_1_HINT")
 	_interrogation_button.text = tr("DEV_MENU_INTERROGATION_1")
 	_close_button.text = tr("COMMON_CLOSE")

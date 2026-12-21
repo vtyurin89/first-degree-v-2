@@ -18,6 +18,9 @@ const LOG := "FDLog"
 const NAME := "FDName"
 const HINT := "FDHint"
 const PORTRAIT := "FDPortrait"
+const PORTRAIT_PANEL := "FDPortraitPanel"
+const PORTRAIT_SIZE := Vector2i(200, 240)
+const PORTRAIT_GRAIN := 0.04
 const TACTIC_TITLE := "FDTacticTitle"
 const HUD := "FDHud"
 const PROMPT := "FDPrompt"
@@ -48,6 +51,8 @@ static func build_theme() -> Theme:
 	_register_label(theme, NAME, 22)
 	_register_label(theme, HINT, 14)
 	_register_label(theme, PORTRAIT, 72)
+	theme.set_type_variation(PORTRAIT_PANEL, "Panel")
+	theme.set_stylebox("panel", PORTRAIT_PANEL, _portrait_background())
 	_register_label(theme, TACTIC_TITLE, 18)
 	_register_label(theme, HUD, 18)
 	_register_label(theme, PROMPT, 20)
@@ -61,6 +66,22 @@ static func build_theme() -> Theme:
 	_register_check(theme, CHECK, 18)
 
 	return theme
+
+
+static func _portrait_background() -> StyleBoxTexture:
+	var image := Image.create(PORTRAIT_SIZE.x, PORTRAIT_SIZE.y, false, Image.FORMAT_RGB8)
+	image.fill(UIPalette.PORTRAIT_BORDER)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 104
+	for y in range(1, image.get_height() - 1):
+		var t := float(y - 1) / (image.get_height() - 3)
+		var base := UIPalette.PORTRAIT_TOP.lerp(UIPalette.PORTRAIT_BOTTOM, t)
+		for x in range(1, image.get_width() - 1):
+			image.set_pixel(x, y, base * (1.0 + rng.randf_range(-PORTRAIT_GRAIN, PORTRAIT_GRAIN)))
+	var style := StyleBoxTexture.new()
+	style.texture = ImageTexture.create_from_image(image)
+	style.set_texture_margin_all(1)
+	return style
 
 
 static func default_font() -> Font:

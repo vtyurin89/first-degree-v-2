@@ -47,9 +47,8 @@ var _nameplate: Label
 var _text_label: RichTextLabel
 var _choice_container: VBoxContainer
 var _hint: Label
-var _portrait_panel: Panel
-var _portrait_image: TextureRect
-var _portrait_initial: Label
+var _portrait_panel := preload("res://scripts/ui/DialoguePortrait.gd").new()
+var _portrait_state: Dictionary = {}
 var _tactic_panel: PanelContainer
 var _tactic_title: Label
 var _tactic_container: VBoxContainer
@@ -106,6 +105,7 @@ func _start_interrogation() -> void:
 
 
 func _begin_manager(manager: BaseDialogueSession) -> void:
+	_reset_portrait()
 	_manager_mode = true
 	_manager = manager
 	_queue.clear()
@@ -127,6 +127,7 @@ func _begin_manager(manager: BaseDialogueSession) -> void:
 
 
 func play(lines: Array) -> void:
+	_reset_portrait()
 	_manager_mode = false
 	_manager = null
 	_active_dialogue_path = ""
@@ -163,6 +164,7 @@ func _next() -> void:
 		_typing = false
 		_waiting_choice = false
 		_mode = "ended"
+		_reset_portrait()
 		_text_label.text = ""
 		_nameplate.text = ""
 		_clear_choices()
@@ -187,7 +189,7 @@ func _display_line(line: DialogueLine) -> void:
 	if line.internal_thought:
 		_nameplate.text = _display_name(line.speaker) + " " + tr("INTERNAL_SUFFIX")
 	_nameplate.modulate = _speaker_color(line.speaker)
-	_update_portrait(line.speaker, line.internal_thought, line.portrait_emotion)
+	_update_portrait(DialogueLine.portrait_state(_portrait_state, line.speaker, line.portrait_emotion, line.cinematic))
 	_text_label.add_theme_color_override("default_color", Color(0.72, 0.82, 1.0) if line.internal_thought else Color(0.92, 0.9, 0.86))
 	_line_source_text = ""
 	_line_plain_text = ""
@@ -218,7 +220,11 @@ func _on_manager_line(speaker: String, text: String, metadata: Dictionary) -> vo
 	if internal:
 		_nameplate.text = _display_name(speaker) + " " + tr("INTERNAL_SUFFIX")
 	_nameplate.modulate = _speaker_color(speaker)
-	_update_portrait(speaker, internal, emotion)
+	var cue := String(metadata.get("cinematic", ""))
+	if metadata.has("portrait_state"):
+		_update_portrait(metadata.portrait_state)
+	else:
+		_update_portrait(DialogueLine.portrait_state(_portrait_state, speaker, emotion, cue))
 	_text_label.add_theme_color_override("default_color", Color(0.72, 0.82, 1.0) if internal else Color(0.92, 0.9, 0.86))
 	_line_source_text = text
 	_line_id = String(metadata.get("id", ""))
@@ -231,6 +237,8 @@ func _on_manager_line(speaker: String, text: String, metadata: Dictionary) -> vo
 	line.speaker = speaker
 	line.text = text
 	line.internal_thought = internal
+	line.portrait_emotion = emotion
+	line.cinematic = cue
 	line.required_url = String(metadata.get("required_url", ""))
 	_current = line
 	line_shown.emit(line)
@@ -247,7 +255,9 @@ func _on_manager_choices(available_choices: Array) -> void:
 	_text_label.text = ""
 	_text_label.visible = false
 	_nameplate.text = ""
-	_portrait_panel.visible = false
+	if _manager != null and _manager.get_current_node().has("portrait_state"):
+		_update_portrait(_manager.get_current_node().portrait_state)
+	_portrait_panel.visible = _portrait_state.has("shot")
 	_clear_choices()
 	_hint.text = ""
 	if interrogation_mode and _manager != null:
@@ -284,7 +294,7 @@ func _show_array_choices() -> void:
 	_text_label.text = ""
 	_text_label.visible = false
 	_nameplate.text = ""
-	_portrait_panel.visible = false
+	_portrait_panel.visible = _portrait_state.has("shot")
 	_clear_choices()
 	_hint.text = ""
 	_hide_back()
@@ -758,6 +768,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_manager_ended() -> void:
+	_reset_portrait()
 	_clear_meta_feedback()
 	_mode = "ended"
 	_typing = false
@@ -810,29 +821,14 @@ func _clear_container(container: Node) -> void:
 		child.queue_free()
 
 
-func _update_portrait(speaker: String, internal: bool, emotion: String = "") -> void:
-	_portrait_panel.visible = speaker != ""
-	var color := _speaker_color(speaker)
-	if internal:
-		color = color.darkened(0.25)
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(8)
-	_portrait_panel.add_theme_stylebox_override("panel", style)
-	var texture: Texture2D = null
-	var character := CharacterDatabase.get_character(speaker)
-	if character != null:
-		texture = character.get_portrait(emotion)
-	if texture != null:
-		_portrait_image.texture = texture
-		_portrait_image.visible = true
-		_portrait_initial.visible = false
-	else:
-		_portrait_image.texture = null
-		_portrait_image.visible = false
-		_portrait_initial.visible = true
-		var display_name := _display_name(speaker)
-		_portrait_initial.text = display_name.substr(0, 1).to_upper() if display_name != "" else ""
+func _reset_portrait() -> void:
+	_portrait_state = {}
+	_portrait_panel.hide()
+
+
+func _update_portrait(state: Dictionary) -> void:
+	_portrait_state = state
+	_portrait_panel.display(state.subject, state.emotion, state.get("shot", ""))
 
 
 func _display_name(speaker: String) -> String:
@@ -988,27 +984,8 @@ func _build_ui() -> void:
 		_set_rect(_log_label, 0, 0, 1, 0, 0, 112, 0, 142)
 		add_child(_log_label)
 
-	_portrait_panel = Panel.new()
-	_portrait_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_set_rect(_portrait_panel, 0, 1, 0, 1, 80, -540, 280, -300)
+	_set_rect(_portrait_panel, 0, 1, 0, 1, 80, -300 - UITheme.PORTRAIT_SIZE.y, 80 + UITheme.PORTRAIT_SIZE.x, -300)
 	add_child(_portrait_panel)
-
-	_portrait_image = TextureRect.new()
-	_portrait_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_portrait_image.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_portrait_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait_image.visible = false
-	_portrait_panel.add_child(_portrait_image)
-
-	_portrait_initial = Label.new()
-	_portrait_initial.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_portrait_initial.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_portrait_initial.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_portrait_initial.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_portrait_initial.theme_type_variation = UITheme.PORTRAIT
-	_portrait_initial.modulate = Color(1, 1, 1, 0.85)
-	_portrait_panel.add_child(_portrait_initial)
 
 	var dialogue_panel := PanelContainer.new()
 	dialogue_panel.mouse_filter = Control.MOUSE_FILTER_PASS
