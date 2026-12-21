@@ -293,27 +293,27 @@ func _build_shell() -> void:
 	_wall_x(1.5, -12.0, 11.3, T_INT, _mat_wall, [
 		{"a": -9.5, "b": -8.5, "bottom": 0.0, "top": DOOR_H},
 		{"a": -5.5, "b": -4.5, "bottom": 0.0, "top": DOOR_H},
-		{"a": -1.0, "b": 1.5, "bottom": 0.0, "top": ROOM_H},
+		{"a": -0.8, "b": 1.4, "bottom": 0.0, "top": ROOM_H},
 		{"a": 2.5, "b": 3.5, "bottom": 0.0, "top": DOOR_H},
-		{"a": 8.9, "b": 11.3, "bottom": 0.0, "top": ROOM_H},
+		{"a": 9.0, "b": 11.3, "bottom": 0.0, "top": ROOM_H},
 	])
 	_wall_z(-12.0, -1.5, 8.0, T_THICK, _mat_wall, [])
 	_wall_x(8.0, -12.0, -6.25, T_THICK, _mat_wall, [])
 	_wall_z(-6.25, 1.5, 8.0, T_INT, _mat_wall, [])
 	_wall_x(7.5, -6.25, -1.0, T_THICK, _mat_wall, [])
-	_wall_z(-1.0, 1.5, 8.5, T_THICK, _mat_wall, [])
+	_wall_z(-1.0, 1.6, 8.5, T_THICK, _mat_wall, [])
 	_wall_x(8.5, -1.0, 4.5, T_THICK, _mat_wall_dark, [])
 	_wall_z(4.5, 4.5, 8.5, T_THICK, _mat_wall_dark, [])
 	_wall_x(4.5, -1.0, 6.0, T_THICK, _mat_wall_dark, [
 		{"a": -0.75, "b": 0.25, "bottom": 0.0, "top": DOOR_H},
 		{"a": 1.7, "b": 4.1, "bottom": 0.9, "top": 2.3},
 	])
-	_wall_z(1.5, 1.5, 4.5, T_INT, _mat_wall_dark, [])
+	_wall_z(1.5, 1.6, 4.5, T_INT, _mat_wall, [])
 	_wall_z(6.0, 1.5, 7.5, T_THICK, _mat_wall_dark, [
 		{"a": 2.0, "b": 4.0, "bottom": 0.9, "top": 2.3},
 	])
 	_wall_x(7.5, 4.5, 6.0, T_THICK, _mat_wall_dark, [])
-	_wall_z(8.9, 1.5, 7.5, T_INT, _mat_wall_dark, [
+	_wall_z(8.9, 1.6, 7.5, T_INT, _mat_wall, [
 		{"a": 4.0, "b": 5.0, "bottom": 0.0, "top": DOOR_H},
 	])
 	_wall_x(7.5, 6.0, 8.9, T_THICK, _mat_wall_dark, [])
@@ -323,8 +323,8 @@ func _build_shell() -> void:
 	])
 	_wall_x(-1.5, 11.3, 14.0, T_THICK, _mat_concrete, [])
 	_wall_z(14.0, -1.5, 4.5, T_THICK, _mat_concrete, [
-		{"a": -1.05, "b": 0.75, "bottom": 0.0, "top": 2.45},
-		{"a": 1.0, "b": 3.0, "bottom": 0.9, "top": 2.3},
+		{"a": -0.65, "b": 0.35, "bottom": 0.0, "top": DOOR_H},
+		{"a": 0.8, "b": 3.4, "bottom": 0.5, "top": 2.3},
 	])
 	_wall_x(4.5, 11.3, 14.0, T_THICK, _mat_concrete, [])
 	_wall_x(-6.5, -2.5, 2.5, T_THICK, _mat_wall, [
@@ -339,12 +339,12 @@ func _build_shell() -> void:
 	_add_door("door:int1", Vector3(-0.25, 0.0, 4.5), 0.0, "INTERROGATION 101")
 	_add_door("door:int2", Vector3(8.9, 0.0, 4.5), PI * 0.5, "INTERROGATION 102")
 	_add_door("door:fire", Vector3(11.3, 0.0, 0.0), PI * 0.5, "FIRE EXIT")
+	_add_door("door:outside_stairs", Vector3(14, 0, -0.15), PI * 0.5, "FIRE ESCAPE")
 	_add_door("door:entrance", Vector3(0.0, 0.0, -6.5), PI, "ENTRANCE")
 
 	_add_one_way_glass(Vector3(2.9, 1.6, 4.5), Vector2(2.4, 1.4), PI)
 	_add_one_way_glass(Vector3(6.0, 1.6, 3.0), Vector2(2.0, 1.4), -PI * 0.5)
-	_add_plain_glass(Vector3(14.0, 1.6, 2.0), Vector2(2.0, 1.4), -PI * 0.5)
-	_add_bars(Vector3(13.78, 1.6, 2.0), Vector3(0.04, 0.04, 2.0), 1.4)
+	_add_plain_glass(Vector3(14.0, 1.4, 2.1), Vector2(2.6, 1.8), -PI * 0.5)
 	_build_architecture_dressing()
 
 
@@ -620,10 +620,10 @@ func _build_lobby() -> void:
 	_add_mug(Vector3(0.95, 1.05, -5.34))
 	_add_in_tray(Vector3(-0.94, 1.05, -5.52))
 
-	# Waiting benches facing the entrance.
-	_add_bench(Vector3(-1.8, 0.0, -3.5), 0.0, 1.5, true)
-	_add_bench(Vector3(1.8, 0.0, -3.5), 0.0, 1.5, true)
-	_add_paper_stack(Vector3(1.68, 0.47, -3.52), 1, true)
+	# Local +Z is the backrest. Leave clearance for the baseboard on each side.
+	for side: float in [-1, 1]:
+		_add_bench(Vector3(side * 2.04, 0, -3.5), side * PI * 0.5, 1.5, true)
+	_add_paper_stack(Vector3(2.04, 0.47, -3.72), 1, true, PI * 0.5)
 
 	# Entrance mat, sickly plant, brochure rack and bin.
 	_make_box(Vector3(1.3, 0.006, 0.72), Vector3(0.0, 0.003, -6.08), _mat_rubber_mat, false)
@@ -636,8 +636,8 @@ func _build_lobby() -> void:
 	_add_wall_sign(Vector3(0.0, 2.36, -6.28), 0.0, "SPECIAL INTERROGATION DIVISION", Vector2(1.5, 0.14), 26, 0.0030, _mat_plate, WorldPalette.SIGN_WARM)
 	_add_wall_clock(Vector3(-1.72, 2.25, -1.69), PI, 0.16)
 	_add_wall_sign(Vector3(1.72, 2.0, -1.69), PI, "ALL VISITORS MUST\nREPORT TO THE DESK", Vector2(1.15, 0.3), 26, 0.0030, _mat_paper_aged, WorldPalette.INK)
-	_add_poster(Vector3(-2.28, 1.75, -4.4), PI * 0.5, Vector2(0.68, 0.9), "PUBLIC INFORMATION", "REDFORD POLICE\nDEPARTMENT\n\nEMERGENCY: 911", _mat_plate)
-	_add_poster(Vector3(2.28, 1.75, -4.4), -PI * 0.5, Vector2(0.68, 0.9), "CRIME STOPPERS", "REPORT SUSPICIOUS\nACTIVITY\n\nANONYMOUS TIPS", _mat_red_bright)
+	_add_poster(Vector3(-2.4, 1.75, -3.5), PI * 0.5, Vector2(0.68, 0.9), "PUBLIC INFORMATION", "REDFORD POLICE\nDEPARTMENT\n\nEMERGENCY: 911", _mat_plate)
+	_add_poster(Vector3(2.4, 1.75, -3.5), -PI * 0.5, Vector2(0.68, 0.9), "CRIME STOPPERS", "REPORT SUSPICIOUS\nACTIVITY\n\nANONYMOUS TIPS", _mat_red_bright)
 	_add_fire_alarm(Vector3(1.18, 1.35, -1.7), PI)
 	_add_wall_sign(Vector3(1.48, 2.2, -1.28), 0.0, "LOBBY", Vector2(0.55, 0.15), 26, 0.0034, _mat_plate, WorldPalette.SIGN_TEXT)
 
@@ -671,15 +671,15 @@ func _build_fire_escape() -> void:
 	_add_box_to(wall_light, Vector3(0.15, 0.08, 0.02), Vector3(0, 0, 0.09), _mat_tube_on, false)
 
 	# Window frame, blinds half raised and an overcast backdrop beyond the stairs.
-	_add_window_frame(Vector3(13.8, 1.6, 2.0), -PI * 0.5, 2.0, 1.4)
-	_add_blinds(Vector3(13.72, 2.27, 2.0), -PI * 0.5, 1.9, 0.62)
+	_add_window_frame(Vector3(13.8, 1.4, 2.1), -PI * 0.5, 2.6, 1.8)
+	_add_blinds(Vector3(13.72, 2.27, 2.1), -PI * 0.5, 2.54, 0.29)
 	_build_service_yard()
 
 	_add_wall_sign(Vector3(12.55, 2.1, 4.28), PI, "FIRE ESCAPE\nAUTHORIZED PERSONNEL ONLY", Vector2(1.4, 0.34), 22, 0.0030, _mat_plate, WorldPalette.SIGN_TEXT)
 	_add_exit_sign(Vector3(11.08, 2.45, 0.0), -PI * 0.5)
 	_add_exit_sign(Vector3(11.52, 2.45, 0.0), PI * 0.5)
 
-	_build_stair_flight()
+	_build_exterior_stairs()
 
 
 func _build_service_yard() -> void:
@@ -710,46 +710,45 @@ func _build_service_yard() -> void:
 		_make_box(Vector3(14, 0.28, 4.2), Vector3(20, 5, z), _mat_metal_dark, false)
 
 
-func _build_stair_flight() -> void:
-	# Open-air half flight. The slope follows the step noses, so the player
-	# capsule can climb back up without a special step-up controller.
-	const START := 14.6
-	const Z := -0.15
-	const RUN := 3.2
-	const DROP := 1.6
-	const COUNT := 10
-	var pitch := -atan2(DROP, RUN)
-	var length := Vector2(RUN, DROP).length()
-	var center := Vector3(START + RUN * 0.5, -DROP * 0.5, Z)
-	var ramp := _make_holder(center)
+func _build_exterior_stairs() -> void:
+	# Two parallel runs behind the locked door. The outer one passes the window.
 	var painted_steel := _make_world_material(WorldPalette.STEEL, _mat_concrete.albedo_texture, 0.6, 0.88, 0.12)
-	ramp.rotation.z = pitch
-	_add_collision_box(ramp, Vector3(length, 0.16, 1.8), Vector3(0, -0.08, 0))
-	_make_box(Vector3(0.6, 0.16, 1.8), Vector3(14.3, -0.08, Z), _mat_metal_dark)
+	for level in 3:
+		var y := -1.6 * level
+		var turn := level == 1
+		var z := 4.35 if turn else -0.15
+		var edge := z + (0.75 if turn else -0.75)
+		_make_box(Vector3(2.8, 0.16, 1.5), Vector3(15.6, y - 0.08, z), painted_steel, false)
+		for x: float in [14.25, 15.6, 16.95]:
+			_make_box(Vector3(0.05, 1.1, 0.05), Vector3(x, y + 0.52, edge), _mat_metal_dark, false)
+		for h: float in [0.53, 1.06]:
+			_make_box(Vector3(2.75, 0.045, 0.045), Vector3(15.6, y + h, edge), _mat_metal_dark, false)
+			_make_box(Vector3(0.045, 0.045, 1.5), Vector3(16.95, y + h, z), _mat_metal_dark, false)
+			if not turn:
+				var guard_x := 14.9 if level == 0 else 16.3
+				_make_box(Vector3(1.3, 0.045, 0.045), Vector3(guard_x, y + h, 0.6), _mat_metal_dark, false)
+		for anchor: float in [z - 0.58, z + 0.58]:
+			_make_box(Vector3(2.65, 0.12, 0.1), Vector3(15.5, y - 0.22, anchor), _mat_metal_dark, false)
+			_make_box(Vector3(2.9, 0.1, 0.09), Vector3(15.45, y - 0.97, anchor), _mat_metal_dark, false, Vector3(0, 0, 0.52))
+	_build_stair_flight(Vector3(16.3, 0, 0.6), 1.0, painted_steel)
+	_build_stair_flight(Vector3(14.9, -1.6, 3.6), -1.0, painted_steel)
+	_add_omni(Vector3(16, 2.5, 2), WorldPalette.LIGHT_DAYLIGHT, 3.2, 7, false)
+
+
+func _build_stair_flight(start: Vector3, direction: float, steel: Material) -> void:
+	const COUNT := 10
+	var span := Vector3(0, -1.6, direction * 3.0)
+	var angle := Vector3(atan2(1.6 * direction, 3.0), 0, 0)
 	for i in COUNT:
-		var tread := Vector3(START + (i + 0.5) * RUN / COUNT, -(i + 0.5) * DROP / COUNT, Z)
-		_make_box(Vector3(RUN / COUNT, 0.055, 1.8), tread - Vector3.UP * 0.0275, painted_steel, false)
-		_make_box(Vector3(0.04, 0.006, 1.76), tread + Vector3(0.14, 0.003, 0), _mat_paper_aged, false)
-	var landing := Vector3(START + RUN + 0.9, -DROP, Z)
-	_make_box(Vector3(1.8, 0.16, 1.8), landing - Vector3.UP * 0.08, _mat_metal_dark)
-	for side: float in [-0.86, 0.86]:
-		# Continuous invisible guards behind the open railings.
-		_add_collision_box(self, Vector3(5.4, 4, 0.08), Vector3(16.9, 0, Z + side))
-		for h: float in [-0.12, 0.52, 1.04]:
-			var depth := 0.21 if h < 0 else 0.045
-			_make_box(Vector3(length, depth, 0.06), center + Vector3(0, h, side), _mat_metal_dark, false, Vector3(0, 0, pitch))
-			_make_box(Vector3(1.8, depth, 0.06), landing + Vector3(0, h, side), _mat_metal_dark, false)
-			_make_box(Vector3(0.4, depth, 0.06), Vector3(14.4, h, Z + side), _mat_metal_dark, false)
-		for i in 5:
-			var post := Vector3(START + minf(i, 3) * RUN / 3.0, -minf(i, 3) * DROP / 3.0, Z + side)
-			if i == 4:
-				post = landing + Vector3(0.86, 0, side)
-			_make_box(Vector3(0.06, 1.17, 0.06), post + Vector3.UP * 0.47, _mat_metal_dark, false)
-	_add_collision_box(self, Vector3(0.08, 3, 1.8), landing + Vector3(0.86, 1.5, 0))
-	for h: float in [0.52, 1.04]:
-		_make_box(Vector3(0.06, 0.045, 1.76), landing + Vector3(0.86, h, 0), _mat_metal_dark, false)
-	_add_omni(Vector3(17, 2, Z), WorldPalette.LIGHT_DAYLIGHT, 3.2, 7, false)
-	_add_audio_zone(Vector3(17, 0.5, Z), Vector3(5.8, 4.4, 2), "fire_escape", 0.9, 0.15, 20000.0)
+		var tread := start + span * ((i + 0.5) / COUNT)
+		_make_box(Vector3(1.28, 0.055, 0.29), tread, steel, false)
+	for side: float in [-0.65, 0.65]:
+		var base := start + Vector3.RIGHT * side
+		for h: float in [-0.09, 0.53, 1.06]:
+			var thickness := 0.2 if h < 0 else 0.045
+			_make_box(Vector3(0.05, thickness, span.length()), base + span * 0.5 + Vector3.UP * h, _mat_metal_dark, false, angle)
+		for i in 4:
+			_make_box(Vector3(0.05, 1.2, 0.05), base + span * (i / 3.0) + Vector3.UP * 0.48, _mat_metal_dark, false)
 
 
 func _build_lights() -> void:
@@ -1072,7 +1071,7 @@ func _wall_box(size: Vector3, pos: Vector3, material: Material) -> void:
 func _add_door(interact_id: String, pos: Vector3, rotation_y: float, sign_text := "") -> void:
 	var door := Door3D.new()
 	door.interact_id = interact_id
-	door.locked = interact_id == "door:entrance"
+	door.locked = interact_id in ["door:entrance", "door:outside_stairs"]
 	door.width = DOOR_W
 	door.height = 2.15
 	door.sign_text = sign_text
@@ -1106,7 +1105,11 @@ func _add_plain_glass(pos: Vector3, size: Vector2, rotation_y: float) -> void:
 	quad.size = size
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.mesh = quad
-	mesh_instance.material_override = _mat_glass
+	var pane := _mat_glass.duplicate() as StandardMaterial3D
+	pane.albedo_color.a = 0.09
+	pane.metallic_specular = 0.05
+	pane.roughness = 0.45
+	mesh_instance.material_override = pane
 	mesh_instance.position = pos
 	mesh_instance.rotation.y = rotation_y
 	add_child(mesh_instance)
@@ -1123,12 +1126,6 @@ func _add_glass_collision(pos: Vector3, size: Vector2, rotation_y: float) -> voi
 	body.position = pos
 	body.rotation.y = rotation_y
 	add_child(body)
-
-
-func _add_bars(pos: Vector3, bar_size: Vector3, height: float) -> void:
-	var thickness := maxf(bar_size.x, 0.04)
-	for i in 6:
-		_make_box(Vector3(thickness, height, thickness), Vector3(pos.x, pos.y, pos.z - 0.8 + i * 0.32), _mat_metal, false)
 
 
 func _add_chair(pos: Vector3, rotation_y: float) -> void:
@@ -1458,31 +1455,32 @@ func _build_architecture_dressing() -> void:
 	_add_baseboard_x(-1.3, 1.0, 11.3, 1.0)
 	_add_baseboard_x(1.4, -12.0, -9.5, -1.0)
 	_add_baseboard_x(1.4, -8.5, -5.5, -1.0)
-	_add_baseboard_x(1.4, -4.5, -1.0, -1.0)
-	_add_baseboard_x(1.4, 1.5, 2.5, -1.0)
-	_add_baseboard_x(1.4, 3.5, 8.9, -1.0)
+	_add_baseboard_x(1.4, -4.5, -0.775, -1.0)
+	_add_baseboard_x(1.4, 1.375, 2.5, -1.0)
+	_add_baseboard_x(1.4, 3.5, 9.025, -1.0)
 	# Corridor chair rail.
 	_add_rail_x(-1.3, -12.0, -1.0, 1.0)
 	_add_rail_x(-1.3, 1.0, 11.3, 1.0)
 	_add_rail_x(1.4, -12.0, -9.5, -1.0)
 	_add_rail_x(1.4, -8.5, -5.5, -1.0)
-	_add_rail_x(1.4, -4.5, -1.0, -1.0)
-	_add_rail_x(1.4, 1.5, 2.5, -1.0)
-	_add_rail_x(1.4, 3.5, 8.9, -1.0)
+	_add_rail_x(1.4, -4.5, -0.8, -1.0)
+	_add_rail_x(1.4, 1.4, 2.5, -1.0)
+	_add_rail_x(1.4, 3.5, 9.0, -1.0)
 
 	# Lobby.
-	_add_baseboard_z(-2.3, -6.3, -1.7, 1.0)
-	_add_baseboard_z(2.3, -6.3, -1.7, -1.0)
-	_add_baseboard_x(-6.3, -2.3, -0.6, 1.0)
-	_add_baseboard_x(-6.3, 0.6, 2.3, 1.0)
-	_add_baseboard_x(-1.7, -2.3, -1.0, -1.0)
-	_add_baseboard_x(-1.7, 1.0, 2.3, -1.0)
-	_add_rail_z(-2.3, -6.3, -1.7, 1.0)
-	_add_rail_z(2.3, -6.3, -1.7, -1.0)
-	_add_rail_x(-6.3, -2.3, -0.6, 1.0)
-	_add_rail_x(-6.3, 0.6, 2.3, 1.0)
-	_add_rail_x(-1.7, -2.3, -1.0, -1.0)
-	_add_rail_x(-1.7, 1.0, 2.3, -1.0)
+	for side: float in [-1, 1]:
+		_add_baseboard_z(side * 2.4, -6.3, -1.7, -side)
+		_add_rail_z(side * 2.4, -6.3, -1.7, -side)
+		_add_baseboard_z(side, -1.7, -1.3, -side)
+		_add_rail_z(side, -1.7, -1.3, -side)
+	_add_baseboard_x(-6.3, -2.4, -0.6, 1.0)
+	_add_baseboard_x(-6.3, 0.6, 2.4, 1.0)
+	_add_baseboard_x(-1.7, -2.4, -1.0, -1.0)
+	_add_baseboard_x(-1.7, 1.0, 2.4, -1.0)
+	_add_rail_x(-6.3, -2.4, -0.6, 1.0)
+	_add_rail_x(-6.3, 0.6, 2.4, 1.0)
+	_add_rail_x(-1.7, -2.4, -1.0, -1.0)
+	_add_rail_x(-1.7, 1.0, 2.4, -1.0)
 
 	# Office.
 	_add_baseboard_x(1.6, -11.8, -9.5, 1.0)
@@ -1499,8 +1497,8 @@ func _build_architecture_dressing() -> void:
 	_add_baseboard_z(-1.1, 1.6, 7.4, -1.0)
 
 	# Alcove, observation and interrogation rooms.
-	_add_baseboard_z(-0.8, 1.6, 4.3, 1.0)
-	_add_baseboard_z(1.4, 1.6, 4.3, -1.0)
+	_add_baseboard_z(-0.8, 1.4, 4.3, 1.0)
+	_add_baseboard_z(1.4, 1.4, 4.3, -1.0)
 	_add_baseboard_x(4.3, -0.8, -0.75, -1.0)
 	_add_baseboard_x(4.3, 0.25, 1.4, -1.0)
 	_add_baseboard_x(1.6, 1.6, 2.5, 1.0)
@@ -1520,7 +1518,7 @@ func _build_architecture_dressing() -> void:
 	_add_baseboard_z(8.8, 5.0, 7.3, -1.0)
 
 	# Vestibule and fire escape.
-	_add_baseboard_z(9.0, 1.6, 4.0, 1.0)
+	_add_baseboard_z(9.0, 1.4, 4.0, 1.0)
 	_add_baseboard_z(9.0, 5.0, 7.3, 1.0)
 	_add_baseboard_z(11.1, 1.6, 7.3, -1.0)
 	_add_baseboard_x(7.3, 9.0, 11.1, -1.0)
@@ -1528,8 +1526,8 @@ func _build_architecture_dressing() -> void:
 	_add_baseboard_x(4.3, 11.5, 13.8, -1.0)
 	_add_baseboard_z(11.5, -1.3, -0.5, 1.0)
 	_add_baseboard_z(11.5, 0.5, 4.3, 1.0)
-	_add_baseboard_z(13.8, -1.3, -1.05, -1.0)
-	_add_baseboard_z(13.8, 0.75, 4.3, -1.0)
+	_add_baseboard_z(13.8, -1.3, -0.65, -1.0)
+	_add_baseboard_z(13.8, 0.35, 4.3, -1.0)
 
 	# Ceiling vents.
 	_add_ceiling_vent(-7.3, 2.6)
