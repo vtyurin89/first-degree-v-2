@@ -1,5 +1,7 @@
 extends Node
 
+signal menu_uncovered()
+
 const PAUSE_LAYER := 90
 const MODAL_LAYER := 100
 const SCREEN_LAYER := 95
@@ -91,8 +93,8 @@ func pause_game() -> void:
 
 	_pause_menu = MenuScreen.new()
 	_pause_menu.theme = ThemeManager.get_theme()
-	_pause_layer.add_child(_pause_menu)
 	_pause_menu.configure(MenuScreen.Mode.PAUSE)
+	_pause_layer.add_child(_pause_menu)
 	_pause_menu.action_selected.connect(_on_pause_action)
 	get_tree().paused = true
 
@@ -244,6 +246,7 @@ func _open_screen(mode: int) -> void:
 
 func close_screen() -> void:
 	_close_screen_internal()
+	menu_uncovered.emit()
 
 
 func _close_screen_internal() -> void:
@@ -328,6 +331,8 @@ func _dismiss_modal() -> void:
 	var dialog := _modal
 	_modal = null
 	dialog.queue_free()
+	if _screen == null:
+		menu_uncovered.emit()
 
 
 func _on_pause_action(action_id: String) -> void:
@@ -341,10 +346,10 @@ func _on_pause_action(action_id: String) -> void:
 		"settings":
 			open_settings()
 		"exit":
-			_confirm_exit()
+			confirm_exit()
 
 
-func _confirm_exit() -> void:
+func confirm_exit() -> void:
 	show_modal(
 		tr("EXIT_TITLE"),
 		tr("EXIT_MESSAGE"),
@@ -353,7 +358,7 @@ func _confirm_exit() -> void:
 			{"text": tr("STAY"), "value": "stay"},
 		],
 		_on_exit_choice,
-		tr("EXIT_WARNING"),
+		tr("EXIT_WARNING") if _pause_menu != null else "",
 		true
 	)
 
@@ -378,6 +383,7 @@ func _close_settings() -> void:
 	var dialog := _settings_dialog
 	_settings_dialog = null
 	dialog.queue_free()
+	menu_uncovered.emit()
 
 
 func _create_indicator() -> void:

@@ -28,6 +28,9 @@ func _ready() -> void:
 func _add_fps_counter(root: Control) -> void:
 	var counter := Label.new()
 	counter.name = "FPS"
+	GameManager.state_changed.connect(func(state: int) -> void:
+		counter.visible = state not in [GameManager.GameState.MAIN_MENU, GameManager.GameState.PAUSED]
+	)
 	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

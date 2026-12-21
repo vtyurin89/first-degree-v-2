@@ -16,6 +16,7 @@ var _skip_check: CheckBox
 var _skip_hint: Label
 var _dev_tools_check: CheckBox
 var _dev_tools_hint: Label
+var _menu_vhs: CheckBox
 var _save_button: Button
 var _close_button: Button
 var _control_actions: Array = []
@@ -170,6 +171,10 @@ func _build() -> void:
 	_dev_tools_hint.add_theme_color_override("font_color", UIPalette.TEXT_DIM)
 	_dev_tools_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_general_page.add_child(_dev_tools_hint)
+	_menu_vhs = CheckBox.new()
+	_menu_vhs.theme_type_variation = UITheme.CHECK
+	_menu_vhs.add_theme_color_override("font_color", UIPalette.TEXT)
+	_general_page.add_child(_menu_vhs)
 
 	var general_spacer := Control.new()
 	general_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -255,6 +260,7 @@ func _snapshot_settings() -> void:
 	_draft_locale = LocalizationManager.current_locale
 	_draft_skip_prologue = GameSettings.skip_prologue
 	_draft_dev_tools = GameSettings.dev_tools_enabled
+	_menu_vhs.button_pressed = GameSettings.menu_vhs
 
 
 func _apply_texts() -> void:
@@ -268,6 +274,7 @@ func _apply_texts() -> void:
 	_skip_check.button_pressed = _draft_skip_prologue
 	_skip_hint.text = tr("SETTINGS_SKIP_HINT")
 	_dev_tools_check.text = tr("SETTINGS_DEV_TOOLS")
+	_menu_vhs.text = tr("SETTINGS_MENU_VHS")
 	_dev_tools_check.button_pressed = _draft_dev_tools
 	_dev_tools_hint.text = tr("SETTINGS_DEV_TOOLS_HINT")
 	_save_button.text = tr("COMMON_SAVE")
@@ -310,6 +317,7 @@ func _on_dev_tools_toggled(pressed: bool) -> void:
 func _on_save_pressed() -> void:
 	GameSettings.set_skip_prologue(_draft_skip_prologue)
 	GameSettings.set_dev_tools_enabled(_draft_dev_tools)
+	GameSettings.set_menu_vhs(_menu_vhs.button_pressed)
 	if LocalizationManager.current_locale != _draft_locale:
 		LocalizationManager.set_locale(_draft_locale)
 	closed.emit()

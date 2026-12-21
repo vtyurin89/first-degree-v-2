@@ -5,6 +5,7 @@ signal save_completed(slot_id: String, success: bool)
 signal load_started()
 signal load_completed(success: bool)
 signal save_corrupted(slot_id: String)
+signal slots_changed()
 
 const SAVE_DIR := "user://saves"
 const SAVE_EXT := ".tres"
@@ -76,8 +77,24 @@ func list_slots() -> Array:
 			result.append(_read_metadata(slot_id))
 		file = dir.get_next()
 	dir.list_dir_end()
-	result.sort_custom(func(a, b): return int(a.get("timestamp", 0)) > int(b.get("timestamp", 0)))
+	result.sort_custom(func(a, b): return a.timestamp_usec > b.timestamp_usec)
 	return result
+
+
+func latest_slot() -> Dictionary:
+	for slot in list_slots():
+		if not slot.corrupted:
+			return slot
+	return {}
+
+
+func _read_slot(slot_id: String) -> SaveData:
+	var data := ResourceLoader.load(slot_path(slot_id), "", ResourceLoader.CACHE_MODE_IGNORE) as SaveData
+	if data == null or data.version > SaveData.CURRENT_VERSION:
+		return null
+	if data.game_state.is_empty() and data.last_scene_path.is_empty():
+		return null
+	return data
 
 
 func _read_metadata(slot_id: String) -> Dictionary:
@@ -89,13 +106,19 @@ func _read_metadata(slot_id: String) -> Dictionary:
 		"slot_number": slot_number,
 		"slot_name": _default_name(slot_id),
 		"timestamp": 0,
+		"timestamp_usec": 0,
 		"timestamp_text": "—",
 		"chapter_title": "",
 		"case_status": "",
 		"corrupted": false,
 	}
-	var res = ResourceLoader.load(slot_path(slot_id))
+	var res := _read_slot(slot_id)
 	if res is SaveData:
+		meta["timestamp_usec"] = maxi(res.timestamp_usec, res.timestamp * 1000000)
+		# Legacy slots with a missing scene use the same office fallback as load_game.
+		if not res.last_scene_path.is_empty() and ResourceLoader.exists(res.last_scene_path, "PackedScene"):
+			var flags = res.game_state.get("flags", {})
+			meta["flags"] = flags.keys() if flags is Dictionary else []
 		var display_name := String(res.slot_name)
 		if display_name == "" or slot_id == CHECKPOINT_SLOT or slot_id == QUICKSAVE_SLOT:
 			display_name = _default_name(slot_id)
@@ -147,6 +170,8 @@ func save_game(slot_id: String = "", display_name: String = "") -> bool:
 	if not success:
 		push_error("[SaveManager] Ошибка сохранения '%s': %s" % [slot_id, err])
 	save_completed.emit(slot_id, success)
+	if success:
+		slots_changed.emit()
 	return success
 
 
@@ -159,6 +184,8 @@ func delete_slot(slot_id: String) -> bool:
 	if not FileAccess.file_exists(path):
 		return false
 	var err := DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if err == OK:
+		slots_changed.emit()
 	return err == OK
 
 
@@ -168,7 +195,7 @@ func load_game(slot_id: String) -> bool:
 		push_error("[SaveManager] Сохранение не найдено: %s" % slot_id)
 		load_completed.emit(false)
 		return false
-	var res = ResourceLoader.load(path)
+	var res := _read_slot(slot_id)
 	if not (res is SaveData):
 		save_corrupted.emit(slot_id)
 		load_completed.emit(false)
@@ -205,7 +232,9 @@ func _build_save_data(slot_id: String, display_name: String) -> SaveData:
 	var data := SaveData.new()
 	data.version = SaveData.CURRENT_VERSION
 	data.slot_name = display_name if display_name != "" else _default_name(slot_id)
-	data.timestamp = int(Time.get_unix_time_from_system())
+	var now := Time.get_unix_time_from_system()
+	data.timestamp = int(now)
+	data.timestamp_usec = int(now * 1000000)
 	data.timestamp_text = _format_timestamp(data.timestamp)
 	data.last_scene_path = _current_scene_path()
 	data.chapter_title = _chapter_title(data.last_scene_path)

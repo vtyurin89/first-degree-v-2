@@ -22,6 +22,19 @@ const RED_DIM := Color(0.420, 0.102, 0.094)
 
 const DISCOVERY_ACCENT := Color(0.878, 0.663, 0.267)
 
+const MENU_BACKGROUND := BG_DEEP
+const MENU_PAUSE_DIM := Color(BG_DEEP, 0.67)
+const MENU_TITLE := Color("eeeef0")
+const MENU_TEXT := Color("d0d4d7")
+const MENU_SELECTED := Color("f4f7f5")
+const MENU_DISABLED := Color("82878e")
+const MENU_CURSOR := MENU_SELECTED
+const VHS_RED := Color("ff5444")
+const VHS_BLUE := Color("4774ff")
+const VHS_NOISE := Color("dee5ff")
+const MENU_SMOKE := Color("c9d5e6")
+const MENU_EMBER := Color("ff6030")
+
 
 static func with_alpha(color: Color, alpha: float) -> Color:
 	return Color(color.r, color.g, color.b, alpha)
