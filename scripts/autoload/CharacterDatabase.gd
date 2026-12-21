@@ -15,6 +15,7 @@ func _ready() -> void:
 			continue
 		var resource = ResourceLoader.load(path)
 		if resource is CharacterData:
+			resource.prepare_sprite_portraits()
 			_characters[id] = resource
 		else:
 			push_error("[CharacterDatabase] ресурс не является CharacterData: %s" % path)
@@ -62,10 +63,10 @@ func get_portrait(id: String, emotion: String = "") -> Texture2D:
 	return null
 
 
-func get_sprite_texture(id: String) -> Texture2D:
+func get_sprite_texture(id: String, emotion: String = "") -> Texture2D:
 	var character := get_character(id)
 	if character != null:
-		return character.sprite_texture
+		return character.get_sprite_texture(emotion)
 	return null
 
 
