@@ -145,14 +145,33 @@ func animate_pickup_to_camera() -> void:
 		queue_free()
 		return
 
+	var cam_basis := camera.global_transform.basis
+	var cam_forward := -cam_basis.z
+	var cam_right := cam_basis.x
+	var cam_up := cam_basis.y
+	var start_pos := global_position
+	var start_rotation := rotation
+	var start_scale := scale
+
+	var lift_pos := start_pos + cam_up * 0.12 + cam_forward * 0.18 + cam_right * 0.03
+	var hand_pos := camera.global_position + cam_forward * 0.34 - cam_up * 0.10 + cam_right * 0.06
+
 	var tween := create_tween()
+
 	tween.set_parallel(true)
-	tween.set_ease(Tween.EASE_IN_OUT)
-	tween.set_trans(Tween.TRANS_QUAD)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(self, "global_position", lift_pos, 0.10)
+	tween.tween_property(self, "rotation", start_rotation + Vector3(deg_to_rad(8.0), deg_to_rad(-12.0), deg_to_rad(12.0)), 0.10)
+	tween.tween_property(self, "scale", start_scale * 1.06, 0.10)
 
-	var target_pos := camera.global_position + camera.global_transform.basis * Vector3(0, 0.0, -0.5)
-	tween.tween_property(self, "global_position", target_pos, 0.28)
-	tween.tween_property(self, "rotation:z", rotation.z - deg_to_rad(15.0), 0.28)
+	tween.chain()
+	tween.set_parallel(true)
+	tween.set_ease(Tween.EASE_IN)
+	tween.set_trans(Tween.TRANS_QUART)
+	tween.tween_property(self, "global_position", hand_pos, 0.22)
+	tween.tween_property(self, "rotation", start_rotation + Vector3(deg_to_rad(22.0), deg_to_rad(-38.0), deg_to_rad(28.0)), 0.22)
+	tween.tween_property(self, "scale", start_scale * 0.05, 0.22)
 
-	tween.set_parallel(false)
+	tween.chain()
 	tween.tween_callback(queue_free)
