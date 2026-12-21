@@ -19,7 +19,7 @@ func _ready() -> void:
 
 func _build_visual() -> void:
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.72, 0.6, 0.32)
+	material.albedo_color = WorldPalette.CASE_FILE_TAN
 	material.roughness = 0.85
 
 	_visual = MeshInstance3D.new()
@@ -43,7 +43,7 @@ func _build_visual() -> void:
 	label_mesh.size = Vector3(0.16, 0.012, 0.09)
 	label.mesh = label_mesh
 	var label_material := StandardMaterial3D.new()
-	label_material.albedo_color = Color(0.9, 0.88, 0.8)
+	label_material.albedo_color = WorldPalette.PAPER
 	label_material.roughness = 0.95
 	label.material_override = label_material
 	label.position = Vector3(0.06, 0.058, -0.02)

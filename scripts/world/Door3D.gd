@@ -6,6 +6,7 @@ class_name Door3D
 @export var thickness := 0.06
 @export var interact_id := "door:unnamed"
 @export var locked := false
+@export var sign_text := ""
 
 var _hinge: Node3D
 var _anim: AnimationPlayer
@@ -54,12 +55,36 @@ func _build_panel() -> void:
 	mesh.size = Vector3(width, height, thickness)
 	panel.mesh = mesh
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.2, 0.17, 0.14)
-	material.roughness = 0.72
-	material.metallic = 0.15
+	material.albedo_color = WorldPalette.DOOR_WOOD
+	material.roughness = 0.78
+	material.metallic = 0.05
 	panel.material_override = material
 	panel.position = Vector3(width * 0.5, height * 0.5, 0)
 	_hinge.add_child(panel)
+
+	var insert := MeshInstance3D.new()
+	var insert_mesh := BoxMesh.new()
+	insert_mesh.size = Vector3(width * 0.46, height * 0.32, thickness + 0.014)
+	insert.mesh = insert_mesh
+	var insert_material := StandardMaterial3D.new()
+	insert_material.albedo_color = WorldPalette.DOOR_GLASS
+	insert_material.roughness = 0.32
+	insert_material.metallic = 0.08
+	insert.material_override = insert_material
+	insert.position = Vector3(width * 0.5, height * 0.72, 0)
+	_hinge.add_child(insert)
+
+	var insert_frame_top := _make_trim(Vector3(width * 0.52, 0.035, thickness + 0.02))
+	insert_frame_top.position = Vector3(width * 0.5, height * 0.72 + height * 0.16 + 0.018, 0)
+	_hinge.add_child(insert_frame_top)
+
+	var insert_frame_bottom := _make_trim(Vector3(width * 0.52, 0.035, thickness + 0.02))
+	insert_frame_bottom.position = Vector3(width * 0.5, height * 0.72 - height * 0.16 - 0.018, 0)
+	_hinge.add_child(insert_frame_bottom)
+
+	var kickplate := _make_metal_plate(Vector3(width * 0.94, 0.16, thickness + 0.012))
+	kickplate.position = Vector3(width * 0.5, 0.16, 0)
+	_hinge.add_child(kickplate)
 
 	var handle := MeshInstance3D.new()
 	var handle_mesh := SphereMesh.new()
@@ -67,12 +92,22 @@ func _build_panel() -> void:
 	handle_mesh.height = 0.07
 	handle.mesh = handle_mesh
 	var handle_material := StandardMaterial3D.new()
-	handle_material.albedo_color = Color(0.55, 0.55, 0.56)
-	handle_material.metallic = 0.85
-	handle_material.roughness = 0.22
+	handle_material.albedo_color = WorldPalette.CHROME
+	handle_material.metallic = 0.65
+	handle_material.roughness = 0.34
 	handle.material_override = handle_material
 	handle.position = Vector3(width * 0.9, height * 0.5, thickness * 0.6)
 	_hinge.add_child(handle)
+
+	var handle_back := MeshInstance3D.new()
+	handle_back.mesh = handle_mesh
+	handle_back.material_override = handle_material
+	handle_back.position = Vector3(width * 0.9, height * 0.5, -thickness * 0.6)
+	_hinge.add_child(handle_back)
+
+	if sign_text != "":
+		_build_sign_plate(1.0)
+		_build_sign_plate(-1.0)
 
 	var body := AnimatableBody3D.new()
 	body.sync_to_physics = false
@@ -83,6 +118,62 @@ func _build_panel() -> void:
 	shape.position = Vector3(width * 0.5, height * 0.5, 0)
 	body.add_child(shape)
 	_hinge.add_child(body)
+
+
+func _make_trim(size: Vector3) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = WorldPalette.WOOD_DARK
+	material.roughness = 0.78
+	mesh_instance.material_override = material
+	return mesh_instance
+
+
+func _make_metal_plate(size: Vector3) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = WorldPalette.METAL_DARK
+	material.roughness = 0.55
+	material.metallic = 0.4
+	mesh_instance.material_override = material
+	return mesh_instance
+
+
+func _build_sign_plate(side: float) -> void:
+	var plate := MeshInstance3D.new()
+	var plate_mesh := BoxMesh.new()
+	plate_mesh.size = Vector3(width * 0.68, 0.105, 0.008)
+	plate.mesh = plate_mesh
+	var plate_material := StandardMaterial3D.new()
+	plate_material.albedo_color = WorldPalette.PLATE_BG
+	plate_material.roughness = 0.55
+	plate_material.metallic = 0.2
+	plate.material_override = plate_material
+	plate.position = Vector3(width * 0.5, height * 0.5, side * (thickness * 0.5 + 0.004))
+	plate.rotation.y = PI if side < 0.0 else 0.0
+	_hinge.add_child(plate)
+
+	var label := Label3D.new()
+	label.text = sign_text
+	label.font_size = 64
+	var font := ThemeDB.fallback_font
+	label.font = font
+	var text_width := font.get_string_size(sign_text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x
+	label.pixel_size = minf(0.001, (plate_mesh.size.x - 0.06) / maxf(text_width, 1.0))
+	label.double_sided = false
+	label.modulate = WorldPalette.SIGN_TEXT
+	label.outline_size = 0
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	label.position = Vector3(0, -0.003, 0.006)
+	plate.add_child(label)
 
 
 func _build_animation() -> void:

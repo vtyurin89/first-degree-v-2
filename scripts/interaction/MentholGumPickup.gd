@@ -21,7 +21,7 @@ func _ready() -> void:
 
 func _build_visual() -> void:
 	var wrapper := StandardMaterial3D.new()
-	wrapper.albedo_color = Color(0.36, 0.74, 0.6)
+	wrapper.albedo_color = WorldPalette.GUM_WRAPPER
 	wrapper.roughness = 0.72
 
 	_visual = MeshInstance3D.new()
@@ -37,7 +37,7 @@ func _build_visual() -> void:
 	label_mesh.size = Vector3(0.11, 0.006, 0.062)
 	label.mesh = label_mesh
 	var label_material := StandardMaterial3D.new()
-	label_material.albedo_color = Color(0.93, 0.94, 0.9)
+	label_material.albedo_color = WorldPalette.PAPER
 	label_material.roughness = 0.85
 	label.material_override = label_material
 	label.position = Vector3(0, 0.036, 0)

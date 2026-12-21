@@ -21,16 +21,57 @@ var _interactor: PlayerInteractor
 var _case_viewer: CaseDocumentViewer
 
 var _mat_floor: StandardMaterial3D
+var _mat_floor_alt: StandardMaterial3D
 var _mat_wall: StandardMaterial3D
 var _mat_wall_dark: StandardMaterial3D
+var _mat_wall_lower: StandardMaterial3D
+var _mat_trim: StandardMaterial3D
 var _mat_ceiling: StandardMaterial3D
 var _mat_wood: StandardMaterial3D
+var _mat_wood_light: StandardMaterial3D
+var _mat_wood_dark: StandardMaterial3D
 var _mat_dark: StandardMaterial3D
 var _mat_metal: StandardMaterial3D
+var _mat_metal_dark: StandardMaterial3D
+var _mat_metal_light: StandardMaterial3D
 var _mat_paper: StandardMaterial3D
+var _mat_paper_aged: StandardMaterial3D
+var _mat_paper_shade: StandardMaterial3D
+var _mat_cardboard: StandardMaterial3D
 var _mat_carpet: StandardMaterial3D
+var _mat_carpet_dark: StandardMaterial3D
 var _mat_concrete: StandardMaterial3D
 var _mat_glass: StandardMaterial3D
+var _mat_water_bottle: StandardMaterial3D
+var _mat_cork: StandardMaterial3D
+var _mat_plastic_dark: StandardMaterial3D
+var _mat_plastic_beige: StandardMaterial3D
+var _mat_plastic_beige_dark: StandardMaterial3D
+var _mat_ceramic: StandardMaterial3D
+var _mat_black: StandardMaterial3D
+var _mat_red: StandardMaterial3D
+var _mat_red_bright: StandardMaterial3D
+var _mat_fabric_sofa: StandardMaterial3D
+var _mat_fabric_cushion: StandardMaterial3D
+var _mat_blind: StandardMaterial3D
+var _mat_vending_body: StandardMaterial3D
+var _mat_plant_pot: StandardMaterial3D
+var _mat_plant_leaf: StandardMaterial3D
+var _mat_plant_leaf_dry: StandardMaterial3D
+var _mat_rubber_mat: StandardMaterial3D
+var _mat_overcast: StandardMaterial3D
+var _mat_screen_on: StandardMaterial3D
+var _mat_screen_off: StandardMaterial3D
+var _mat_tube_on: StandardMaterial3D
+var _mat_tube_off: StandardMaterial3D
+var _mat_bulb_warm: StandardMaterial3D
+var _mat_exit_plate: StandardMaterial3D
+var _mat_led_red: StandardMaterial3D
+var _mat_led_green: StandardMaterial3D
+var _mat_plate: StandardMaterial3D
+var _mat_binders: Array[StandardMaterial3D] = []
+var _mat_notes: Array[StandardMaterial3D] = []
+var _mat_products: Array[StandardMaterial3D] = []
 var _mat_one_way: ShaderMaterial
 
 
@@ -147,17 +188,64 @@ func _on_locale_changed(_locale: String) -> void:
 
 
 func _build_materials() -> void:
-	_mat_floor = _make_material(Color(0.17, 0.17, 0.16), _make_tile_texture(), 9.0, 0.75, 0.0)
-	_mat_wall = _make_material(Color(0.36, 0.35, 0.33), _make_plaster_texture(), 3.0, 0.95, 0.0)
-	_mat_wall_dark = _make_material(Color(0.22, 0.22, 0.23), _make_plaster_texture(), 3.0, 1.0, 0.0)
-	_mat_ceiling = _make_material(Color(0.16, 0.16, 0.17), null, 1.0, 1.0, 0.0)
-	_mat_wood = _make_material(Color(0.23, 0.14, 0.09), _make_wood_texture(), 3.0, 0.65, 0.0)
-	_mat_dark = _make_material(Color(0.08, 0.08, 0.09), null, 1.0, 0.5, 0.1)
-	_mat_metal = _make_material(Color(0.32, 0.34, 0.37), null, 1.0, 0.38, 0.75)
-	_mat_paper = _make_material(Color(0.82, 0.8, 0.72), null, 1.0, 0.9, 0.0)
-	_mat_carpet = _make_material(Color(0.2, 0.1, 0.1), null, 1.0, 1.0, 0.0)
-	_mat_concrete = _make_material(Color(0.3, 0.3, 0.29), _make_concrete_texture(), 4.0, 0.95, 0.0)
-	_mat_glass = _make_material(Color(0.55, 0.68, 0.75, 0.18), null, 1.0, 0.08, 0.0, Color(0, 0, 0), 0.0, 0.18)
+	_mat_floor = _make_world_material(WorldPalette.FLOOR_TILE, _make_tile_texture(), 0.42, 0.82, 0.0)
+	_mat_floor_alt = _make_world_material(WorldPalette.FLOOR_TILE_ALT, _make_tile_texture(), 0.42, 0.86, 0.0)
+	_mat_wall = _make_world_material(WorldPalette.WALL_MAIN, _make_plaster_texture(), 0.22, 0.96, 0.0)
+	_mat_wall_dark = _make_world_material(WorldPalette.WALL_DARK, _make_plaster_texture(), 0.22, 0.98, 0.0)
+	_mat_wall_lower = _make_world_material(WorldPalette.GRIME_GREEN, _mat_wall.albedo_texture, 0.22, 0.87)
+	_mat_trim = _make_material(WorldPalette.WALL_TRIM, null, 1.0, 0.72, 0.05)
+	_mat_ceiling = _make_world_material(WorldPalette.CEILING_TILE, _make_ceiling_texture(), 0.83, 1.0, 0.0)
+	_mat_wood = _make_world_material(WorldPalette.WOOD, _make_wood_texture(), 0.9, 0.74, 0.0)
+	_mat_wood_light = _make_world_material(WorldPalette.WOOD_LIGHT, _make_wood_texture(), 0.9, 0.72, 0.0)
+	_mat_wood_dark = _make_world_material(WorldPalette.WOOD_DARK, _make_wood_texture(), 0.9, 0.8, 0.0)
+	_mat_dark = _make_material(WorldPalette.COAL, null, 1.0, 0.55, 0.1)
+	_mat_metal = _make_material(WorldPalette.METAL, null, 1.0, 0.44, 0.55)
+	_mat_metal_dark = _make_material(WorldPalette.METAL_DARK, null, 1.0, 0.48, 0.55)
+	_mat_metal_light = _make_material(WorldPalette.METAL_LIGHT, null, 1.0, 0.36, 0.65)
+	_mat_paper = _make_material(WorldPalette.PAPER, null, 1.0, 0.93, 0.0)
+	_mat_paper_aged = _make_material(WorldPalette.PAPER_AGED, null, 1.0, 0.95, 0.0)
+	_mat_paper_shade = _make_material(WorldPalette.PAPER_SHADE, null, 1.0, 0.95, 0.0)
+	_mat_cardboard = _make_material(WorldPalette.CARDBOARD, null, 1.0, 0.96, 0.0)
+	_mat_carpet = _make_world_material(WorldPalette.CARPET_OFFICE, _make_carpet_texture(), 1.4, 1.0, 0.0)
+	_mat_carpet_dark = _make_world_material(WorldPalette.CARPET_DARK, _make_carpet_texture(), 1.4, 1.0, 0.0)
+	_mat_concrete = _make_world_material(WorldPalette.CONCRETE, _make_concrete_texture(), 0.3, 0.97, 0.0)
+	_mat_glass = _make_material(WorldPalette.GLASS_TINT, null, 1.0, 0.08, 0.0, WorldPalette.EMISSION_NONE, 0.0, WorldPalette.GLASS_TINT.a)
+	_mat_water_bottle = _make_material(WorldPalette.WATER_BOTTLE, null, 1.0, 0.18, 0.0, WorldPalette.EMISSION_NONE, 0.0, WorldPalette.WATER_BOTTLE.a)
+	_mat_cork = _make_material(WorldPalette.CORK, null, 1.0, 0.97, 0.0)
+	_mat_plastic_dark = _make_material(WorldPalette.PLASTIC_DARK, null, 1.0, 0.58, 0.05)
+	_mat_plastic_beige = _make_material(WorldPalette.PLASTIC_BEIGE, null, 1.0, 0.66, 0.0)
+	_mat_plastic_beige_dark = _make_material(WorldPalette.PLASTIC_BEIGE_DARK, null, 1.0, 0.7, 0.0)
+	_mat_ceramic = _make_material(WorldPalette.CERAMIC, null, 1.0, 0.32, 0.0)
+	_mat_black = _make_material(WorldPalette.BLACK, null, 1.0, 0.5, 0.1)
+	_mat_red = _make_material(WorldPalette.EXTINGUISHER_RED, null, 1.0, 0.42, 0.25)
+	_mat_red_bright = _make_material(WorldPalette.ACCENT_RED_BRIGHT, null, 1.0, 0.55, 0.05)
+	_mat_fabric_sofa = _make_material(WorldPalette.FABRIC_SOFA, null, 1.0, 0.98, 0.0)
+	_mat_fabric_cushion = _make_material(WorldPalette.FABRIC_CUSHION, null, 1.0, 0.98, 0.0)
+	_mat_blind = _make_material(WorldPalette.CURTAIN_BLIND, null, 1.0, 0.78, 0.05)
+	_mat_vending_body = _make_material(WorldPalette.VENDING_BODY, null, 1.0, 0.55, 0.25)
+	_mat_plant_pot = _make_material(WorldPalette.PLANT_POT, null, 1.0, 0.9, 0.0)
+	_mat_plant_leaf = _make_material(WorldPalette.PLANT_LEAF, null, 1.0, 0.9, 0.0)
+	_mat_plant_leaf_dry = _make_material(WorldPalette.PLANT_LEAF_DRY, null, 1.0, 0.92, 0.0)
+	_mat_rubber_mat = _make_material(WorldPalette.RUBBER_MAT, null, 1.0, 0.95, 0.0)
+	_mat_overcast = _make_emissive(WorldPalette.OVERCAST_SKY, 0.45)
+	_mat_screen_on = _make_emissive(WorldPalette.SCREEN_ON, 0.85)
+	_mat_screen_off = _make_material(WorldPalette.SCREEN_OFF, null, 1.0, 0.25, 0.0)
+	_mat_tube_on = _make_emissive(WorldPalette.EMISSION_FLUORESCENT, 1.6)
+	_mat_tube_off = _make_material(WorldPalette.EMISSION_TUBE_OFF, null, 1.0, 0.5, 0.0)
+	_mat_bulb_warm = _make_emissive(WorldPalette.EMISSION_WARM, 2.0)
+	_mat_exit_plate = _make_emissive(WorldPalette.EMISSION_EXIT, 1.1)
+	_mat_led_red = _make_emissive(WorldPalette.EMISSION_LED_RED, 1.4)
+	_mat_led_green = _make_emissive(WorldPalette.EMISSION_LED_GREEN, 1.2)
+	_mat_plate = _make_material(WorldPalette.PLATE_BG, null, 1.0, 0.55, 0.2)
+	_mat_binders.clear()
+	for color in WorldPalette.BINDER_COLORS:
+		_mat_binders.append(_make_material(color, null, 1.0, 0.9, 0.0))
+	_mat_notes.clear()
+	for color in WorldPalette.NOTE_COLORS:
+		_mat_notes.append(_make_material(color, null, 1.0, 0.95, 0.0))
+	_mat_products.clear()
+	for color in WorldPalette.VENDING_PRODUCTS:
+		_mat_products.append(_make_material(color, null, 1.0, 0.78, 0.0))
 	_mat_one_way = ShaderMaterial.new()
 	_mat_one_way.shader = load("res://shaders/one_way_glass.gdshader")
 
@@ -166,20 +254,28 @@ func _build_environment() -> void:
 	var world_env := $WorldEnvironment as WorldEnvironment
 	var env := world_env.environment
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.008, 0.008, 0.012)
+	env.background_color = WorldPalette.OVERCAST_SKY
+	env.ssao_enabled = true
+	env.ssao_radius = 0.55
+	env.ssao_intensity = 1.25
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.24, 0.26, 0.31)
-	env.ambient_light_energy = 0.32
+	env.ambient_light_color = WorldPalette.ENV_AMBIENT
+	env.ambient_light_energy = 0.52
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.12
 	env.glow_enabled = true
-	env.glow_intensity = 0.5
-	env.glow_bloom = 0.2
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.12
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 1.0
+	env.adjustment_contrast = 1.05
+	env.adjustment_saturation = 0.82
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.05, 0.06, 0.08)
+	env.fog_light_color = WorldPalette.ENV_FOG
 	env.fog_light_energy = 0.5
 	env.fog_density = 0.007
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.012
+	env.volumetric_fog_density = 0.009
 	env.volumetric_fog_length = 40.0
 
 
@@ -193,9 +289,9 @@ func _build_shell() -> void:
 	_wall_x(1.5, -12.0, 11.3, T_INT, _mat_wall, [
 		{"a": -9.5, "b": -8.5, "bottom": 0.0, "top": DOOR_H},
 		{"a": -5.5, "b": -4.5, "bottom": 0.0, "top": DOOR_H},
-		{"a": -1.0, "b": 0.7, "bottom": 0.0, "top": ROOM_H},
+		{"a": -1.0, "b": 1.5, "bottom": 0.0, "top": ROOM_H},
 		{"a": 2.5, "b": 3.5, "bottom": 0.0, "top": DOOR_H},
-		{"a": 9.5, "b": 11.3, "bottom": 0.0, "top": ROOM_H},
+		{"a": 8.9, "b": 11.3, "bottom": 0.0, "top": ROOM_H},
 	])
 	_wall_z(-12.0, -1.5, 8.0, T_THICK, _mat_wall, [])
 	_wall_x(8.0, -12.0, -6.25, T_THICK, _mat_wall, [])
@@ -206,23 +302,24 @@ func _build_shell() -> void:
 	_wall_z(4.5, 4.5, 8.5, T_THICK, _mat_wall_dark, [])
 	_wall_x(4.5, -1.0, 6.0, T_THICK, _mat_wall_dark, [
 		{"a": -0.75, "b": 0.25, "bottom": 0.0, "top": DOOR_H},
-		{"a": 0.9, "b": 4.1, "bottom": 0.9, "top": 2.3},
+		{"a": 1.7, "b": 4.1, "bottom": 0.9, "top": 2.3},
 	])
-	_wall_z(0.7, 1.5, 4.5, T_THICK, _mat_wall_dark, [])
+	_wall_z(1.5, 1.5, 4.5, T_INT, _mat_wall_dark, [])
 	_wall_z(6.0, 1.5, 7.5, T_THICK, _mat_wall_dark, [
 		{"a": 2.0, "b": 4.0, "bottom": 0.9, "top": 2.3},
 	])
 	_wall_x(7.5, 4.5, 6.0, T_THICK, _mat_wall_dark, [])
-	_wall_z(9.5, 1.5, 7.5, T_THICK, _mat_wall_dark, [
+	_wall_z(8.9, 1.5, 7.5, T_INT, _mat_wall_dark, [
 		{"a": 4.0, "b": 5.0, "bottom": 0.0, "top": DOOR_H},
 	])
-	_wall_x(7.5, 6.0, 9.5, T_THICK, _mat_wall_dark, [])
-	_wall_x(7.5, 9.5, 11.3, T_THICK, _mat_wall, [])
+	_wall_x(7.5, 6.0, 8.9, T_THICK, _mat_wall_dark, [])
+	_wall_x(7.5, 8.9, 11.3, T_THICK, _mat_wall, [])
 	_wall_z(11.3, -1.5, 7.5, T_THICK, _mat_wall, [
 		{"a": -0.5, "b": 0.5, "bottom": 0.0, "top": DOOR_H},
 	])
 	_wall_x(-1.5, 11.3, 14.0, T_THICK, _mat_concrete, [])
 	_wall_z(14.0, -1.5, 4.5, T_THICK, _mat_concrete, [
+		{"a": -1.05, "b": 0.75, "bottom": 0.0, "top": 2.45},
 		{"a": 1.0, "b": 3.0, "bottom": 0.9, "top": 2.3},
 	])
 	_wall_x(4.5, 11.3, 14.0, T_THICK, _mat_concrete, [])
@@ -232,18 +329,19 @@ func _build_shell() -> void:
 	_wall_z(-2.5, -6.5, -1.5, T_INT, _mat_wall, [])
 	_wall_z(2.5, -6.5, -1.5, T_INT, _mat_wall, [])
 
-	_add_door("door:office", Vector3(-9.0, 0.0, 1.5), 0.0)
-	_add_door("door:breakroom", Vector3(-5.0, 0.0, 1.5), 0.0)
-	_add_door("door:observation", Vector3(3.0, 0.0, 1.5), 0.0)
-	_add_door("door:int1", Vector3(-0.25, 0.0, 4.5), 0.0)
-	_add_door("door:int2", Vector3(9.5, 0.0, 4.5), PI * 0.5)
-	_add_door("door:fire", Vector3(11.3, 0.0, 0.0), PI * 0.5)
-	_add_door("door:entrance", Vector3(0.0, 0.0, -6.5), PI)
+	_add_door("door:office", Vector3(-9.0, 0.0, 1.5), 0.0, "DETECTIVES")
+	_add_door("door:breakroom", Vector3(-5.0, 0.0, 1.5), 0.0, "BREAK ROOM")
+	_add_door("door:observation", Vector3(3.0, 0.0, 1.5), 0.0, "OBSERVATION")
+	_add_door("door:int1", Vector3(-0.25, 0.0, 4.5), 0.0, "INTERROGATION 101")
+	_add_door("door:int2", Vector3(8.9, 0.0, 4.5), PI * 0.5, "INTERROGATION 102")
+	_add_door("door:fire", Vector3(11.3, 0.0, 0.0), PI * 0.5, "FIRE EXIT")
+	_add_door("door:entrance", Vector3(0.0, 0.0, -6.5), PI, "ENTRANCE")
 
-	_add_one_way_glass(Vector3(2.5, 1.6, 4.5), Vector2(3.2, 1.4), PI)
+	_add_one_way_glass(Vector3(2.9, 1.6, 4.5), Vector2(2.4, 1.4), PI)
 	_add_one_way_glass(Vector3(6.0, 1.6, 3.0), Vector2(2.0, 1.4), -PI * 0.5)
 	_add_plain_glass(Vector3(14.0, 1.6, 2.0), Vector2(2.0, 1.4), -PI * 0.5)
 	_add_bars(Vector3(13.78, 1.6, 2.0), Vector3(0.04, 0.04, 2.0), 1.4)
+	_build_architecture_dressing()
 
 
 func _build_props() -> void:
@@ -260,71 +358,93 @@ func _build_props() -> void:
 func _build_anna_office() -> void:
 	_make_box(Vector3(5.6, 0.03, 6.2), Vector3(-9.1, 0.015, 4.7), _mat_carpet)
 	_make_box(Vector3(2.4, 0.08, 1.2), Vector3(-9.0, 0.76, 5.0), _mat_wood)
+	_make_box(Vector3(2.46, 0.025, 0.08), Vector3(-9.0, 0.795, 4.43), _mat_wood_light, false)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
-			_make_box(Vector3(0.08, 0.72, 0.08), Vector3(-9.0 + sx * 1.0, 0.36, 5.0 + sz * 0.5), _mat_dark)
-	# Monitor: CRT-style body on a stand, screen facing the player's side of the desk.
-	_make_box(Vector3(0.34, 0.03, 0.22), Vector3(-9.55, 0.815, 5.08), _mat_metal, false)
-	_make_box(Vector3(0.08, 0.18, 0.08), Vector3(-9.55, 0.9, 5.12), _mat_metal, false)
-	_make_box(Vector3(0.56, 0.4, 0.28), Vector3(-9.55, 1.19, 5.14), _mat_dark, false)
-	_make_box(Vector3(0.46, 0.3, 0.015), Vector3(-9.55, 1.19, 4.993), _make_emissive(Color(0.3, 0.38, 0.43), 0.45), false)
-	_make_box(Vector3(0.42, 0.03, 0.16), Vector3(-9.55, 0.815, 4.8), _mat_dark, false)
-	_make_box(Vector3(0.3, 0.12, 0.28), Vector3(-10.0, 0.86, 4.62), _mat_dark, false)
-	_make_box(Vector3(0.24, 0.01, 0.3), Vector3(-8.5, 0.81, 4.7), _mat_paper, false)
-	_make_box(Vector3(0.24, 0.01, 0.3), Vector3(-8.45, 0.82, 4.65), _mat_paper, false)
-	_add_cyl_to(self, 0.05, 0.09, Vector3(-8.3, 0.84, 5.25), _mat_metal)
-	_add_cyl_to(self, 0.18, 0.5, Vector3(-7.2, 0.25, 2.3), _mat_dark)
+			_make_box(Vector3(0.08, 0.72, 0.08), Vector3(-9.0 + sx * 1.0, 0.36, 5.0 + sz * 0.5), _mat_metal_dark)
+	# Drawer pedestal under the desk.
+	_make_box(Vector3(0.42, 0.68, 0.86), Vector3(-8.22, 0.38, 5.0), _mat_wood_dark)
+	for i in 3:
+		var dy := 0.16 + i * 0.21
+		_make_box(Vector3(0.36, 0.17, 0.02), Vector3(-8.22, dy, 4.56), _mat_wood, false)
+		_make_box(Vector3(0.14, 0.02, 0.03), Vector3(-8.22, dy, 4.54), _mat_metal_light, false)
 
-	_make_chair(Vector3(-9.0, 0.0, 4.0), PI)
+	# Anna's old workstation.
+	_add_crt_monitor(Vector3(-9.55, 0.8, 5.14), PI, true)
+	_add_keyboard(Vector3(-9.55, 0.8, 4.7), PI)
+	_add_desk_phone(Vector3(-10.0, 0.8, 4.66), PI * 0.5)
+	_add_paper_stack(Vector3(-8.56, 0.8, 4.62), 2, false)
+	_add_mug(Vector3(-8.24, 0.8, 5.19))
+	_add_ashtray(Vector3(-7.98, 0.8, 5.38))
+	_add_desk_lamp(Vector3(-10.04, 0.8, 5.38), 0.0)
+	_add_in_tray(Vector3(-8.83, 0.8, 4.65))
+	_add_wall_sign(Vector3(-9.34, 0.843, 4.42), PI, "A. CRAWFORD", Vector2(0.36, 0.08), 32, 0.0018, _mat_plate, WorldPalette.SIGN_TEXT)
+
+	_make_chair(Vector3(-9.0, 0.0, 3.92), PI)
 	_make_chair(Vector3(-7.9, 0.0, 5.0), PI * 0.5)
 
-	_make_box(Vector3(0.6, 1.25, 0.6), Vector3(-11.6, 0.625, 2.9), _mat_metal)
-	_make_box(Vector3(0.6, 1.25, 0.6), Vector3(-11.6, 0.625, 3.6), _mat_metal)
+	_add_filing_cabinet(Vector3(-11.52, 0.0, 2.95), PI * 0.5, 4)
+	_add_filing_cabinet(Vector3(-11.52, 0.0, 3.65), PI * 0.5, 4)
+	_add_filing_cabinet(Vector3(-11.52, 0.0, 4.35), PI * 0.5, 4)
+	_add_cardboard_box(Vector3(-11.54, 1.32, 4.3), Vector3(0.44, 0.26, 0.4), 0.0)
 
-	var board := _make_material(Color(0.32, 0.23, 0.14), null, 1.0, 0.95, 0.0)
-	_make_box(Vector3(3.8, 2.1, 0.08), Vector3(-9.0, 1.65, 7.74), board)
-	_make_box(Vector3(3.9, 0.08, 0.12), Vector3(-9.0, 2.72, 7.72), _mat_wood, false)
-	for i in 5:
-		var px := -10.5 + i * 0.7
-		var py := 1.4 + (i % 2) * 0.6
-		_make_box(Vector3(0.34, 0.42, 0.02), Vector3(px, py, 7.68), _mat_paper, false)
-	_add_cyl_to(self, 0.03, 0.1, Vector3(-8.1, 1.4, 7.7), _mat_wood)
-	_make_box(Vector3(0.55, 0.55, 0.04), Vector3(-9.0, 2.2, 7.68), _mat_paper, false)
-	_make_box(Vector3(0.32, 1.25, 0.5), Vector3(-6.9, 0.625, 7.2), _mat_wood)
+	_add_cork_board(Vector3(-9.0, 1.65, 7.8), PI, Vector2(3.6, 2.0), 7)
+	_add_bookcase(Vector3(-6.53, 0.0, 6.75), -PI * 0.5, 1.2, 1.75)
+	_add_wall_clock(Vector3(-6.34, 2.28, 4.6), -PI * 0.5, 0.17)
+	_add_calendar(Vector3(-6.34, 1.58, 5.35), -PI * 0.5, 0.42, 0.56)
+	_add_wall_sign(Vector3(-11.78, 2.35, 4.35), PI * 0.5, "REDFORD POLICE DEPARTMENT", Vector2(1.4, 0.2), 30, 0.0032, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_vent(Vector3(-6.34, 2.62, 2.85), -PI * 0.5, 0.65, 0.3)
+	_add_trash_bin(Vector3(-7.1, 0.0, 2.05))
+	_add_coat_rack(Vector3(-11.05, 0.0, 1.92))
 
 	_add_character_sprite("weller", Vector3(-8.2, 0.0, 6.0))
 
 
 func _build_breakroom() -> void:
-	_make_box(Vector3(4.6, 0.03, 5.6), Vector3(-3.7, 0.015, 4.4), _mat_carpet)
-	_make_box(Vector3(0.95, 0.45, 2.6), Vector3(-5.6, 0.225, 4.2), _mat_dark)
-	_make_box(Vector3(0.2, 0.6, 2.6), Vector3(-6.05, 0.75, 4.2), _mat_dark, false)
-	_make_box(Vector3(1.4, 0.06, 0.8), Vector3(-4.4, 0.42, 4.2), _mat_wood)
-	_add_cyl_to(self, 0.05, 0.34, Vector3(-4.6, 0.17, 3.8), _mat_metal)
+	_make_box(Vector3(4.6, 0.03, 5.6), Vector3(-3.7, 0.015, 4.4), _mat_floor_alt)
+	# Worn sofa along the west wall.
+	_make_box(Vector3(0.95, 0.42, 2.6), Vector3(-5.6, 0.24, 4.2), _mat_fabric_sofa)
+	_make_box(Vector3(0.2, 0.62, 2.6), Vector3(-6.02, 0.72, 4.2), _mat_fabric_sofa, false)
+	for i in 2:
+		var sz := 3.56 + i * 1.28
+		_make_box(Vector3(0.62, 0.12, 1.12), Vector3(-5.48, 0.5, sz), _mat_fabric_cushion, false)
+		_make_box(Vector3(0.14, 0.48, 1.12), Vector3(-5.82, 0.78, sz), _mat_fabric_cushion, false)
 
-	_make_box(Vector3(0.55, 1.0, 1.2), Vector3(-1.45, 0.5, 4.0), _mat_wood)
-	_make_box(Vector3(0.55, 0.7, 0.55), Vector3(-1.45, 1.35, 4.0), _mat_dark)
-	_make_box(Vector3(0.5, 0.08, 0.5), Vector3(-1.45, 1.74, 4.0), _mat_metal, false)
-	_add_cyl_to(self, 0.045, 0.12, Vector3(-1.45, 1.08, 3.72), _mat_metal)
-	_make_box(Vector3(0.5, 0.03, 0.28), Vector3(-1.45, 1.02, 3.75), _mat_metal, false)
+	# Break table and chairs.
+	_make_box(Vector3(1.4, 0.06, 0.8), Vector3(-4.4, 0.42, 4.2), _mat_wood_light)
+	for sx in [-0.62, 0.62]:
+		for sz in [-0.31, 0.31]:
+			_make_box(Vector3(0.05, 0.39, 0.05), Vector3(-4.4 + sx, 0.195, 4.2 + sz), _mat_metal_dark)
+	_add_chair(Vector3(-4.75, 0.0, 3.45), PI)
+	_add_chair(Vector3(-4.05, 0.0, 3.45), PI)
+	_add_chair(Vector3(-4.75, 0.0, 4.95), 0.0)
+	_add_chair(Vector3(-4.05, 0.0, 4.95), 0.0)
+	_add_mug(Vector3(-4.55, 0.45, 4.12))
+	_add_paper_stack(Vector3(-4.22, 0.45, 4.25), 1, true)
+
+	# Coffee station against the east wall.
+	_make_box(Vector3(0.55, 1.0, 1.2), Vector3(-1.45, 0.5, 4.0), _mat_wood_dark)
+	_make_box(Vector3(0.58, 0.04, 1.24), Vector3(-1.45, 1.02, 4.0), _mat_wood_light, false)
+	_make_box(Vector3(0.28, 0.74, 0.26), Vector3(-1.24, 1.43, 4.0), _mat_plastic_dark)
+	_make_box(Vector3(0.4, 0.12, 0.36), Vector3(-1.32, 1.83, 4.0), _mat_plastic_dark, false)
+	_make_box(Vector3(0.36, 0.025, 0.36), Vector3(-1.56, 1.055, 4.0), _mat_metal_dark, false)
+	_add_cyl_to(self, 0.1, 0.26, Vector3(-1.58, 1.21, 4.0), _mat_glass, false)
+	_add_cyl_to(self, 0.095, 0.05, Vector3(-1.58, 1.37, 4.0), _mat_plastic_dark, false)
+	_make_box(Vector3(0.3, 0.03, 0.3), Vector3(-1.42, 1.785, 4.0), _mat_metal_light, false)
+	_add_mug(Vector3(-1.38, 1.04, 3.55))
+	_add_paper_cup_stack(Vector3(-1.58, 1.04, 4.48))
+	_add_wall_sign(Vector3(-1.09, 2.12, 4.0), -PI * 0.5, "COFFEE", Vector2(0.6, 0.14), 28, 0.0038, _mat_plate, WorldPalette.SIGN_TEXT)
 
 	# Vending machine: cabinet with a lit product window, control panel and dispenser.
-	var vend_body := _make_material(Color(0.16, 0.18, 0.2), null, 1.0, 0.55, 0.25)
-	var vend_glass := _make_material(Color(0.35, 0.45, 0.5, 0.2), null, 1.0, 0.12, 0.0, Color(0, 0, 0), 0.0, 0.2)
-	_make_box(Vector3(0.9, 1.9, 0.6), Vector3(-4.6, 0.95, 7.15), vend_body)
+	_make_box(Vector3(0.9, 1.9, 0.6), Vector3(-4.6, 0.95, 7.15), _mat_vending_body)
 	_make_box(Vector3(0.66, 1.3, 0.02), Vector3(-4.72, 1.14, 6.845), _mat_dark, false)
-	var product_colors := [
-		Color(0.62, 0.24, 0.17), Color(0.72, 0.55, 0.16), Color(0.24, 0.42, 0.25),
-		Color(0.2, 0.34, 0.55), Color(0.55, 0.3, 0.5), Color(0.5, 0.45, 0.32),
-	]
 	for row in 4:
 		var shelf_y := 0.585 + row * 0.3
 		_make_box(Vector3(0.66, 0.02, 0.08), Vector3(-4.72, shelf_y, 6.82), _mat_metal, false)
 		for col in 4:
-			var product_color: Color = product_colors[(row * 4 + col) % product_colors.size()]
-			var product := _make_material(product_color, null, 1.0, 0.75, 0.0)
-			_make_box(Vector3(0.11, 0.16, 0.06), Vector3(-4.94 + col * 0.15, shelf_y + 0.09, 6.83), product, false)
-	_make_box(Vector3(0.68, 1.32, 0.012), Vector3(-4.72, 1.14, 6.795), vend_glass, false)
+			var product_mat: Material = _mat_products[(row * 4 + col) % _mat_products.size()]
+			_make_box(Vector3(0.11, 0.16, 0.06), Vector3(-4.94 + col * 0.15, shelf_y + 0.09, 6.83), product_mat, false)
+	_make_box(Vector3(0.68, 1.32, 0.012), Vector3(-4.72, 1.14, 6.795), _mat_glass, false)
 	_make_box(Vector3(0.72, 0.04, 0.03), Vector3(-4.72, 1.82, 6.79), _mat_metal, false)
 	_make_box(Vector3(0.72, 0.04, 0.03), Vector3(-4.72, 0.46, 6.79), _mat_metal, false)
 	_make_box(Vector3(0.04, 1.4, 0.03), Vector3(-5.06, 1.14, 6.79), _mat_metal, false)
@@ -332,121 +452,352 @@ func _build_breakroom() -> void:
 	_make_box(Vector3(0.16, 0.46, 0.02), Vector3(-4.24, 1.36, 6.83), _mat_metal, false)
 	for row in 3:
 		for col in 2:
-			_make_box(Vector3(0.03, 0.03, 0.01), Vector3(-4.28 + col * 0.08, 1.24 + row * 0.08, 6.815), _make_emissive(Color(0.55, 0.65, 0.5), 0.6), false)
+			_make_box(Vector3(0.03, 0.03, 0.01), Vector3(-4.28 + col * 0.08, 1.24 + row * 0.08, 6.815), _mat_led_green, false)
 	_make_box(Vector3(0.09, 0.015, 0.01), Vector3(-4.24, 1.08, 6.815), _mat_dark, false)
 	_make_box(Vector3(0.52, 0.16, 0.03), Vector3(-4.72, 0.28, 6.83), _mat_dark, false)
 	_make_box(Vector3(0.54, 0.03, 0.05), Vector3(-4.72, 0.37, 6.815), _mat_metal, false)
-	_add_omni(Vector3(-4.72, 1.25, 6.6), Color(0.55, 0.7, 0.85), 0.45, 1.4, false)
+	_add_wall_sign(Vector3(-4.72, 1.94, 6.84), PI, "SNACKS", Vector2(0.5, 0.12), 24, 0.0036, _mat_plate, WorldPalette.SIGN_TEXT)
+
+	# Kitchenette counter, sink and microwave on the north wall.
+	_make_box(Vector3(1.2, 0.9, 0.44), Vector3(-3.6, 0.45, 7.1), _mat_wood_dark)
+	_make_box(Vector3(1.2, 0.06, 0.5), Vector3(-3.6, 0.9, 7.05), _mat_metal_light)
+	_make_box(Vector3(0.5, 0.016, 0.3), Vector3(-3.6, 0.934, 7.05), _mat_metal_dark, false)
+	_add_cyl_to(self, 0.018, 0.18, Vector3(-3.6, 1.02, 7.21), _mat_metal_light, false)
+	_make_box(Vector3(0.03, 0.03, 0.18), Vector3(-3.6, 1.1, 7.13), _mat_metal_light, false)
+	_add_cyl_to(self, 0.05, 0.035, Vector3(-4.03, 0.95, 7.08), _mat_ceramic, false)
+	_add_cyl_to(self, 0.03, 0.09, Vector3(-3.18, 0.975, 7.1), _mat_ceramic, false)
+	_make_box(Vector3(0.9, 0.8, 0.03), Vector3(-3.6, 1.45, 7.38), _mat_floor_alt, false)
+	_add_vent(Vector3(-5.5, 2.55, 7.39), PI, 0.65, 0.3)
+	_make_box(Vector3(0.26, 0.3, 0.12), Vector3(-4.02, 2.02, 7.33), _mat_metal_light, false)
+	_make_box(Vector3(0.18, 0.24, 0.02), Vector3(-4.02, 1.82, 7.32), _mat_paper, false)
+
 	_make_box(Vector3(0.6, 1.0, 0.35), Vector3(-2.6, 0.5, 7.05), _mat_metal)
-	_make_box(Vector3(1.2, 0.06, 0.5), Vector3(-3.6, 0.9, 7.05), _mat_dark, false)
-	_make_box(Vector3(0.9, 0.8, 0.03), Vector3(-3.6, 1.45, 7.28), _mat_glass, false)
-	_make_chair(Vector3(-3.7, 0.0, 3.6), 0.0)
+	_add_microwave(Vector3(-2.6, 1.0, 7.05), PI)
+
+	_add_fridge(Vector3(-1.66, 0.0, 7.07), PI)
+	_add_cork_board(Vector3(-6.14, 1.68, 4.2), PI * 0.5, Vector2(1.6, 0.95), 4)
+	_add_wall_clock(Vector3(-1.09, 2.28, 2.55), -PI * 0.5, 0.17)
+	_add_calendar(Vector3(-1.09, 1.56, 2.55), -PI * 0.5, 0.42, 0.56)
+	_add_poster(Vector3(-6.14, 1.66, 6.35), PI * 0.5, Vector2(0.62, 0.82), "EMPLOYEE NOTICE", "CLEAN UP AFTER\nYOURSELF.\n\nMANAGEMENT", _mat_red_bright)
+	_add_wall_sign(Vector3(-3.3, 2.45, 7.39), PI, "STAFF BREAK ROOM", Vector2(1.25, 0.18), 28, 0.0034, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_trash_bin(Vector3(-5.88, 0.0, 1.86))
 
 
 func _build_observation() -> void:
-	_make_box(Vector3(3.0, 0.75, 0.5), Vector3(2.5, 0.375, 4.05), _mat_metal)
-	_make_box(Vector3(0.5, 0.75, 2.0), Vector3(5.6, 0.375, 3.0), _mat_metal)
-	_make_box(Vector3(0.6, 0.25, 0.45), Vector3(1.6, 0.9, 4.05), _mat_dark)
-	_make_box(Vector3(0.6, 0.25, 0.45), Vector3(3.0, 0.9, 4.05), _mat_dark)
-	_make_box(Vector3(0.6, 0.25, 0.45), Vector3(5.6, 0.9, 2.4), _mat_dark)
-	_make_box(Vector3(0.5, 0.04, 0.35), Vector3(2.3, 1.06, 4.05), _make_emissive(Color(0.45, 0.55, 0.6), 0.5), false)
-	for i in 3:
-		_add_cyl_to(self, 0.09, 0.05, Vector3(1.3 + i * 0.35, 0.94, 4.05), _mat_dark, false, Vector3(PI * 0.5, 0, 0))
-	_make_chair(Vector3(2.2, 0.0, 3.55), 0.0)
-	_make_chair(Vector3(4.9, 0.0, 2.7), PI * 0.5)
+	# Monitoring console along the one-way mirror into Interrogation 101.
+	_make_box(Vector3(3.0, 0.75, 0.5), Vector3(3.2, 0.375, 4.05), _mat_metal_dark)
+	_make_box(Vector3(3.02, 0.04, 0.54), Vector3(3.2, 0.77, 4.03), _mat_wood_light, false)
+	_add_crt_monitor(Vector3(2.25, 0.79, 4.05), PI, true)
+	_add_crt_monitor(Vector3(3.05, 0.79, 4.05), PI, true)
+	_add_crt_monitor(Vector3(3.85, 0.79, 4.05), PI, false)
+	_add_keyboard(Vector3(2.65, 0.79, 3.86), PI)
+	_add_paper_stack(Vector3(3.48, 0.79, 4.06), 2, true)
+	_add_mug(Vector3(4.48, 0.79, 4.05))
+	_add_desk_fan(Vector3(1.86, 0.79, 4.05), PI * 0.5)
+
+	# Recording desk against the mirror into Interrogation 102.
+	_make_box(Vector3(0.48, 0.75, 2.0), Vector3(5.52, 0.375, 3.0), _mat_metal_dark)
+	_make_box(Vector3(0.52, 0.04, 2.02), Vector3(5.5, 0.77, 3.0), _mat_wood_light, false)
+	_add_crt_monitor(Vector3(5.48, 0.79, 2.35), -PI * 0.5, true)
+	_add_tape_recorder(Vector3(5.48, 0.79, 3.35), -PI * 0.5)
+	_add_paper_stack(Vector3(5.5, 0.79, 2.85), 1, false)
+
+	_add_chair(Vector3(2.2, 0.0, 3.45), PI)
+	_add_chair(Vector3(4.85, 0.0, 2.7), -PI * 0.5)
+
+	_add_wall_clock(Vector3(2.05, 2.35, 1.62), 0.0, 0.16)
+	_add_wall_sign(Vector3(1.61, 2.3, 2.95), PI * 0.5, "OBSERVATION 201", Vector2(1.15, 0.18), 26, 0.0030, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_wall_sign(Vector3(4.25, 2.32, 1.62), 0.0, "RECORDING", Vector2(0.85, 0.14), 22, 0.0038, _mat_plate, WorldPalette.ACCENT_RED_BRIGHT)
+	_make_box(Vector3(0.045, 0.045, 0.03), Vector3(3.72, 2.32, 1.615), _mat_led_red, false)
+	_add_vent(Vector3(1.61, 2.62, 2.0), PI * 0.5, 0.6, 0.28)
+	_add_trash_bin(Vector3(1.84, 0.0, 1.9), 0.15, 0.4)
 
 
 func _build_interrogation_one() -> void:
 	_make_box(Vector3(1.8, 0.08, 0.9), Vector3(2.0, 0.75, 6.5), _mat_wood)
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			_make_box(Vector3(0.07, 0.72, 0.07), Vector3(2.0 + sx * 0.75, 0.36, 6.5 + sz * 0.35), _mat_dark)
-	_make_box(Vector3(0.4, 0.4, 0.35), Vector3(2.0, 0.2, 5.6), _mat_dark)
-	_make_box(Vector3(0.4, 0.7, 0.08), Vector3(2.0, 0.6, 5.4), _mat_dark, false)
-	_make_box(Vector3(0.4, 0.4, 0.35), Vector3(2.0, 0.2, 7.4), _mat_dark)
-	_make_box(Vector3(0.4, 0.7, 0.08), Vector3(2.0, 0.6, 7.6), _mat_dark, false)
-	_add_cyl_to(self, 0.16, 0.05, Vector3(2.0, 2.85, 6.5), _mat_metal, false)
-	_add_cyl_to(self, 0.12, 0.12, Vector3(2.0, 2.7, 6.5), _make_emissive(Color(1.0, 0.9, 0.72), 2.0), false)
+	_make_box(Vector3(1.86, 0.025, 0.96), Vector3(2.0, 0.795, 6.5), _mat_wood_light, false)
+	for sx in [-0.75, 0.75]:
+		for sz in [-0.35, 0.35]:
+			_make_box(Vector3(0.07, 0.72, 0.07), Vector3(2.0 + sx, 0.36, 6.5 + sz), _mat_metal_dark)
+	_add_chair(Vector3(2.0, 0.0, 5.5), PI)
+	_add_chair(Vector3(2.0, 0.0, 7.5), 0.0)
+	_add_tape_recorder(Vector3(1.65, 0.8075, 6.5), 0.0)
+	_add_case_folder(Vector3(2.36, 0.8075, 6.36), 0.12)
+	_add_mug(Vector3(2.42, 0.8075, 6.72))
+
+	# Hanging interrogation lamp.
+	_add_cyl_to(self, 0.012, 0.42, Vector3(2.0, 2.83, 6.5), _mat_black, false)
+	_add_cone_to(self, 0.07, 0.27, 0.2, Vector3(2.0, 2.56, 6.5), _mat_metal_dark, false)
+	_add_cyl_to(self, 0.11, 0.03, Vector3(2.0, 2.47, 6.5), _mat_metal_dark, false)
+	_add_cyl_to(self, 0.05, 0.1, Vector3(2.0, 2.51, 6.5), _mat_bulb_warm, false)
+
+	_add_wall_sign(Vector3(1.4, 2.55, 8.28), PI, "SPECIAL INTERROGATION DIVISION", Vector2(2.0, 0.2), 26, 0.0030, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_wall_clock(Vector3(3.75, 2.35, 8.28), PI, 0.16)
+	_add_wall_sign(Vector3(4.28, 2.35, 5.5), -PI * 0.5, "RECORDING", Vector2(0.85, 0.14), 22, 0.0038, _mat_plate, WorldPalette.ACCENT_RED_BRIGHT)
+	_make_box(Vector3(0.03, 0.045, 0.045), Vector3(4.27, 2.35, 4.98), _mat_led_red, false)
+	_add_vent(Vector3(-0.88, 2.62, 7.3), PI * 0.5, 0.65, 0.3)
+	_add_trash_bin(Vector3(4.0, 0.0, 8.02), 0.15, 0.38)
 
 
 func _build_interrogation_two() -> void:
+	_make_box(Vector3(2.4, 0.03, 4.8), Vector3(7.5, 0.015, 4.5), _mat_carpet_dark, false)
 	_make_box(Vector3(1.3, 0.06, 0.8), Vector3(6.9, 0.5, 3.0), _mat_wood)
-	_add_cyl_to(self, 0.05, 0.48, Vector3(6.9, 0.24, 3.0), _mat_metal)
-	_make_box(Vector3(0.85, 0.45, 0.8), Vector3(8.1, 0.225, 2.1), _mat_carpet)
-	_make_box(Vector3(0.85, 0.75, 0.18), Vector3(8.1, 0.65, 2.5), _mat_carpet, false)
-	_make_box(Vector3(0.85, 0.45, 0.8), Vector3(8.1, 0.225, 3.9), _mat_carpet)
-	_make_box(Vector3(0.85, 0.75, 0.18), Vector3(8.1, 0.65, 3.5), _mat_carpet, false)
-	_make_box(Vector3(0.55, 0.8, 0.5), Vector3(9.1, 0.4, 6.6), _mat_wood)
-	_add_cyl_to(self, 0.12, 0.35, Vector3(9.1, 1.0, 6.6), _mat_metal)
-	_add_cyl_to(self, 0.16, 0.03, Vector3(9.1, 1.2, 6.6), _mat_metal, false)
-	_add_cyl_to(self, 0.03, 1.5, Vector3(8.9, 0.75, 6.6), _mat_metal)
-	_add_cyl_to(self, 0.2, 0.08, Vector3(8.9, 1.55, 6.6), _make_emissive(Color(1.0, 0.75, 0.5), 1.2), false)
+	for sx in [-0.55, 0.55]:
+		for sz in [-0.3, 0.3]:
+			_make_box(Vector3(0.05, 0.47, 0.05), Vector3(6.9 + sx, 0.235, 3.0 + sz), _mat_metal_dark)
+	_add_chair(Vector3(6.9, 0.0, 2.15), PI)
+	_add_chair(Vector3(6.9, 0.0, 3.85), 0.0)
+	_add_tape_recorder(Vector3(6.62, 0.53, 3.0), 0.0)
+	_add_case_folder(Vector3(7.1, 0.53, 3.12), 0.16)
+	_add_mug(Vector3(7.18, 0.53, 2.8))
+
+	_add_floor_lamp(Vector3(8.45, 0.0, 6.55), 0.0)
+	_add_filing_cabinet(Vector3(8.50, 0.0, 5.65), -PI * 0.5, 4)
+	_add_cardboard_box(Vector3(8.50, 1.35, 5.65), Vector3(0.42, 0.24, 0.36), 0.0)
+
+	_add_wall_sign(Vector3(7.75, 2.55, 7.28), PI, "INTERROGATION 102", Vector2(1.5, 0.18), 28, 0.0032, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_wall_clock(Vector3(8.36, 1.98, 7.28), PI, 0.16)
+	_add_wall_sign(Vector3(6.22, 2.35, 5.5), PI * 0.5, "RECORDING", Vector2(0.85, 0.14), 22, 0.0038, _mat_plate, WorldPalette.ACCENT_RED_BRIGHT)
+	_make_box(Vector3(0.03, 0.045, 0.045), Vector3(6.225, 2.35, 4.98), _mat_led_red, false)
+	_add_vent(Vector3(6.6, 2.62, 7.29), PI, 0.65, 0.3)
+	_add_wall_sign(Vector3(8.35, 1.95, 1.71), 0.0, "INTERVIEW ROOM 102\nNO SMOKING\nNO PERSONAL ITEMS", Vector2(0.9, 0.34), 20, 0.0026, _mat_paper_aged, WorldPalette.INK)
+	_add_vent(Vector3(8.35, 2.65, 1.71), 0.0, 0.65, 0.28)
+	_add_trash_bin(Vector3(8.55, 0.0, 1.95), 0.15, 0.38)
 
 
 func _build_corridor() -> void:
+	# Locker banks along the south wall.
 	_make_box(Vector3(7.0, 1.8, 0.5), Vector3(-7.5, 0.9, -1.0), _mat_metal)
 	_make_box(Vector3(5.0, 1.8, 0.5), Vector3(6.0, 0.9, -1.0), _mat_metal)
-	for i in 10:
-		_make_box(Vector3(0.02, 1.6, 0.02), Vector3(-10.9 + i * 0.72, 0.9, -0.74), _mat_dark, false)
-	for i in 7:
-		_make_box(Vector3(0.02, 1.6, 0.02), Vector3(3.7 + i * 0.72, 0.9, -0.74), _mat_dark, false)
+	_add_locker_details(Vector3(-11.0, 0.0, -0.75), 7.0, 10)
+	_add_locker_details(Vector3(3.5, 0.0, -0.75), 5.0, 7)
+	_add_bench(Vector3(-7.5, 0.0, -0.5), 0.0, 2.2, false)
 
-	var board := _make_material(Color(0.33, 0.3, 0.24), null, 1.0, 0.95, 0.0)
-	_make_box(Vector3(2.4, 1.2, 0.05), Vector3(-8.0, 2.15, -1.24), board)
-	for i in 3:
-		_make_box(Vector3(0.4, 0.5, 0.01), Vector3(-10.7 + i * 0.6, 1.6 + (i % 2) * 0.2, -1.2), _mat_paper, false)
+	# Notice board above the lockers, kept aligned with the inspectable area.
+	_add_cork_board(Vector3(-8.0, 2.4, -1.29), 0.0, Vector2(2.4, 0.92), 5)
 
-	_make_box(Vector3(0.45, 0.9, 0.45), Vector3(-3.4, 0.45, -1.05), _mat_metal)
-	_add_cyl_to(self, 0.18, 0.6, Vector3(-3.4, 1.15, -1.05), _mat_glass, false)
-	_make_box(Vector3(1.8, 0.45, 0.55), Vector3(5.0, 0.225, 0.95), _mat_wood)
-	_make_box(Vector3(0.55, 0.6, 0.35), Vector3(9.0, 0.3, 0.9), _mat_dark)
+	# Water cooler and cup dispenser.
+	_make_box(Vector3(0.45, 0.9, 0.45), Vector3(-3.4, 0.45, -1.05), _mat_metal_light)
+	_add_cyl_to(self, 0.18, 0.6, Vector3(-3.4, 1.2, -1.05), _mat_water_bottle, false)
+	_add_cyl_to(self, 0.08, 0.06, Vector3(-3.4, 1.53, -1.05), _mat_water_bottle, false)
+	_make_box(Vector3(0.32, 0.03, 0.12), Vector3(-3.4, 0.79, -0.84), _mat_plastic_dark, false)
+	_make_box(Vector3(0.06, 0.05, 0.08), Vector3(-3.47, 0.85, -0.82), _mat_metal_light, false)
+	_make_box(Vector3(0.06, 0.05, 0.08), Vector3(-3.33, 0.85, -0.82), _mat_red_bright, false)
+	_make_box(Vector3(0.08, 0.24, 0.08), Vector3(-3.14, 1.22, -1.05), _mat_metal_dark, false)
+	_add_cyl_to(self, 0.026, 0.07, Vector3(-3.14, 1.07, -1.02), _mat_ceramic, false)
+
+	# Copy corner: console table with an old copier and paper stacks.
+	_make_box(Vector3(1.8, 0.42, 0.55), Vector3(5.0, 0.21, 0.95), _mat_wood_dark)
+	_make_box(Vector3(1.86, 0.04, 0.6), Vector3(5.0, 0.44, 0.95), _mat_wood_light, false)
+	_add_copier(Vector3(4.72, 0.46, 0.95), PI)
+	_add_paper_stack(Vector3(5.6, 0.46, 0.95), 2, false)
+	_add_wall_sign(Vector3(5.0, 1.67, 1.39), PI, "CONFIDENTIAL RECORDS\nCOLLECT ALL COPIES", Vector2(0.7, 0.24), 22, 0.0022, _mat_paper_aged, WorldPalette.INK)
+	_add_filing_cabinet(Vector3(8.35, 0.0, 1.1), PI, 2)
+
+	_add_fire_extinguisher(Vector3(2.55, 0.98, -1.29), 0.0)
+	_add_trash_bin(Vector3(1.25, 0.0, -1.04), 0.15, 0.4)
+
+	# Signage and wayfinding along the corridor.
+	_add_wall_clock(Vector3(-3.2, 2.35, 1.38), PI, 0.17)
+	_add_poster(Vector3(-7.65, 1.72, 1.39), PI, Vector2(0.62, 0.82), "CRIME STOPPERS", "REPORT SUSPICIOUS\nACTIVITY\n\nREDFORD P.D.", _mat_red_bright)
+	_add_wall_sign(Vector3(-2.15, 2.25, 1.38), PI, "REDFORD POLICE DEPARTMENT\nSPECIAL INTERROGATION DIVISION", Vector2(1.45, 0.36), 22, 0.0028, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_wall_sign(Vector3(7.1, 2.25, 1.38), PI, "INTERROGATION 101\nOBSERVATION 201", Vector2(1.25, 0.32), 22, 0.0028, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_vent(Vector3(8.5, 2.62, 1.39), PI, 0.65, 0.3)
 
 
 func _build_lobby() -> void:
+	# Reception desk and duty station.
 	_make_box(Vector3(2.4, 1.0, 0.6), Vector3(0.0, 0.5, -5.5), _mat_wood)
-	_make_box(Vector3(0.55, 0.35, 0.05), Vector3(0.0, 1.12, -5.5), _make_emissive(Color(0.4, 0.55, 0.6), 0.6), false)
-	_make_box(Vector3(0.4, 0.4, 0.35), Vector3(0.0, 0.2, -4.9), _mat_dark)
-	_make_box(Vector3(0.4, 0.7, 0.08), Vector3(0.0, 0.6, -4.7), _mat_dark, false)
-	_make_box(Vector3(1.6, 0.45, 0.5), Vector3(-1.8, 0.225, -3.5), _mat_wood)
-	_make_box(Vector3(1.6, 0.45, 0.5), Vector3(1.8, 0.225, -3.5), _mat_wood)
+	_make_box(Vector3(2.5, 0.05, 0.68), Vector3(0.0, 1.025, -5.5), _mat_wood_light, false)
+	_add_wall_sign(Vector3(0.0, 0.76, -5.8), PI, "INFORMATION", Vector2(1.0, 0.16), 28, 0.0040, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_crt_monitor(Vector3(0.45, 1.05, -5.52), 0.0, true)
+	_add_desk_phone(Vector3(-0.48, 1.05, -5.45), 0.0)
+	_add_paper_stack(Vector3(-0.05, 1.05, -5.42), 2, false)
+	_add_mug(Vector3(0.95, 1.05, -5.34))
+	_add_in_tray(Vector3(-0.94, 1.05, -5.52))
+
+	# Waiting benches facing the entrance.
+	_add_bench(Vector3(-1.8, 0.0, -3.5), 0.0, 1.5, true)
+	_add_bench(Vector3(1.8, 0.0, -3.5), 0.0, 1.5, true)
+	_add_paper_stack(Vector3(1.68, 0.47, -3.52), 1, true)
+
+	# Entrance mat, sickly plant, brochure rack and bin.
+	_make_box(Vector3(1.3, 0.006, 0.72), Vector3(0.0, 0.003, -6.08), _mat_rubber_mat, false)
+	_add_plant(Vector3(-1.95, 0.0, -2.05), 0.95)
+	_add_brochure_rack(Vector3(1.98, 0.0, -4.92), -PI * 0.5)
+	_add_trash_bin(Vector3(0.95, 0.0, -5.95), 0.15, 0.42)
+
+	# Naming and public information.
+	_add_wall_sign(Vector3(0.0, 2.62, -6.28), 0.0, "REDFORD POLICE DEPARTMENT", Vector2(2.0, 0.24), 40, 0.0032, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_wall_sign(Vector3(0.0, 2.36, -6.28), 0.0, "SPECIAL INTERROGATION DIVISION", Vector2(1.5, 0.14), 26, 0.0030, _mat_plate, WorldPalette.SIGN_WARM)
+	_add_wall_clock(Vector3(-1.72, 2.25, -1.69), PI, 0.16)
+	_add_wall_sign(Vector3(1.72, 2.0, -1.69), PI, "ALL VISITORS MUST\nREPORT TO THE DESK", Vector2(1.15, 0.3), 26, 0.0030, _mat_paper_aged, WorldPalette.INK)
+	_add_poster(Vector3(-2.28, 1.75, -4.4), PI * 0.5, Vector2(0.68, 0.9), "PUBLIC INFORMATION", "REDFORD POLICE\nDEPARTMENT\n\nEMERGENCY: 911", _mat_plate)
+	_add_poster(Vector3(2.28, 1.75, -4.4), -PI * 0.5, Vector2(0.68, 0.9), "CRIME STOPPERS", "REPORT SUSPICIOUS\nACTIVITY\n\nANONYMOUS TIPS", _mat_red_bright)
+	_add_fire_alarm(Vector3(1.18, 1.35, -1.7), PI)
+	_add_wall_sign(Vector3(1.48, 2.2, -1.28), 0.0, "LOBBY", Vector2(0.55, 0.15), 26, 0.0034, _mat_plate, WorldPalette.SIGN_TEXT)
 
 
 func _build_fire_escape() -> void:
+	_make_box(Vector3(2.3, 0.012, 5.6), Vector3(12.65, 0.006, 1.5), _mat_concrete, false)
+	# Utility locker along the west wall.
 	_make_box(Vector3(0.3, 0.65, 1.6), Vector3(11.65, 0.325, 2.2), _mat_metal)
-	for i in 6:
-		_make_box(Vector3(0.06, 0.5, 1.5), Vector3(11.5 + i * 0.045, 0.325, 2.2), _mat_dark, false)
-	_add_cyl_to(self, 0.12, 0.35, Vector3(12.4, 0.175, 3.9), _mat_metal)
-	_add_cyl_to(self, 0.1, 0.05, Vector3(12.4, 0.37, 3.9), _mat_dark, false)
-	_make_box(Vector3(0.2, 0.05, 0.35), Vector3(11.5, 0.025, 0.8), _mat_wood, false)
+	_make_box(Vector3(0.02, 0.52, 0.025), Vector3(11.81, 0.325, 2.2), _mat_dark, false)
+	for i in 4:
+		_make_box(Vector3(0.02, 0.028, 0.9), Vector3(11.81, 0.28 + i * 0.065, 2.2), _mat_metal_dark, false)
+	_make_box(Vector3(0.06, 0.03, 0.12), Vector3(11.82, 0.36, 2.62), _mat_metal_light, false)
 
-	for i in 8:
-		_make_box(Vector3(1.8, 0.12, 0.35), Vector3(15.0, -0.1 - i * 0.2, 1.0 + i * 0.25), _mat_concrete, false)
-	_make_box(Vector3(0.1, 2.0, 3.0), Vector3(16.2, 0.9, 2.5), _mat_dark, false)
+	# Improvised ash can by the electrical panel.
+	_add_cyl_to(self, 0.12, 0.35, Vector3(12.4, 0.175, 3.9), _mat_metal_dark, false)
+	_add_cyl_to(self, 0.13, 0.03, Vector3(12.4, 0.36, 3.9), _mat_metal, false)
+	_add_cyl_to(self, 0.1, 0.02, Vector3(12.4, 0.372, 3.9), _mat_paper_aged, false)
+	_make_box(Vector3(0.03, 0.008, 0.007), Vector3(12.34, 0.386, 3.86), _mat_paper, false)
+	_make_box(Vector3(0.03, 0.008, 0.007), Vector3(12.47, 0.386, 3.95), _mat_paper, false)
+
+	# Pipes, electrical box, extinguisher and caged wall lamp.
+	_add_cyl_to(self, 0.045, 2.4, Vector3(11.57, 1.2, 3.55), _mat_metal_dark, false)
+	_add_cyl_to(self, 0.035, 2.2, Vector3(11.54, 2.55, 2.1), _mat_metal_dark, false, Vector3(PI * 0.5, 0, 0))
+	_make_box(Vector3(0.5, 0.7, 0.14), Vector3(13.15, 1.45, 4.21), _mat_metal_dark, false)
+	_make_box(Vector3(0.4, 0.58, 0.02), Vector3(13.15, 1.45, 4.13), _mat_metal, false)
+	_make_box(Vector3(0.16, 0.12, 0.01), Vector3(13.15, 1.56, 4.115), _mat_paper_aged, false)
+	_make_box(Vector3(0.035, 0.035, 0.015), Vector3(13.14, 1.28, 4.115), _mat_led_red, false)
+	_add_fire_extinguisher(Vector3(11.5, 0.98, 3.15), PI * 0.5)
+	var wall_light := _make_holder(Vector3(11.53, 2.8, 1.2), PI * 0.5)
+	_add_box_to(wall_light, Vector3(0.22, 0.14, 0.08), Vector3(0, 0, 0.04), _mat_metal_dark, false)
+	_add_box_to(wall_light, Vector3(0.15, 0.08, 0.02), Vector3(0, 0, 0.09), _mat_tube_on, false)
+
+	# Window frame, blinds half raised and an overcast backdrop beyond the stairs.
+	_add_window_frame(Vector3(13.8, 1.6, 2.0), -PI * 0.5, 2.0, 1.4)
+	_add_blinds(Vector3(13.72, 2.27, 2.0), -PI * 0.5, 1.9, 0.62)
+	_build_service_yard()
+
+	_add_wall_sign(Vector3(12.55, 2.1, 4.28), PI, "FIRE ESCAPE\nAUTHORIZED PERSONNEL ONLY", Vector2(1.4, 0.34), 22, 0.0030, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_exit_sign(Vector3(11.08, 2.45, 0.0), -PI * 0.5)
+	_add_exit_sign(Vector3(11.52, 2.45, 0.0), PI * 0.5)
+
+	_build_stair_flight()
+
+
+func _build_service_yard() -> void:
+	# Continue the facade below and above the playable floor.
+	for y: float in [-5.0, 8.0]:
+		_make_box(Vector3(0.4, 10, 6), Vector3(14, y, 1.5), _mat_concrete, false)
+	for z: float in [-6.5, 9.5]:
+		_make_box(Vector3(0.4, 23, 10), Vector3(14, 1.5, z), _mat_concrete, false)
+	_make_box(Vector3(40, 0.2, 60), Vector3(22, -7, 0), _mat_concrete, false)
+	for i in 6:
+		_make_box(Vector3(4.5, 0.012, 0.09), Vector3(17, -6.895, -6 + 2.5 * i), _mat_paper_shade, false)
+	# Low factory rooflines, steel sash windows and distant stacks.
+	for i in 5:
+		var z := -16.0 + i * 8.0
+		var roof := 1.6 + (i * 3 % 5) * 0.85
+		var x := 28.0 + (i % 2) * 2.5
+		_make_box(Vector3(6, roof + 7, 8), Vector3(x, (roof - 7) * 0.5, z), _mat_concrete, false)
+		_make_box(Vector3(6.2, 0.22, 8), Vector3(x, roof, z), _mat_metal_dark, false)
+		for level in 2:
+			var y := roof - 1.6 - level * 3.1
+			_make_box(Vector3(0.1, 1.4, 6.8), Vector3(x - 3, y, z), _mat_metal_dark, false)
+			for pane in 4:
+				_make_box(Vector3(0.03, 1.15, 1.5), Vector3(x - 3.06, y, z - 2.55 + pane * 1.7), _mat_overcast if (pane + i + level) % 4 == 0 else _mat_metal, false)
+	for z: float in [-5.0, -2.7, 9.0]:
+		_add_cyl_to(self, 0.64, 15, Vector3(33, 5, z), _mat_metal)
+	for z: float in [-19.0, 19.0]:
+		_make_box(Vector3(14, 12, 4), Vector3(20, -1, z), _mat_concrete, false)
+		_make_box(Vector3(14, 0.28, 4.2), Vector3(20, 5, z), _mat_metal_dark, false)
+
+
+func _build_stair_flight() -> void:
+	# Open-air half flight. The slope follows the step noses, so the player
+	# capsule can climb back up without a special step-up controller.
+	const START := 14.6
+	const Z := -0.15
+	const RUN := 3.2
+	const DROP := 1.6
+	const COUNT := 10
+	var pitch := -atan2(DROP, RUN)
+	var length := Vector2(RUN, DROP).length()
+	var center := Vector3(START + RUN * 0.5, -DROP * 0.5, Z)
+	var ramp := _make_holder(center)
+	var painted_steel := _make_world_material(WorldPalette.STEEL, _mat_concrete.albedo_texture, 0.6, 0.88, 0.12)
+	ramp.rotation.z = pitch
+	_add_collision_box(ramp, Vector3(length, 0.16, 1.8), Vector3(0, -0.08, 0))
+	_make_box(Vector3(0.6, 0.16, 1.8), Vector3(14.3, -0.08, Z), _mat_metal_dark)
+	for i in COUNT:
+		var tread := Vector3(START + (i + 0.5) * RUN / COUNT, -(i + 0.5) * DROP / COUNT, Z)
+		_make_box(Vector3(RUN / COUNT, 0.055, 1.8), tread - Vector3.UP * 0.0275, painted_steel, false)
+		_make_box(Vector3(0.04, 0.006, 1.76), tread + Vector3(0.14, 0.003, 0), _mat_paper_aged, false)
+	var landing := Vector3(START + RUN + 0.9, -DROP, Z)
+	_make_box(Vector3(1.8, 0.16, 1.8), landing - Vector3.UP * 0.08, _mat_metal_dark)
+	for side: float in [-0.86, 0.86]:
+		# Continuous invisible guards behind the open railings.
+		_add_collision_box(self, Vector3(5.4, 4, 0.08), Vector3(16.9, 0, Z + side))
+		for h: float in [-0.12, 0.52, 1.04]:
+			var depth := 0.21 if h < 0 else 0.045
+			_make_box(Vector3(length, depth, 0.06), center + Vector3(0, h, side), _mat_metal_dark, false, Vector3(0, 0, pitch))
+			_make_box(Vector3(1.8, depth, 0.06), landing + Vector3(0, h, side), _mat_metal_dark, false)
+			_make_box(Vector3(0.4, depth, 0.06), Vector3(14.4, h, Z + side), _mat_metal_dark, false)
+		for i in 5:
+			var post := Vector3(START + minf(i, 3) * RUN / 3.0, -minf(i, 3) * DROP / 3.0, Z + side)
+			if i == 4:
+				post = landing + Vector3(0.86, 0, side)
+			_make_box(Vector3(0.06, 1.17, 0.06), post + Vector3.UP * 0.47, _mat_metal_dark, false)
+	_add_collision_box(self, Vector3(0.08, 3, 1.8), landing + Vector3(0.86, 1.5, 0))
+	for h: float in [0.52, 1.04]:
+		_make_box(Vector3(0.06, 0.045, 1.76), landing + Vector3(0.86, h, 0), _mat_metal_dark, false)
+	_add_omni(Vector3(17, 2, Z), WorldPalette.LIGHT_DAYLIGHT, 3.2, 7, false)
+	_add_audio_zone(Vector3(17, 0.5, Z), Vector3(5.8, 4.4, 2), "fire_escape", 0.9, 0.15, 20000.0)
 
 
 func _build_lights() -> void:
-	var cold := Color(0.72, 0.8, 0.95)
-	var warm := Color(1.0, 0.78, 0.55)
-	for x in [-9.0, -4.5, 0.0, 4.5, 9.0]:
-		_make_box(Vector3(2.2, 0.06, 0.5), Vector3(x, ROOM_H - 0.04, 0.0), _make_emissive(cold, 1.2), false)
-		_add_omni(Vector3(x, ROOM_H - 0.25, 0.0), cold, 0.9, 7.0, x == -4.5 or x == 4.5)
-	_add_omni(Vector3(0.0, ROOM_H - 0.25, -4.0), cold, 1.0, 7.0, true)
-	_make_box(Vector3(1.6, 0.06, 0.4), Vector3(0.0, ROOM_H - 0.04, -4.0), _make_emissive(cold, 1.0), false)
+	var cold := WorldPalette.LIGHT_FLUORESCENT
+	var cold_dim := WorldPalette.LIGHT_FLUORESCENT_DIM
+	var warm := WorldPalette.LIGHT_WARM
+	var corridor_xs := [-9.0, -4.5, 0.0, 4.5, 9.0]
+	var corridor_energy := [1.0, 0.7, 1.05, 0.75, 1.0]
+	for i in corridor_xs.size():
+		var x: float = corridor_xs[i]
+		_add_troffer(Vector3(x, ROOM_H - 0.02, 0.0), Vector2(2.2, 0.5), 0.0, true)
+		_add_omni(Vector3(x, ROOM_H - 0.28, 0.0), cold, corridor_energy[i], 7.0, x == 0.0 or x == -9.0)
 
-	_add_omni(Vector3(-9.0, ROOM_H - 0.25, 4.5), warm, 0.9, 6.0, true)
-	_add_omni(Vector3(-9.0, 1.2, 4.9), Color(1.0, 0.7, 0.4), 1.1, 3.0, true)
-	_make_box(Vector3(0.25, 0.05, 0.18), Vector3(-9.0, 1.3, 4.9), _make_emissive(Color(1.0, 0.8, 0.55), 1.5), false)
+	# Anna's office: cold ceiling tube plus a warm desk lamp.
+	_add_troffer(Vector3(-9.2, ROOM_H - 0.02, 4.9), Vector2(1.2, 0.6), 0.0, true)
+	_add_omni(Vector3(-9.2, ROOM_H - 0.3, 4.9), cold_dim, 0.95, 6.5, true)
+	_add_spot(Vector3(-10.01, 1.10, 5.4), Vector3(-9.27, 0.8, 5.36), WorldPalette.LIGHT_DESK, 0.78, 1.7, 53.0, true)
+	for passage: Vector3 in [Vector3(0.3, 2.98, 3.1), Vector3(10.05, 2.98, 5.25)]:
+		_add_troffer(passage, Vector2(1.05, 0.36), PI * 0.5)
+		_add_spot(passage - Vector3.UP * 0.1, passage - Vector3.UP * 2.8, cold, 2.4, 4.2, 56, true)
 
-	_add_omni(Vector3(-3.5, ROOM_H - 0.25, 4.4), warm, 0.9, 6.0, true)
-	_add_omni(Vector3(-1.5, 1.6, 4.0), Color(1.0, 0.65, 0.35), 0.7, 2.2, false)
+	# Break room.
+	_add_troffer(Vector3(-3.7, ROOM_H - 0.02, 4.6), Vector2(1.2, 0.6), 0.0, true)
+	_add_omni(Vector3(-3.7, ROOM_H - 0.3, 4.6), cold, 0.85, 6.2, false)
+	_add_omni(Vector3(-1.55, 1.65, 4.0), warm, 0.65, 2.4, false)
+	_add_omni(Vector3(-4.72, 1.25, 6.5), WorldPalette.VENDING_GLOW, 0.45, 1.9, false)
 
-	_add_omni(Vector3(3.0, ROOM_H - 0.25, 3.0), cold, 0.6, 5.0, false)
-	_add_omni(Vector3(1.6, 1.1, 4.0), Color(0.45, 0.6, 0.7), 0.5, 2.0, false)
+	# Observation: dim ambient and CRT glow on the console.
+	_add_troffer(Vector3(3.3, ROOM_H - 0.02, 2.9), Vector2(1.0, 0.5), 0.0, true)
+	_add_omni(Vector3(3.3, ROOM_H - 0.3, 2.9), cold_dim, 0.55, 5.2, false)
+	_add_omni(Vector3(2.5, 1.2, 3.5), WorldPalette.LIGHT_CRT, 0.65, 2.5, false)
+	_add_omni(Vector3(5.3, 1.1, 2.9), WorldPalette.LIGHT_CRT, 0.4, 1.9, false)
 
-	_add_spot(Vector3(2.0, ROOM_H - 0.25, 6.5), Vector3(2.0, 0.75, 6.5), Color(1.0, 0.88, 0.7), 4.0, 7.0, 46.0, true)
-	_add_omni(Vector3(8.9, 1.5, 6.6), warm, 1.2, 3.5, true)
-	_add_spot(Vector3(13.6, 2.2, 2.0), Vector3(11.8, 0.8, 2.0), cold, 2.0, 8.0, 55.0, true)
-	_add_omni(Vector3(12.6, 2.5, 2.5), cold, 0.5, 4.0, false)
+	# Interrogation 101: harsh pendant pool with a weak cold fill for readability.
+	_add_spot(Vector3(2.0, 2.43, 6.5), Vector3(2.0, 0.78, 6.5), WorldPalette.LIGHT_INTERROGATION, 4.6, 6.5, 46.0, true)
+	_add_omni(Vector3(0.1, 2.6, 7.8), cold_dim, 1.0, 5.5, false)
+	_add_omni(Vector3(3.9, 2.5, 5.1), cold_dim, 0.55, 4.5, false)
+
+	# Interrogation 102: dim ceiling tube and a floor lamp in the corner.
+	_add_troffer(Vector3(7.75, ROOM_H - 0.02, 4.6), Vector2(1.0, 0.5), 0.0, true)
+	_add_omni(Vector3(7.75, ROOM_H - 0.3, 4.6), cold_dim, 0.6, 5.2, false)
+	_add_omni(Vector3(8.35, 1.45, 6.45), warm, 1.4, 5.2, true)
+
+	# Lobby.
+	_add_troffer(Vector3(0.0, ROOM_H - 0.02, -4.2), Vector2(1.1, 0.55), 0.0, true)
+	_add_omni(Vector3(0.0, ROOM_H - 0.3, -4.2), cold, 0.85, 6.0, true)
+	_add_omni(Vector3(0.0, 1.4, -5.0), cold_dim, 0.35, 2.4, false)
+
+	# Fire escape: grey window daylight and a weak wall fixture.
+	_add_spot(Vector3(13.6, 2.2, 2.0), Vector3(11.8, 0.8, 2.0), WorldPalette.LIGHT_DAYLIGHT, 2.4, 8.0, 55.0, true)
+	_add_omni(Vector3(12.8, 2.0, 2.0), WorldPalette.LIGHT_DAYLIGHT, 0.6, 4.5, false)
+	_add_omni(Vector3(11.85, 2.72, 1.2), cold_dim, 0.45, 3.6, false)
 
 
 func _build_atmosphere() -> void:
@@ -458,9 +809,9 @@ func _build_audio_zones() -> void:
 	_add_audio_zone(Vector3(0.0, 1.4, 0.0), Vector3(22.8, 2.8, 3.0), "corridor", 0.75, 0.3, 20000.0)
 	_add_audio_zone(Vector3(-9.1, 1.4, 4.7), Vector3(5.6, 2.8, 6.2), "office", 0.35, 0.55, 9000.0)
 	_add_audio_zone(Vector3(-3.7, 1.4, 4.4), Vector3(5.0, 2.8, 5.8), "breakroom", 0.3, 0.6, 11000.0)
-	_add_audio_zone(Vector3(3.3, 1.4, 3.0), Vector3(5.0, 2.8, 3.0), "observation", 0.25, 0.6, 12000.0)
+	_add_audio_zone(Vector3(3.7, 1.4, 3.0), Vector3(4.2, 2.8, 3.0), "observation", 0.25, 0.6, 12000.0)
 	_add_audio_zone(Vector3(1.75, 1.4, 6.5), Vector3(5.4, 2.8, 4.0), "interrogation_one", 0.15, 0.8, 7000.0)
-	_add_audio_zone(Vector3(7.75, 1.4, 4.5), Vector3(3.4, 2.8, 5.8), "interrogation_two", 0.2, 0.75, 8000.0)
+	_add_audio_zone(Vector3(7.5, 1.4, 4.5), Vector3(2.6, 2.8, 5.8), "interrogation_two", 0.2, 0.75, 8000.0)
 	_add_audio_zone(Vector3(12.6, 1.4, 1.8), Vector3(2.6, 2.8, 5.6), "fire_escape", 0.9, 0.15, 20000.0)
 	_add_audio_zone(Vector3(0.0, 1.4, -4.0), Vector3(4.8, 2.8, 4.8), "lobby", 0.7, 0.3, 16000.0)
 
@@ -472,7 +823,7 @@ func _build_interactables() -> void:
 	_make_interactable3d("vending", "PROMPT_VENDING", Interactable3D.InteractionType.TRIGGER, Vector3(-4.6, 1.0, 7.0), Vector3(1.0, 1.8, 0.8))
 	_make_interactable3d("sink", "PROMPT_SINK", Interactable3D.InteractionType.TRIGGER, Vector3(-3.6, 1.0, 7.0), Vector3(1.2, 1.4, 0.8))
 	_make_interactable3d("sofa", "PROMPT_SOFA", Interactable3D.InteractionType.TRIGGER, Vector3(-5.5, 0.8, 4.2), Vector3(0.9, 1.2, 2.6))
-	_make_interactable3d("equipment", "PROMPT_EQUIPMENT", Interactable3D.InteractionType.INSPECT, Vector3(2.5, 0.9, 4.1), Vector3(3.0, 1.0, 0.8))
+	_make_interactable3d("equipment", "PROMPT_EQUIPMENT", Interactable3D.InteractionType.INSPECT, Vector3(3.2, 0.9, 4.1), Vector3(3.0, 1.0, 0.8))
 	var weller := _make_interactable3d("weller", "PROMPT_WELLER", Interactable3D.InteractionType.INSPECT, Vector3(-8.2, 1.0, 6.0), Vector3(1.2, 2.0, 1.2))
 	weller.highlight_root = null
 	_make_interactable3d("int1_table", "PROMPT_INT1_TABLE", Interactable3D.InteractionType.TRIGGER, Vector3(2.0, 0.9, 6.5), Vector3(1.8, 1.0, 0.9))
@@ -608,7 +959,7 @@ func _build_hud() -> void:
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.theme = ThemeManager.get_theme()
 	_toast.theme_type_variation = UITheme.HUD
-	_toast.modulate = Color(0.95, 0.85, 0.5, 0.0)
+	_toast.modulate = UIPalette.with_alpha(UIPalette.DISCOVERY_ACCENT, 0.0)
 	_toast.anchor_left = 0.0
 	_toast.anchor_right = 1.0
 	_toast.anchor_top = 0.0
@@ -695,7 +1046,16 @@ func _wall_z(x: float, z1: float, z2: float, thickness: float, material: Materia
 
 
 func _wall_box(size: Vector3, pos: Vector3, material: Material) -> void:
-	var holder := _make_box(size, pos, material, true)
+	var holder := _make_holder(pos)
+	_add_collision_box(holder, size, Vector3.ZERO)
+	# Split the visible wall at the paint line, including the exposed ends.
+	var bottom := pos.y - size.y * 0.5
+	var lower := clampf(1.04 - bottom, 0.0, size.y) if material != _mat_concrete else 0.0
+	var upper := size.y - lower
+	if lower > 0.0:
+		_add_box_to(holder, Vector3(size.x, lower, size.z), Vector3.DOWN * upper * 0.5, _mat_wall_lower, false)
+	if upper > 0.0:
+		_add_box_to(holder, Vector3(size.x, upper, size.z), Vector3.UP * lower * 0.5, material, false)
 	var occluder := OccluderInstance3D.new()
 	var box_occluder := BoxOccluder3D.new()
 	box_occluder.size = size
@@ -703,15 +1063,24 @@ func _wall_box(size: Vector3, pos: Vector3, material: Material) -> void:
 	holder.add_child(occluder)
 
 
-func _add_door(interact_id: String, pos: Vector3, rotation_y: float) -> void:
+func _add_door(interact_id: String, pos: Vector3, rotation_y: float, sign_text := "") -> void:
 	var door := Door3D.new()
 	door.interact_id = interact_id
 	door.locked = interact_id == "door:entrance"
 	door.width = DOOR_W
 	door.height = 2.15
+	door.sign_text = sign_text
 	door.position = pos
 	door.rotation.y = rotation_y
 	add_child(door)
+	var frame := _make_holder(pos, rotation_y)
+	var depth := T_INT if is_equal_approx(pos.z, 1.5) or interact_id == "door:int2" else T_THICK
+	# The inner lip covers the wall ends; the posts stop below the lintel.
+	var post_height := DOOR_H - 0.045
+	var frame_depth := depth + 0.06
+	for side: float in [-1, 1]:
+		_add_box_to(frame, Vector3(0.063, post_height, frame_depth), Vector3(side * (DOOR_W * 0.5 + 0.0235), post_height * 0.5, 0), _mat_metal_dark, false)
+	_add_box_to(frame, Vector3(DOOR_W + 0.11, 0.06, frame_depth), Vector3(0, post_height + 0.03, 0), _mat_metal_dark, false)
 
 
 func _add_one_way_glass(pos: Vector3, size: Vector2, rotation_y: float) -> void:
@@ -756,15 +1125,26 @@ func _add_bars(pos: Vector3, bar_size: Vector3, height: float) -> void:
 		_make_box(Vector3(thickness, height, thickness), Vector3(pos.x, pos.y, pos.z - 0.8 + i * 0.32), _mat_metal, false)
 
 
+func _add_chair(pos: Vector3, rotation_y: float) -> void:
+	_make_chair(pos, rotation_y)
+
+
 func _make_chair(pos: Vector3, rotation_y: float) -> void:
 	var holder := Node3D.new()
 	holder.position = pos
 	holder.rotation.y = rotation_y
 	add_child(holder)
-	_add_box_to(holder, Vector3(0.48, 0.06, 0.48), Vector3(0, 0.45, 0), _mat_dark, false)
-	_add_box_to(holder, Vector3(0.48, 0.55, 0.06), Vector3(0, 0.75, 0.23), _mat_dark, false)
-	_add_cyl_to(holder, 0.04, 0.4, Vector3(0, 0.25, 0), _mat_metal, false)
-	_add_cyl_to(holder, 0.2, 0.04, Vector3(0, 0.05, 0), _mat_metal, false)
+	_add_box_to(holder, Vector3(0.46, 0.055, 0.46), Vector3(0, 0.45, 0), _mat_plastic_dark, false)
+	_add_box_to(holder, Vector3(0.44, 0.012, 0.4), Vector3(0, 0.485, 0), _mat_fabric_cushion, false)
+	_add_box_to(holder, Vector3(0.44, 0.5, 0.055), Vector3(0, 0.76, 0.225), _mat_plastic_dark, false)
+	_add_box_to(holder, Vector3(0.38, 0.04, 0.05), Vector3(0, 0.99, 0.24), _mat_metal_dark, false)
+	for sx in [-0.215, 0.215]:
+		_add_box_to(holder, Vector3(0.035, 0.5, 0.035), Vector3(sx, 0.7, 0.23), _mat_metal_dark, false)
+		_add_box_to(holder, Vector3(0.04, 0.04, 0.36), Vector3(sx, 0.68, 0.06), _mat_metal_dark, false)
+	_add_cyl_to(holder, 0.04, 0.36, Vector3(0, 0.25, 0), _mat_metal, false)
+	_add_box_to(holder, Vector3(0.46, 0.035, 0.05), Vector3(0, 0.045, 0), _mat_metal_dark, false)
+	_add_box_to(holder, Vector3(0.05, 0.035, 0.46), Vector3(0, 0.045, 0), _mat_metal_dark, false)
+	_add_collision_box(holder, Vector3(0.46, 0.95, 0.5), Vector3(0, 0.475, 0.01))
 
 
 func _add_omni(pos: Vector3, color: Color, energy: float, light_range: float, shadows: bool) -> void:
@@ -799,7 +1179,7 @@ func _add_fog_volume(pos: Vector3, size: Vector3, density: float) -> void:
 	volume.size = size
 	var fog := FogMaterial.new()
 	fog.density = density
-	fog.albedo = Color(0.12, 0.13, 0.15)
+	fog.albedo = WorldPalette.FOG_VOLUME
 	volume.material = fog
 	add_child(volume)
 
@@ -894,7 +1274,7 @@ func _make_interactable3d(id: String, prompt_key: String, kind: int, pos: Vector
 	return area
 
 
-func _make_material(color: Color, tex: Texture2D = null, uv_scale: float = 1.0, roughness: float = 0.9, metallic: float = 0.0, emission: Color = Color(0, 0, 0), emission_energy: float = 0.0, alpha: float = 1.0) -> StandardMaterial3D:
+func _make_material(color: Color, tex: Texture2D = null, uv_scale: float = 1.0, roughness: float = 0.9, metallic: float = 0.0, emission: Color = WorldPalette.EMISSION_NONE, emission_energy: float = 0.0, alpha: float = 1.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = roughness
@@ -914,6 +1294,20 @@ func _make_material(color: Color, tex: Texture2D = null, uv_scale: float = 1.0, 
 	return material
 
 
+func _make_world_material(color: Color, tex: Texture2D, scale_per_meter: float, roughness: float, metallic: float = 0.0) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metallic
+	if tex != null:
+		material.albedo_texture = tex
+		material.texture_repeat = true
+		material.uv1_triplanar = true
+		material.uv1_world_triplanar = true
+		material.uv1_scale = Vector3(scale_per_meter, scale_per_meter, scale_per_meter)
+	return material
+
+
 func _make_emissive(color: Color, energy: float) -> StandardMaterial3D:
 	return _make_material(color, null, 1.0, 0.4, 0.0, color, energy)
 
@@ -921,41 +1315,57 @@ func _make_emissive(color: Color, energy: float) -> StandardMaterial3D:
 func _make_tile_texture() -> ImageTexture:
 	var size := 128
 	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
-	var base := Color(0.3, 0.3, 0.28)
+	var noise := FastNoiseLite.new()
+	noise.seed = 12
+	noise.frequency = 0.05
 	for y in size:
 		for x in size:
-			var color := base
+			var tile_x := int(x / 32)
+			var tile_y := int(y / 32)
+			var tile_shade := 0.78 + 0.055 * float((tile_x * 3 + tile_y * 5) % 4)
+			var color := WorldPalette.TEX_LOW.lerp(WorldPalette.TEX_HI, tile_shade)
+			var wear := (noise.get_noise_2d(float(x), float(y)) + 1.0) * 0.5
+			color = color.darkened(wear * 0.12)
 			if x % 32 == 0 or y % 32 == 0:
-				color = base.darkened(0.4)
+				color = WorldPalette.TEX_DEEP
+			elif (x % 32 == 1 or y % 32 == 1) and wear < 0.35:
+				color = color.darkened(0.2)
 			img.set_pixel(x, y, color)
 	return ImageTexture.create_from_image(img)
 
 
 func _make_plaster_texture() -> ImageTexture:
 	var size := 128
-	var noise := FastNoiseLite.new()
-	noise.seed = 21
-	noise.frequency = 0.06
+	var blotch := FastNoiseLite.new()
+	blotch.seed = 21
+	blotch.frequency = 0.045
+	var grain := FastNoiseLite.new()
+	grain.seed = 5
+	grain.frequency = 0.4
 	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
-	var base := Color(0.5, 0.49, 0.47)
 	for y in size:
 		for x in size:
-			var value := (noise.get_noise_2d(float(x), float(y)) + 1.0) * 0.5
-			img.set_pixel(x, y, base.lerp(Color(0.4, 0.39, 0.38), value))
+			var large := (blotch.get_noise_2d(float(x), float(y)) + 1.0) * 0.5
+			var fine := (grain.get_noise_2d(float(x), float(y)) + 1.0) * 0.5
+			var color := WorldPalette.TEX_MID.lerp(WorldPalette.TEX_HI, 0.35 + large * 0.5)
+			color = color.lerp(WorldPalette.TEX_LOW, fine * 0.12)
+			img.set_pixel(x, y, color)
 	return ImageTexture.create_from_image(img)
 
 
 func _make_wood_texture() -> ImageTexture:
 	var size := 128
-	var noise := FastNoiseLite.new()
-	noise.seed = 7
-	noise.frequency = 0.02
+	var grain := FastNoiseLite.new()
+	grain.seed = 7
+	grain.frequency = 0.06
 	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
-	var base := Color(0.42, 0.28, 0.16)
 	for y in size:
 		for x in size:
-			var value := (noise.get_noise_2d(float(x) * 0.6, float(y) * 0.1) + 1.0) * 0.5
-			img.set_pixel(x, y, base.lerp(Color(0.62, 0.44, 0.26), value))
+			var value := (grain.get_noise_2d(float(x) * 0.35, float(y) * 2.2) + 1.0) * 0.5
+			var streak := (grain.get_noise_2d(float(x) * 1.4, float(y) * 0.15 + 40.0) + 1.0) * 0.5
+			var color := WorldPalette.TEX_LOW.lerp(WorldPalette.TEX_HI, 0.3 + value * 0.55)
+			color = color.lerp(WorldPalette.TEX_MID, streak * 0.25)
+			img.set_pixel(x, y, color)
 	return ImageTexture.create_from_image(img)
 
 
@@ -963,13 +1373,49 @@ func _make_concrete_texture() -> ImageTexture:
 	var size := 128
 	var noise := FastNoiseLite.new()
 	noise.seed = 33
-	noise.frequency = 0.08
+	noise.frequency = 0.07
 	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
-	var base := Color(0.42, 0.42, 0.4)
 	for y in size:
 		for x in size:
 			var value := (noise.get_noise_2d(float(x), float(y)) + 1.0) * 0.5
-			img.set_pixel(x, y, base.lerp(Color(0.3, 0.3, 0.29), value))
+			var speck := (noise.get_noise_2d(float(x) * 3.1, float(y) * 3.1) + 1.0) * 0.5
+			var color := WorldPalette.TEX_MID.lerp(WorldPalette.TEX_HI, 0.25 + value * 0.6)
+			color = color.lerp(WorldPalette.TEX_LOW, speck * 0.25)
+			img.set_pixel(x, y, color)
+	return ImageTexture.create_from_image(img)
+
+
+func _make_carpet_texture() -> ImageTexture:
+	var size := 128
+	var noise := FastNoiseLite.new()
+	noise.seed = 44
+	noise.frequency = 0.35
+	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
+	for y in size:
+		for x in size:
+			var value := (noise.get_noise_2d(float(x), float(y)) + 1.0) * 0.5
+			var color := WorldPalette.TEX_LOW.lerp(WorldPalette.TEX_HI, 0.3 + value * 0.5)
+			img.set_pixel(x, y, color)
+	return ImageTexture.create_from_image(img)
+
+
+func _make_ceiling_texture() -> ImageTexture:
+	var size := 128
+	var noise := FastNoiseLite.new()
+	noise.seed = 61
+	noise.frequency = 0.25
+	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
+	for y in size:
+		for x in size:
+			var tile_x := int(x / 64)
+			var tile_y := int(y / 64)
+			var tile_shade := 0.66 + 0.09 * float((tile_x + tile_y * 2) % 2)
+			var color := WorldPalette.TEX_LOW.lerp(WorldPalette.TEX_HI, tile_shade)
+			var speck := (noise.get_noise_2d(float(x), float(y)) + 1.0) * 0.5
+			color = color.darkened(speck * 0.05)
+			if x % 64 == 0 or y % 64 == 0:
+				color = WorldPalette.TEX_DEEP
+			img.set_pixel(x, y, color)
 	return ImageTexture.create_from_image(img)
 
 
@@ -987,7 +1433,7 @@ func _add_character_sprite(character_id: String, ground_position: Vector3) -> vo
 
 func _make_char_texture(base: Color) -> ImageTexture:
 	var img := Image.create(64, 96, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
+	img.fill(WorldPalette.CLEAR)
 	for y in range(6, 38):
 		for x in range(16, 48):
 			var dx := x - 32
@@ -998,3 +1444,630 @@ func _make_char_texture(base: Color) -> ImageTexture:
 		for x in range(12, 52):
 			img.set_pixel(x, y, base)
 	return ImageTexture.create_from_image(img)
+
+
+func _build_architecture_dressing() -> void:
+	# Baseboards along the corridor.
+	_add_baseboard_x(-1.3, -12.0, -1.0, 1.0)
+	_add_baseboard_x(-1.3, 1.0, 11.3, 1.0)
+	_add_baseboard_x(1.4, -12.0, -9.5, -1.0)
+	_add_baseboard_x(1.4, -8.5, -5.5, -1.0)
+	_add_baseboard_x(1.4, -4.5, -1.0, -1.0)
+	_add_baseboard_x(1.4, 1.5, 2.5, -1.0)
+	_add_baseboard_x(1.4, 3.5, 8.9, -1.0)
+	# Corridor chair rail.
+	_add_rail_x(-1.3, -12.0, -1.0, 1.0)
+	_add_rail_x(-1.3, 1.0, 11.3, 1.0)
+	_add_rail_x(1.4, -12.0, -9.5, -1.0)
+	_add_rail_x(1.4, -8.5, -5.5, -1.0)
+	_add_rail_x(1.4, -4.5, -1.0, -1.0)
+	_add_rail_x(1.4, 1.5, 2.5, -1.0)
+	_add_rail_x(1.4, 3.5, 8.9, -1.0)
+
+	# Lobby.
+	_add_baseboard_z(-2.3, -6.3, -1.7, 1.0)
+	_add_baseboard_z(2.3, -6.3, -1.7, -1.0)
+	_add_baseboard_x(-6.3, -2.3, -0.6, 1.0)
+	_add_baseboard_x(-6.3, 0.6, 2.3, 1.0)
+	_add_baseboard_x(-1.7, -2.3, -1.0, -1.0)
+	_add_baseboard_x(-1.7, 1.0, 2.3, -1.0)
+	_add_rail_z(-2.3, -6.3, -1.7, 1.0)
+	_add_rail_z(2.3, -6.3, -1.7, -1.0)
+	_add_rail_x(-6.3, -2.3, -0.6, 1.0)
+	_add_rail_x(-6.3, 0.6, 2.3, 1.0)
+	_add_rail_x(-1.7, -2.3, -1.0, -1.0)
+	_add_rail_x(-1.7, 1.0, 2.3, -1.0)
+
+	# Office.
+	_add_baseboard_x(1.6, -11.8, -9.5, 1.0)
+	_add_baseboard_x(1.6, -8.5, -6.35, 1.0)
+	_add_baseboard_z(-11.8, 1.6, 7.8, 1.0)
+	_add_baseboard_x(7.8, -11.8, -6.35, -1.0)
+	_add_baseboard_z(-6.35, 1.6, 7.8, -1.0)
+
+	# Break room.
+	_add_baseboard_x(1.6, -6.15, -5.5, 1.0)
+	_add_baseboard_x(1.6, -4.5, -1.1, 1.0)
+	_add_baseboard_z(-6.15, 1.6, 7.4, 1.0)
+	_add_baseboard_x(7.4, -6.15, -1.1, -1.0)
+	_add_baseboard_z(-1.1, 1.6, 7.4, -1.0)
+
+	# Alcove, observation and interrogation rooms.
+	_add_baseboard_z(-0.8, 1.6, 4.3, 1.0)
+	_add_baseboard_z(1.4, 1.6, 4.3, -1.0)
+	_add_baseboard_x(4.3, -0.8, -0.75, -1.0)
+	_add_baseboard_x(4.3, 0.25, 1.4, -1.0)
+	_add_baseboard_x(1.6, 1.6, 2.5, 1.0)
+	_add_baseboard_x(1.6, 3.5, 5.8, 1.0)
+	_add_baseboard_x(4.3, 1.6, 5.8, -1.0)
+	_add_baseboard_z(1.6, 1.6, 4.3, 1.0)
+	_add_baseboard_z(5.8, 1.6, 4.3, -1.0)
+	_add_baseboard_x(4.7, -0.9, -0.75, 1.0)
+	_add_baseboard_x(4.7, 0.25, 4.3, 1.0)
+	_add_baseboard_x(8.3, -0.9, 4.3, -1.0)
+	_add_baseboard_z(-0.9, 4.7, 8.3, 1.0)
+	_add_baseboard_z(4.3, 4.7, 8.3, -1.0)
+	_add_baseboard_x(1.6, 6.2, 8.8, 1.0)
+	_add_baseboard_x(7.3, 6.2, 8.8, -1.0)
+	_add_baseboard_z(6.2, 1.6, 7.3, 1.0)
+	_add_baseboard_z(8.8, 1.6, 4.0, -1.0)
+	_add_baseboard_z(8.8, 5.0, 7.3, -1.0)
+
+	# Vestibule and fire escape.
+	_add_baseboard_z(9.0, 1.6, 4.0, 1.0)
+	_add_baseboard_z(9.0, 5.0, 7.3, 1.0)
+	_add_baseboard_z(11.1, 1.6, 7.3, -1.0)
+	_add_baseboard_x(7.3, 9.0, 11.1, -1.0)
+	_add_baseboard_x(-1.3, 11.5, 13.8, 1.0)
+	_add_baseboard_x(4.3, 11.5, 13.8, -1.0)
+	_add_baseboard_z(11.5, -1.3, -0.5, 1.0)
+	_add_baseboard_z(11.5, 0.5, 4.3, 1.0)
+	_add_baseboard_z(13.8, -1.3, -1.05, -1.0)
+	_add_baseboard_z(13.8, 0.75, 4.3, -1.0)
+
+	# Ceiling vents.
+	_add_ceiling_vent(-7.3, 2.6)
+	_add_ceiling_vent(-2.2, 6.15)
+	_add_ceiling_vent(4.6, 2.3)
+	_add_ceiling_vent(3.6, 5.2)
+	_add_ceiling_vent(7.2, 6.6)
+	_add_ceiling_vent(1.6, -2.5)
+	_add_ceiling_vent(2.4, 0.95)
+	_add_ceiling_vent(13.2, 3.55)
+	_add_ceiling_vent(10.4, 4.2)
+
+	# Signs above the doors.
+	_add_wall_sign(Vector3(-9.0, 2.6, 1.38), PI, "SPECIAL INTERROGATION DIVISION", Vector2(1.5, 0.18), 26, 0.0030, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_wall_sign(Vector3(-5.0, 2.6, 1.38), PI, "BREAK ROOM", Vector2(0.9, 0.16), 26, 0.0034, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_wall_sign(Vector3(3.0, 2.6, 1.38), PI, "OBSERVATION 201", Vector2(1.1, 0.16), 26, 0.0032, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_wall_sign(Vector3(-0.25, 2.6, 4.28), PI, "INTERROGATION 101", Vector2(1.15, 0.16), 26, 0.0032, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_wall_sign(Vector3(9.01, 2.6, 4.5), PI * 0.5, "INTERROGATION 102", Vector2(1.2, 0.16), 26, 0.0032, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_wall_sign(Vector3(10.05, 2.3, 7.28), PI, "SPECIAL INTERROGATION DIVISION\nAUTHORIZED PERSONNEL ONLY", Vector2(1.3, 0.32), 20, 0.0030, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_poster(Vector3(11.09, 1.67, 4.65), -PI * 0.5, Vector2(0.74, 0.86), "INTERVIEW LOG", "ENTER ROOM NUMBER\nAND START TIME\n\nLOG ALL BREAKS\nAND TAPE CHANGES", _mat_plate)
+
+
+func _add_baseboard_x(z: float, x1: float, x2: float, face_dir: float, height := 0.15) -> void:
+	if x2 <= x1:
+		return
+	var thickness := 0.025
+	_make_box(Vector3(x2 - x1, height, thickness), Vector3((x1 + x2) * 0.5, height * 0.5, z + face_dir * thickness * 0.5), _mat_trim, false)
+
+
+func _add_baseboard_z(x: float, z1: float, z2: float, face_dir: float, height := 0.15) -> void:
+	if z2 <= z1:
+		return
+	var thickness := 0.025
+	_make_box(Vector3(thickness, height, z2 - z1), Vector3(x + face_dir * thickness * 0.5, height * 0.5, (z1 + z2) * 0.5), _mat_trim, false)
+
+
+func _add_rail_x(z: float, x1: float, x2: float, face_dir: float) -> void:
+	if x2 <= x1:
+		return
+	var thickness := 0.022
+	_make_box(Vector3(x2 - x1, 0.045, thickness), Vector3((x1 + x2) * 0.5, 1.04, z + face_dir * thickness * 0.5), _mat_wood_dark, false)
+
+
+func _add_rail_z(x: float, z1: float, z2: float, face_dir: float) -> void:
+	if z2 <= z1:
+		return
+	var thickness := 0.022
+	_make_box(Vector3(thickness, 0.045, z2 - z1), Vector3(x + face_dir * thickness * 0.5, 1.04, (z1 + z2) * 0.5), _mat_wood_dark, false)
+
+
+func _add_ceiling_vent(x: float, z: float, rot_y := 0.0) -> void:
+	var root := _make_holder(Vector3(x, ROOM_H - 0.02, z), rot_y)
+	_add_box_to(root, Vector3(0.72, 0.025, 0.42), Vector3.ZERO, _mat_metal_dark, false)
+	_add_box_to(root, Vector3(0.62, 0.015, 0.32), Vector3(0, -0.02, 0), _mat_black, false)
+	for i in 4:
+		_add_box_to(root, Vector3(0.58, 0.012, 0.035), Vector3(0, -0.031, -0.105 + i * 0.07), _mat_metal, false)
+
+
+func _add_troffer(pos: Vector3, size: Vector2, rot_y: float, on := true) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(size.x + 0.16, 0.04, size.y + 0.16), Vector3.ZERO, _mat_metal_dark, false)
+	_add_box_to(root, Vector3(size.x, 0.018, size.y), Vector3(0, -0.028, 0), _mat_tube_on if on else _mat_tube_off, false)
+
+
+func _make_holder(pos: Vector3, rot_y := 0.0) -> Node3D:
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation.y = rot_y
+	add_child(holder)
+	return holder
+
+
+func _make_holder_child(parent: Node3D, pos: Vector3, rot_y := 0.0) -> Node3D:
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation.y = rot_y
+	parent.add_child(holder)
+	return holder
+
+
+func _add_collision_box(parent: Node3D, size: Vector3, pos: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	body.position = pos
+	parent.add_child(body)
+
+
+func _add_cone_to(parent: Node3D, top_radius: float, bottom_radius: float, height: float, pos: Vector3, material: Material, collide := false, rot := Vector3.ZERO) -> Node3D:
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation = rot
+	parent.add_child(holder)
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top_radius
+	mesh.bottom_radius = bottom_radius
+	mesh.height = height
+	mesh.radial_segments = 16
+	mesh.cap_top = false
+	mesh.cap_bottom = false
+	mesh_instance.mesh = mesh
+	mesh_instance.material_override = material
+	holder.add_child(mesh_instance)
+	if collide:
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = maxf(top_radius, bottom_radius)
+		cyl.height = height
+		shape.shape = cyl
+		body.add_child(shape)
+		holder.add_child(body)
+	return holder
+
+
+func _add_wall_sign(pos: Vector3, rot_y: float, text: String, plate_size: Vector2, font_size: int, pixel_size: float = 0.0018, plate_mat: Material = null, text_color: Color = WorldPalette.SIGN_TEXT) -> Node3D:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(plate_size.x + 0.03, plate_size.y + 0.03, 0.022), Vector3(0, 0, 0.006), _mat_metal_dark, false)
+	_add_box_to(root, Vector3(plate_size.x, plate_size.y, 0.03), Vector3(0, 0, 0.015), plate_mat if plate_mat != null else _mat_plate, false)
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = font_size
+	label.pixel_size = pixel_size
+	label.modulate = text_color
+	label.outline_size = 0
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	label.position = Vector3(0, 0, 0.034)
+	root.add_child(label)
+	return root
+
+
+func _add_poster(pos: Vector3, rot_y: float, size: Vector2, title: String, body_text: String, header_mat: Material = null) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(size.x + 0.04, size.y + 0.04, 0.014), Vector3(0, 0, 0.007), _mat_metal_dark, false)
+	_add_box_to(root, Vector3(size.x, size.y, 0.01), Vector3(0, 0, 0.018), _mat_paper_aged, false)
+	_add_box_to(root, Vector3(size.x * 0.9, size.y * 0.16, 0.006), Vector3(0, size.y * 0.36, 0.026), header_mat if header_mat != null else _mat_plate, false)
+	var title_label := Label3D.new()
+	title_label.text = title
+	title_label.font_size = 30
+	title_label.pixel_size = 0.0019
+	title_label.modulate = WorldPalette.SIGN_TEXT
+	title_label.outline_size = 0
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	title_label.position = Vector3(0, size.y * 0.36, 0.032)
+	root.add_child(title_label)
+	var body_label := Label3D.new()
+	body_label.text = body_text
+	body_label.font_size = 20
+	body_label.pixel_size = 0.0022
+	body_label.modulate = WorldPalette.INK
+	body_label.outline_size = 0
+	body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	body_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body_label.position = Vector3(0, -size.y * 0.12, 0.028)
+	root.add_child(body_label)
+
+
+func _add_wall_clock(pos: Vector3, rot_y: float, radius := 0.17) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_cyl_to(root, radius, 0.05, Vector3(0, 0, 0.025), _mat_metal_dark, false, Vector3(PI * 0.5, 0, 0))
+	_add_cyl_to(root, radius * 0.86, 0.015, Vector3(0, 0, 0.056), _mat_paper_aged, false, Vector3(PI * 0.5, 0, 0))
+	var hour := _make_holder_child(root, Vector3(0, 0, 0.068), 0.0)
+	hour.rotation.z = deg_to_rad(55.0)
+	_add_box_to(hour, Vector3(0.022, radius * 0.5, 0.008), Vector3(0, radius * 0.23, 0), _mat_black, false)
+	var minute := _make_holder_child(root, Vector3(0, 0, 0.072), 0.0)
+	minute.rotation.z = deg_to_rad(-125.0)
+	_add_box_to(minute, Vector3(0.016, radius * 0.72, 0.008), Vector3(0, radius * 0.33, 0), _mat_black, false)
+	_add_cyl_to(root, 0.018, 0.02, Vector3(0, 0, 0.078), _mat_black, false, Vector3(PI * 0.5, 0, 0))
+
+
+func _add_calendar(pos: Vector3, rot_y: float, width := 0.42, height := 0.56) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(width + 0.02, height + 0.02, 0.01), Vector3(0, 0, 0.005), _mat_paper_shade, false)
+	_add_box_to(root, Vector3(width, height, 0.006), Vector3(0, 0, 0.012), _mat_paper, false)
+	_add_box_to(root, Vector3(width, height * 0.22, 0.008), Vector3(0, height * 0.39, 0.016), _mat_red_bright, false)
+	var month_label := Label3D.new()
+	month_label.text = "REDFORD\nMUNICIPAL"
+	month_label.font_size = 20
+	month_label.pixel_size = 0.0022
+	month_label.modulate = WorldPalette.SIGN_TEXT
+	month_label.outline_size = 0
+	month_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	month_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	month_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	month_label.position = Vector3(0, height * 0.39, 0.022)
+	root.add_child(month_label)
+	for row in 4:
+		for col in 4:
+			_add_box_to(root, Vector3(width * 0.16, height * 0.09, 0.004), Vector3(-width * 0.3 + col * width * 0.2, height * 0.18 - row * height * 0.12, 0.017), _mat_paper_shade, false)
+
+
+func _add_vent(pos: Vector3, rot_y: float, width := 0.6, height := 0.3) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(width + 0.06, height + 0.06, 0.035), Vector3(0, 0, 0.0175), _mat_metal_dark, false)
+	_add_box_to(root, Vector3(width, height, 0.02), Vector3(0, 0, 0.04), _mat_black, false)
+	for i in 5:
+		var sy := -height * 0.5 + height * (float(i) + 0.5) / 5.0
+		_add_box_to(root, Vector3(width - 0.06, 0.022, 0.02), Vector3(0, sy, 0.052), _mat_metal, false)
+
+
+func _add_fire_extinguisher(pos: Vector3, rot_y: float) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(0.12, 0.16, 0.03), Vector3(0, 0.05, 0.015), _mat_metal_dark, false)
+	_add_cyl_to(root, 0.085, 0.42, Vector3(0, -0.04, 0.15), _mat_red, false)
+	_add_cyl_to(root, 0.03, 0.08, Vector3(0, 0.2, 0.15), _mat_metal_dark, false)
+	_add_box_to(root, Vector3(0.16, 0.025, 0.03), Vector3(0.03, 0.19, 0.15), _mat_black, false)
+	_add_cyl_to(root, 0.018, 0.24, Vector3(0.06, 0.28, 0.15), _mat_black, false, Vector3(0.0, 0.0, -0.25))
+	_add_box_to(root, Vector3(0.11, 0.15, 0.008), Vector3(0, -0.03, 0.238), _mat_paper, false)
+
+
+func _add_fire_alarm(pos: Vector3, rot_y: float) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(0.14, 0.2, 0.05), Vector3(0, 0, 0.025), _mat_red, false)
+	_add_box_to(root, Vector3(0.09, 0.06, 0.02), Vector3(0, 0.03, 0.06), _mat_paper, false)
+	_add_box_to(root, Vector3(0.03, 0.03, 0.02), Vector3(0, -0.04, 0.06), _mat_metal_light, false)
+
+
+func _add_trash_bin(pos: Vector3, radius := 0.16, height := 0.42) -> void:
+	_add_cyl_to(self, radius, height, pos + Vector3(0, height * 0.5, 0), _mat_plastic_dark, false)
+	_add_cyl_to(self, radius + 0.012, 0.03, pos + Vector3(0, height, 0), _mat_metal_dark, false)
+	_add_cyl_to(self, radius * 0.84, 0.01, pos + Vector3(0, height - 0.025, 0), _mat_black, false)
+
+
+func _add_mug(pos: Vector3, mat: Material = null) -> void:
+	var mug_mat: Material = mat if mat != null else _mat_ceramic
+	_add_cyl_to(self, 0.038, 0.09, pos + Vector3(0, 0.045, 0), mug_mat, false)
+	_add_box_to(self, Vector3(0.026, 0.055, 0.018), pos + Vector3(0.05, 0.048, 0), mug_mat, false)
+
+
+func _add_paper_cup_stack(pos: Vector3) -> void:
+	_add_cyl_to(self, 0.035, 0.035, pos + Vector3(0, 0.018, 0), _mat_paper, false)
+	_add_cyl_to(self, 0.032, 0.035, pos + Vector3(0, 0.05, 0), _mat_paper, false)
+	_add_cyl_to(self, 0.029, 0.035, pos + Vector3(0, 0.082, 0), _mat_paper, false)
+
+
+func _add_ashtray(pos: Vector3) -> void:
+	_add_cyl_to(self, 0.07, 0.025, pos + Vector3(0, 0.0125, 0), _mat_metal_dark, false)
+	_add_cyl_to(self, 0.052, 0.006, pos + Vector3(0, 0.027, 0), _mat_black, false)
+	_add_box_to(self, Vector3(0.045, 0.01, 0.012), pos + Vector3(0.025, 0.04, 0.02), _mat_paper, false)
+
+
+func _add_in_tray(pos: Vector3) -> void:
+	_make_box(Vector3(0.28, 0.018, 0.38), pos + Vector3.UP * 0.009, _mat_metal_dark, false)
+	for side: float in [-0.136, 0.136]:
+		_make_box(Vector3(0.008, 0.08, 0.38), pos + Vector3(side, 0.04, 0), _mat_metal, false)
+	_add_paper_stack(pos + Vector3.UP * 0.018, 4, true)
+	_make_box(Vector3(0.16, 0.009, 0.01), pos + Vector3(0, 0.066, 0.04), _mat_wood_dark, false, Vector3(0, 0.35, 0))
+
+
+func _add_paper_stack(pos: Vector3, sheets: int, aged: bool, rot_y := 0.0) -> void:
+	var root := _make_holder(pos, rot_y)
+	var mat: Material = _mat_paper_aged if aged else _mat_paper
+	for i in sheets:
+		var note := _make_holder_child(root, Vector3(sin(float(i) * 1.9) * 0.012, float(i) * 0.011, cos(float(i) * 1.3) * 0.012), 0.0)
+		note.rotation.y = sin(float(i) * 2.7) * 0.12
+		_add_box_to(note, Vector3(0.22, 0.01, 0.30), Vector3(0, 0.005, 0), mat if i % 2 == 0 else _mat_paper_shade, false)
+
+
+func _add_case_folder(pos: Vector3, rot_y := 0.0, mat: Material = null) -> void:
+	var root := _make_holder(pos, rot_y)
+	var folder_mat: Material = mat if mat != null else _mat_paper_aged
+	_add_box_to(root, Vector3(0.26, 0.028, 0.34), Vector3(0, 0.014, 0), folder_mat, false)
+	_add_box_to(root, Vector3(0.11, 0.006, 0.07), Vector3(0.04, 0.031, -0.08), _mat_paper, false)
+	_add_box_to(root, Vector3(0.05, 0.01, 0.09), Vector3(-0.08, 0.013, 0.17), folder_mat, false)
+
+
+func _add_keyboard(pos: Vector3, rot_y := 0.0) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(0.36, 0.022, 0.13), Vector3(0, 0.011, 0), _mat_plastic_beige, false)
+	_add_box_to(root, Vector3(0.32, 0.006, 0.10), Vector3(0, 0.025, 0), _mat_plastic_dark, false)
+	for row in 3:
+		for col in 8:
+			_add_box_to(root, Vector3(0.028, 0.006, 0.022), Vector3(-0.14 + col * 0.04, 0.03, -0.034 + row * 0.034), _mat_plastic_beige_dark, false)
+
+
+func _add_desk_phone(pos: Vector3, rot_y := 0.0) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(0.16, 0.055, 0.2), Vector3(0, 0.028, 0), _mat_plastic_dark, false)
+	_add_box_to(root, Vector3(0.18, 0.035, 0.05), Vector3(0, 0.07, -0.05), _mat_plastic_dark, false)
+	_add_box_to(root, Vector3(0.065, 0.008, 0.065), Vector3(0.025, 0.06, 0.045), _mat_plastic_beige_dark, false)
+	_add_box_to(root, Vector3(0.02, 0.012, 0.02), Vector3(-0.035, 0.062, 0.05), _mat_led_red, false)
+	_add_box_to(root, Vector3(0.03, 0.012, 0.015), Vector3(-0.035, 0.062, 0.0), _mat_metal_light, false)
+
+
+func _add_crt_monitor(pos: Vector3, rot_y := 0.0, powered := true) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(0.3, 0.05, 0.24), Vector3(0, 0.025, 0.02), _mat_plastic_beige_dark, false)
+	_add_box_to(root, Vector3(0.16, 0.06, 0.16), Vector3(0, 0.07, -0.02), _mat_plastic_beige_dark, false)
+	_add_box_to(root, Vector3(0.42, 0.34, 0.16), Vector3(0, 0.25, 0.04), _mat_plastic_beige, false)
+	_add_box_to(root, Vector3(0.3, 0.24, 0.14), Vector3(0, 0.26, -0.11), _mat_plastic_beige_dark, false)
+	_add_box_to(root, Vector3(0.36, 0.29, 0.012), Vector3(0, 0.25, 0.124), _mat_black, false)
+	_add_box_to(root, Vector3(0.31, 0.235, 0.008), Vector3(0, 0.25, 0.132), _mat_screen_on if powered else _mat_screen_off, false)
+	_add_box_to(root, Vector3(0.022, 0.016, 0.01), Vector3(0.16, 0.11, 0.124), _mat_led_green if powered else _mat_screen_off, false)
+	_add_box_to(root, Vector3(0.36, 0.03, 0.2), Vector3(0, 0.43, 0.02), _mat_plastic_beige_dark, false)
+
+
+func _add_tape_recorder(pos: Vector3, rot_y := 0.0) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(0.36, 0.09, 0.26), Vector3(0, 0.045, 0), _mat_metal_dark, false)
+	_add_box_to(root, Vector3(0.32, 0.02, 0.22), Vector3(0, 0.095, 0), _mat_metal, false)
+	for sx in [-0.075, 0.075]:
+		_add_cyl_to(root, 0.055, 0.018, Vector3(sx, 0.108, -0.015), _mat_metal_light, false)
+		_add_cyl_to(root, 0.018, 0.024, Vector3(sx, 0.112, -0.015), _mat_black, false)
+	_add_box_to(root, Vector3(0.07, 0.02, 0.035), Vector3(0.11, 0.095, 0.09), _mat_plastic_dark, false)
+	_add_box_to(root, Vector3(0.03, 0.02, 0.02), Vector3(-0.13, 0.1, 0.09), _mat_led_red, false)
+
+
+func _add_desk_fan(pos: Vector3, rot_y := 0.0) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_cyl_to(root, 0.07, 0.03, Vector3(0, 0.015, 0), _mat_metal_dark, false)
+	_add_cyl_to(root, 0.015, 0.2, Vector3(0, 0.12, 0), _mat_metal_dark, false)
+	_add_cyl_to(root, 0.105, 0.02, Vector3(0, 0.25, 0), _mat_metal_dark, false, Vector3(PI * 0.5, 0, 0))
+	_add_cyl_to(root, 0.085, 0.02, Vector3(0, 0.25, 0), _mat_metal_light, false, Vector3(PI * 0.5, 0, 0))
+	for i in 3:
+		var blade := _make_holder_child(root, Vector3(0, 0.25, 0.012), 0.0)
+		blade.rotation.z = float(i) * PI * 2.0 / 3.0
+		_add_box_to(blade, Vector3(0.05, 0.14, 0.008), Vector3(0, 0.06, 0), _mat_metal, false)
+
+
+func _add_desk_lamp(pos: Vector3, rot_y := 0.0) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_cyl_to(root, 0.09, 0.025, Vector3(0, 0.0125, 0), _mat_metal_dark, false)
+	_add_cyl_to(root, 0.014, 0.32, Vector3(0, 0.18, -0.03), _mat_metal_dark, false)
+	_add_box_to(root, Vector3(0.28, 0.055, 0.15), Vector3(0.03, 0.36, 0.02), _mat_metal_dark, false)
+	_add_box_to(root, Vector3(0.24, 0.015, 0.12), Vector3(0.03, 0.328, 0.02), _mat_bulb_warm, false)
+
+
+func _add_floor_lamp(pos: Vector3, rot_y := 0.0) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_cyl_to(root, 0.18, 0.04, Vector3(0, 0.02, 0), _mat_metal_dark, false)
+	_add_cyl_to(root, 0.025, 1.5, Vector3(0, 0.79, 0), _mat_metal_dark, false)
+	_add_cone_to(root, 0.1, 0.24, 0.22, Vector3(0, 1.62, 0), _mat_metal_dark, false)
+	_add_cyl_to(root, 0.07, 0.06, Vector3(0, 1.51, 0), _mat_bulb_warm, false)
+
+
+func _add_filing_cabinet(pos: Vector3, rot_y := 0.0, drawers := 4) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(0.55, 1.32, 0.55), Vector3(0, 0.66, 0), _mat_metal, false)
+	_add_collision_box(root, Vector3(0.55, 1.32, 0.55), Vector3(0, 0.66, 0))
+	_add_box_to(root, Vector3(0.58, 0.035, 0.58), Vector3(0, 1.335, 0), _mat_metal_dark, false)
+	var cell := 1.2 / float(drawers)
+	for i in drawers:
+		var y := 0.12 + cell * (float(i) + 0.5) - 0.06
+		_add_box_to(root, Vector3(0.48, cell - 0.06, 0.022), Vector3(0, y, 0.283), _mat_metal_dark, false)
+		_add_box_to(root, Vector3(0.16, 0.025, 0.035), Vector3(0, y + 0.04, 0.305), _mat_metal_light, false)
+		_add_box_to(root, Vector3(0.1, 0.04, 0.01), Vector3(0, y - 0.03, 0.298), _mat_paper_aged, false)
+
+
+func _add_cardboard_box(pos: Vector3, size: Vector3, rot_y := 0.0) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, size, Vector3(0, size.y * 0.5, 0), _mat_cardboard, false)
+	_add_box_to(root, Vector3(size.x * 0.9, 0.012, size.z * 0.9), Vector3(0, size.y + 0.006, 0), _mat_cardboard, false)
+	_add_box_to(root, Vector3(size.x * 0.06, 0.014, size.z + 0.01), Vector3(0, size.y + 0.008, 0), _mat_paper_aged, false)
+	_add_box_to(root, Vector3(size.x * 0.34, size.y * 0.22, 0.006), Vector3(0, size.y * 0.55, size.z * 0.5 + 0.004), _mat_paper, false)
+
+
+func _add_bookcase(pos: Vector3, rot_y: float, width := 1.1, height := 1.75) -> void:
+	var root := _make_holder(pos, rot_y)
+	var depth := 0.34
+	_add_box_to(root, Vector3(width, height, 0.04), Vector3(0, height * 0.5, -depth * 0.5 + 0.02), _mat_wood_dark, false)
+	_add_box_to(root, Vector3(width, 0.05, depth), Vector3(0, height - 0.025, 0), _mat_wood, false)
+	_add_box_to(root, Vector3(width, 0.06, depth), Vector3(0, 0.03, 0), _mat_wood_dark, false)
+	for sx in [-width * 0.5 + 0.025, width * 0.5 - 0.025]:
+		_add_box_to(root, Vector3(0.05, height, depth), Vector3(sx, height * 0.5, 0), _mat_wood, false)
+	_add_collision_box(root, Vector3(width, height, depth), Vector3(0, height * 0.5, 0))
+	var shelf_ys := [0.06, 0.48, 0.9, 1.32]
+	for i in shelf_ys.size():
+		var sy: float = shelf_ys[i]
+		if sy > height - 0.15:
+			continue
+		_add_box_to(root, Vector3(width - 0.1, 0.03, depth - 0.04), Vector3(0, sy, 0.01), _mat_wood, false)
+		if i == 3:
+			continue
+		for b in 7:
+			var bx := -width * 0.5 + 0.11 + b * ((width - 0.22) / 7.0)
+			var bh := 0.26 + 0.04 * float((b + i) % 3)
+			var bw := 0.045 + 0.012 * float((b * 2 + i) % 3)
+			var mat: Material = _mat_binders[(b + i * 2) % _mat_binders.size()]
+			_add_box_to(root, Vector3(bw, bh, 0.2), Vector3(bx + sin(float(b * 3 + i)) * 0.01, sy + 0.015 + bh * 0.5, 0.02), mat, false)
+
+
+func _add_cork_board(pos: Vector3, rot_y: float, board_size: Vector2, papers := 6) -> void:
+	var root := _make_holder(pos, rot_y)
+	var thickness := 0.05
+	_add_box_to(root, Vector3(board_size.x, board_size.y, thickness), Vector3(0, 0, thickness * 0.5), _mat_cork, false)
+	var frame := 0.06
+	_add_box_to(root, Vector3(board_size.x + frame, frame, 0.065), Vector3(0, board_size.y * 0.5 + frame * 0.5, 0.0325), _mat_wood, false)
+	_add_box_to(root, Vector3(board_size.x + frame, frame, 0.065), Vector3(0, -board_size.y * 0.5 - frame * 0.5, 0.0325), _mat_wood, false)
+	_add_box_to(root, Vector3(frame, board_size.y, 0.065), Vector3(-board_size.x * 0.5 - frame * 0.5, 0, 0.0325), _mat_wood, false)
+	_add_box_to(root, Vector3(frame, board_size.y, 0.065), Vector3(board_size.x * 0.5 + frame * 0.5, 0, 0.0325), _mat_wood, false)
+	if papers <= 0:
+		return
+	var cols := 3
+	var rows := int(ceil(float(papers) / float(cols)))
+	for i in papers:
+		var col := i % cols
+		var row := int(i / cols)
+		var px := -board_size.x * 0.5 + (float(col) + 0.5) * board_size.x / float(cols)
+		var py := board_size.y * 0.5 - (float(row) + 0.5) * board_size.y / float(rows)
+		px += sin(float(i) * 2.3) * board_size.x * 0.035
+		py += cos(float(i) * 1.7) * board_size.y * 0.04
+		var paper_w := minf(0.24, board_size.x / float(cols) * 0.62) + 0.04 * float(i % 2)
+		var paper_h := minf(0.32, board_size.y / float(rows) * 0.55) + 0.03 * float((i + 1) % 2)
+		var note := _make_holder_child(root, Vector3(px, py, thickness + 0.006), 0.0)
+		note.rotation.z = sin(float(i) * 3.1) * 0.06
+		var mat: Material = _mat_notes[i % _mat_notes.size()]
+		_add_box_to(note, Vector3(paper_w, paper_h, 0.008), Vector3.ZERO, mat, false)
+		_add_box_to(note, Vector3(0.025, 0.025, 0.012), Vector3(0, paper_h * 0.5 - 0.02, 0.008), _mat_red_bright, false)
+
+
+func _add_bench(pos: Vector3, rot_y := 0.0, width := 2.0, with_back := true) -> void:
+	var root := _make_holder(pos, rot_y)
+	for i in 3:
+		_add_box_to(root, Vector3(width, 0.04, 0.1), Vector3(0, 0.45, -0.13 + i * 0.13), _mat_wood_light, false)
+	for sx in [-width * 0.5 + 0.12, width * 0.5 - 0.12]:
+		_add_box_to(root, Vector3(0.06, 0.45, 0.46), Vector3(sx, 0.225, 0), _mat_metal_dark, false)
+		_add_box_to(root, Vector3(0.06, 0.04, 0.5), Vector3(sx, 0.02, 0), _mat_metal_dark, false)
+		if with_back:
+			_add_box_to(root, Vector3(0.05, 0.5, 0.05), Vector3(sx, 0.7, 0.22), _mat_metal_dark, false)
+	if with_back:
+		for i in 2:
+			_add_box_to(root, Vector3(width, 0.07, 0.035), Vector3(0, 0.68 + i * 0.13, 0.22), _mat_wood_light, false)
+	_add_collision_box(root, Vector3(width, 0.45, 0.5), Vector3(0, 0.225, 0))
+
+
+func _add_locker_details(start: Vector3, total_width: float, doors: int) -> void:
+	var step := total_width / float(doors)
+	for i in doors + 1:
+		_make_box(Vector3(0.022, 1.7, 0.014), Vector3(start.x + i * step, 0.9, start.z + 0.007), _mat_dark, false)
+	for i in doors:
+		var cx := start.x + (float(i) + 0.5) * step
+		_make_box(Vector3(0.03, 0.13, 0.035), Vector3(cx + step * 0.28, 1.05, start.z + 0.022), _mat_metal_light, false)
+		for j in 3:
+			_make_box(Vector3(minf(step * 0.45, 0.34), 0.018, 0.012), Vector3(cx, 1.42 + j * 0.055, start.z + 0.014), _mat_dark, false)
+		_make_box(Vector3(0.075, 0.045, 0.01), Vector3(cx, 1.68, start.z + 0.014), _mat_paper_aged, false)
+
+
+func _add_coat_rack(pos: Vector3) -> void:
+	var root := _make_holder(pos, 0.0)
+	_add_cyl_to(root, 0.2, 0.035, Vector3(0, 0.0175, 0), _mat_metal_dark, false)
+	_add_cyl_to(root, 0.022, 1.75, Vector3(0, 0.9, 0), _mat_metal_dark, false)
+	for i in 4:
+		var hook := _make_holder_child(root, Vector3(0, 1.72, 0), float(i) * PI * 0.5)
+		_add_box_to(hook, Vector3(0.16, 0.025, 0.025), Vector3(0.09, 0, 0), _mat_metal, false)
+		_add_box_to(hook, Vector3(0.025, 0.025, 0.025), Vector3(0.17, -0.03, 0), _mat_metal, false)
+	_add_box_to(root, Vector3(0.3, 0.85, 0.14), Vector3(0.14, 1.18, 0.02), _mat_fabric_sofa, false)
+
+
+func _add_plant(pos: Vector3, height := 1.0) -> void:
+	var root := _make_holder(pos, 0.0)
+	_add_cone_to(root, 0.15, 0.11, 0.32, Vector3(0, 0.16, 0), _mat_plant_pot, false)
+	_add_cyl_to(root, 0.12, 0.03, Vector3(0, 0.3, 0), _mat_black, false)
+	_add_cyl_to(root, 0.018, height * 0.5, Vector3(0, 0.3 + height * 0.25, 0), _mat_wood_dark, false)
+	for i in 7:
+		var leaf := _make_holder_child(root, Vector3(0, 0.3 + height * 0.5 + sin(float(i)) * 0.06, 0), float(i) * 2.4)
+		leaf.rotation.z = 0.5 + 0.25 * sin(float(i) * 3.0)
+		_add_box_to(leaf, Vector3(0.045, height * 0.32, 0.012), Vector3(0, height * 0.14, 0), _mat_plant_leaf if i % 3 != 0 else _mat_plant_leaf_dry, false)
+
+
+func _add_brochure_rack(pos: Vector3, rot_y := 0.0) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(0.34, 0.04, 0.28), Vector3(0, 0.02, 0), _mat_metal_dark, false)
+	_add_cyl_to(root, 0.02, 1.0, Vector3(0, 0.52, -0.08), _mat_metal_dark, false)
+	for i in 3:
+		var ty := 0.42 + i * 0.24
+		_add_box_to(root, Vector3(0.34, 0.025, 0.22), Vector3(0, ty, 0.02), _mat_metal, false)
+		_add_box_to(root, Vector3(0.26, 0.2, 0.02), Vector3(-0.02, ty + 0.13, 0.045), _mat_paper_aged if i % 2 == 0 else _mat_paper, false)
+		_add_box_to(root, Vector3(0.012, 0.2, 0.02), Vector3(0.11, ty + 0.13, 0.045), _mat_metal_dark, false)
+
+
+func _add_fridge(pos: Vector3, rot_y := 0.0) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(0.72, 1.85, 0.66), Vector3(0, 0.925, 0), _mat_plastic_beige, false)
+	_add_collision_box(root, Vector3(0.72, 1.85, 0.66), Vector3(0, 0.925, 0))
+	_add_box_to(root, Vector3(0.7, 0.012, 0.02), Vector3(0, 1.28, 0.334), _mat_metal_dark, false)
+	_add_box_to(root, Vector3(0.04, 0.32, 0.045), Vector3(-0.27, 1.55, 0.355), _mat_metal_dark, false)
+	_add_box_to(root, Vector3(0.04, 0.45, 0.045), Vector3(-0.27, 0.78, 0.355), _mat_metal_dark, false)
+	_add_box_to(root, Vector3(0.14, 0.12, 0.008), Vector3(0.16, 1.55, 0.338), _mat_paper, false)
+	_add_box_to(root, Vector3(0.1, 0.1, 0.008), Vector3(0.1, 1.35, 0.338), _mat_paper_aged, false)
+
+
+func _add_microwave(pos: Vector3, rot_y := 0.0) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(0.5, 0.28, 0.34), Vector3(0, 0.14, 0), _mat_plastic_beige, false)
+	_add_box_to(root, Vector3(0.34, 0.22, 0.012), Vector3(-0.06, 0.15, 0.172), _mat_plastic_dark, false)
+	_add_box_to(root, Vector3(0.26, 0.16, 0.008), Vector3(-0.06, 0.15, 0.18), _mat_black, false)
+	_add_box_to(root, Vector3(0.1, 0.22, 0.014), Vector3(0.18, 0.15, 0.176), _mat_plastic_dark, false)
+	_add_box_to(root, Vector3(0.055, 0.025, 0.01), Vector3(0.18, 0.21, 0.186), _mat_led_green, false)
+
+
+func _add_copier(pos: Vector3, rot_y := 0.0) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(0.7, 0.42, 0.48), Vector3(0, 0.21, 0), _mat_plastic_beige, false)
+	_add_box_to(root, Vector3(0.72, 0.055, 0.5), Vector3(0, 0.45, 0), _mat_plastic_beige_dark, false)
+	_add_box_to(root, Vector3(0.24, 0.045, 0.17), Vector3(0.17, 0.5, 0.14), _mat_plastic_dark, false)
+	_add_box_to(root, Vector3(0.06, 0.03, 0.06), Vector3(-0.27, 0.49, 0.17), _mat_led_green, false)
+	_add_box_to(root, Vector3(0.44, 0.045, 0.2), Vector3(0.02, 0.29, 0.27), _mat_plastic_dark, false)
+	_add_box_to(root, Vector3(0.3, 0.02, 0.16), Vector3(0.02, 0.32, 0.29), _mat_paper, false)
+	_add_box_to(root, Vector3(0.52, 0.06, 0.02), Vector3(0, 0.1, 0.245), _mat_plastic_dark, false)
+
+
+func _add_window_frame(pos: Vector3, rot_y: float, width: float, height: float) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(width + 0.16, 0.075, 0.09), Vector3(0, height * 0.5 + 0.037, 0), _mat_wood_dark, false)
+	_add_box_to(root, Vector3(width + 0.16, 0.075, 0.09), Vector3(0, -height * 0.5 - 0.037, 0), _mat_wood_dark, false)
+	_add_box_to(root, Vector3(0.075, height, 0.09), Vector3(-width * 0.5 - 0.037, 0, 0), _mat_wood_dark, false)
+	_add_box_to(root, Vector3(0.075, height, 0.09), Vector3(width * 0.5 + 0.037, 0, 0), _mat_wood_dark, false)
+	_add_box_to(root, Vector3(width + 0.34, 0.055, 0.22), Vector3(0, -height * 0.5 - 0.1, 0.07), _mat_wood_dark, false)
+	_add_box_to(root, Vector3(0.045, height, 0.05), Vector3(0, 0, 0.0), _mat_wood_dark, false)
+
+
+func _add_blinds(pos: Vector3, rot_y: float, width: float, drop_height: float) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(width, 0.055, 0.06), Vector3(0, 0, 0), _mat_blind, false)
+	for i in 9:
+		var sy := -0.045 - drop_height * (float(i) + 0.4) / 9.0
+		var slat := _make_holder_child(root, Vector3(0, sy, 0.0), 0.0)
+		slat.rotation.x = deg_to_rad(24.0)
+		_add_box_to(slat, Vector3(width - 0.02, 0.014, 0.055), Vector3.ZERO, _mat_blind, false)
+	_add_cyl_to(root, 0.006, drop_height, Vector3(width * 0.32, -drop_height * 0.5, 0.05), _mat_paper_aged, false)
+	_add_cyl_to(root, 0.006, drop_height * 0.8, Vector3(-width * 0.32, -drop_height * 0.42, 0.05), _mat_paper_aged, false)
+
+
+func _add_exit_sign(pos: Vector3, rot_y: float) -> void:
+	var root := _make_holder(pos, rot_y)
+	_add_box_to(root, Vector3(0.56, 0.24, 0.03), Vector3(0, 0, 0.015), _mat_metal_dark, false)
+	_add_box_to(root, Vector3(0.5, 0.19, 0.03), Vector3(0, 0, 0.036), _mat_exit_plate, false)
+	var label := Label3D.new()
+	label.text = "EXIT"
+	label.font_size = 64
+	label.pixel_size = 0.0024
+	label.modulate = WorldPalette.SIGN_TEXT
+	label.outline_size = 0
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	label.position = Vector3(0, 0, 0.056)
+	root.add_child(label)

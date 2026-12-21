@@ -22,6 +22,34 @@ func _ready() -> void:
 	_stack.add_theme_constant_override("separation", 10)
 	_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_stack)
+	_add_fps_counter(root)
+
+
+func _add_fps_counter(root: Control) -> void:
+	var counter := Label.new()
+	counter.name = "FPS"
+	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	counter.add_theme_font_size_override("font_size", 13)
+	counter.add_theme_color_override("font_color", UIPalette.TEXT)
+	counter.add_theme_color_override("font_outline_color", UIPalette.BG_DEEP)
+	counter.add_theme_constant_override("outline_size", 3)
+	root.add_child(counter)
+	counter.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	counter.offset_left = -102
+	counter.offset_right = -12
+	counter.offset_top = -32
+	counter.offset_bottom = -8
+
+	var timer := Timer.new()
+	timer.wait_time = 0.5
+	timer.ignore_time_scale = true
+	timer.timeout.connect(func() -> void:
+		counter.text = "%d FPS" % Engine.get_frames_per_second()
+	)
+	counter.add_child(timer)
+	timer.start()
 
 
 func show_event_notification(event: DiscoveryEvent) -> void:
