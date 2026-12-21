@@ -7,8 +7,12 @@ signal start_interrogation_requested
 var _title: Label
 var _hint: Label
 var _interrogation_button: Button
-var _preview := preload("res://scripts/ui/DialoguePortrait.gd").new()
-var _portrait_title: Label
+const Portrait := preload("res://scripts/ui/DialoguePortrait.gd")
+const PREVIEW_PIXELS_PER_METRE := 170.0
+var _preview := Portrait.new()
+var _portraits := HBoxContainer.new()
+var _figures := HBoxContainer.new()
+var _full_body := CheckButton.new()
 var _header_close: Button
 var _close_button: Button
 var _built := false
@@ -111,18 +115,35 @@ func _build_portrait_preview(box: VBoxContainer) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
-	row.add_child(_preview)
-	_preview.display("anna", "neutral")
+	row.add_child(_portraits)
+	row.add_child(_figures)
+	_figures.hide()
+	for id in ["anna", "weller"]:
+		var character := CharacterDatabase.get_character(id)
+		var portrait := _preview if id == "anna" else Portrait.new()
+		_preview_column(_portraits, character).add_child(portrait)
+		portrait.display(id, "neutral")
+		_preview_column(_figures, character).add_child(_full_figure(character))
 	var controls := VBoxContainer.new()
 	controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	controls.alignment = BoxContainer.ALIGNMENT_CENTER
 	controls.add_theme_constant_override("separation", 8)
 	row.add_child(controls)
-	_portrait_title = Label.new()
-	_portrait_title.add_theme_color_override("font_color", UIPalette.TEXT)
-	controls.add_child(_portrait_title)
+	_full_body.theme_type_variation = UITheme.BUTTON
+	controls.add_child(_full_body)
+	var shots := VBoxContainer.new()
+	controls.add_child(shots)
+	_full_body.toggled.connect(func(full: bool) -> void:
+		_figures.visible = full
+		_portraits.visible = not full
+		shots.visible = not full
+	)
 	var group := ButtonGroup.new()
 	var anna := CharacterDatabase.get_character("anna")
+	var caption := Label.new()
+	caption.text = anna.name_key
+	caption.add_theme_color_override("font_color", UIPalette.TEXT)
+	shots.add_child(caption)
 	for shot in [""] + anna.cinematic_portraits.keys():
 		var button := Button.new()
 		button.text = "Neutral" if shot == "" else String(shot).to_pascal_case()
@@ -131,14 +152,41 @@ func _build_portrait_preview(box: VBoxContainer) -> void:
 		button.button_pressed = shot == ""
 		button.custom_minimum_size.y = 36
 		button.pressed.connect(_preview.display.bind("anna", "neutral", shot))
-		controls.add_child(button)
+		shots.add_child(button)
+
+
+func _preview_column(row: HBoxContainer, character: CharacterData) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	row.add_child(column)
+	var title := Label.new()
+	title.text = character.full_name_key
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", character.name_color)
+	column.add_child(title)
+	return column
+
+
+func _full_figure(character: CharacterData) -> Panel:
+	var frame := Panel.new()
+	frame.theme_type_variation = UITheme.PORTRAIT_PANEL
+	frame.custom_minimum_size = Vector2(230, 336)
+	var sprite := TextureRect.new()
+	sprite.texture = character.sprite_texture
+	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	sprite.size = sprite.texture.get_size() * character.sprite_pixel_size * PREVIEW_PIXELS_PER_METRE
+	# Use the same ground plane and world scale as the 3D billboards.
+	var center_y := frame.custom_minimum_size.y - 6 - character.sprite_ground_offset * PREVIEW_PIXELS_PER_METRE
+	sprite.position = Vector2(frame.custom_minimum_size.x * .5, center_y) - sprite.size * .5
+	frame.add_child(sprite)
+	return frame
 
 
 func _apply_texts() -> void:
 	if not _built:
 		return
 	_title.text = tr("DEV_MENU_TITLE")
-	_portrait_title.text = CharacterDatabase.get_full_name("anna")
+	_full_body.text = tr("DEV_FULL_BODY")
 	_hint.text = tr("DEV_MENU_INTERROGATION_1_HINT")
 	_interrogation_button.text = tr("DEV_MENU_INTERROGATION_1")
 	_close_button.text = tr("COMMON_CLOSE")

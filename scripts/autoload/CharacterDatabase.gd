@@ -15,6 +15,8 @@ func _ready() -> void:
 			continue
 		var resource = ResourceLoader.load(path)
 		if resource is CharacterData:
+			resource.name_color = UIPalette.CHARACTER_NAME_COLORS.get(id, resource.name_color)
+			resource.sprite_color = UIPalette.CHARACTER_ACCENTS.get(id, resource.sprite_color)
 			resource.prepare_sprite_portraits()
 			_characters[id] = resource
 		else:

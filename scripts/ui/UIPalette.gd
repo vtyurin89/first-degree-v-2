@@ -25,6 +25,11 @@ const DISCOVERY_ACCENT := Color(0.878, 0.663, 0.267)
 const PORTRAIT_TOP := Color("4B535B")
 const PORTRAIT_BOTTOM := Color("30363C")
 const PORTRAIT_BORDER := Color("626970")
+const WELLER_ACCENT := Color("386568")
+const WELLER_NAME := Color("8DB2B5")
+const WELLER_MUTED := Color("49666A")
+const CHARACTER_NAME_COLORS := {"weller": WELLER_NAME}
+const CHARACTER_ACCENTS := {"weller": WELLER_ACCENT}
 
 const MENU_BACKGROUND := BG_DEEP
 const MENU_PAUSE_DIM := Color(BG_DEEP, 0.67)

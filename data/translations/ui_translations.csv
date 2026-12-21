@@ -70,5 +70,6 @@
 "TOP_BAR_DEV","DEV","DEV"
 "TOP_BAR_DEV_TOOLTIP","Developer tools","Инструменты разработчика"
 "DEV_MENU_TITLE","Developer tools","Инструменты разработчика"
+"DEV_FULL_BODY","Full body","В полный рост"
 "DEV_MENU_INTERROGATION_1","Interrogation #1","Допрос №1"
 "DEV_MENU_INTERROGATION_1_HINT","Jump to Interrogation #1. The case file will be added to Anna's inventory.","Перейти к допросу №1. Материалы дела будут добавлены в инвентарь Анны."

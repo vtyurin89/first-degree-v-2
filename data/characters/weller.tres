@@ -1,22 +1,7 @@
-[gd_resource type="Resource" load_steps=6 format=3]
+[gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/CharacterData.gd" id="1_data"]
-[ext_resource type="Texture2D" path="res://assets/sprites/weller.svg" id="4_sprite"]
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_full"]
-atlas = ExtResource("4_sprite")
-region = Rect2(0, 0, 720, 2000)
-filter_clip = true
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_neutral"]
-atlas = ExtResource("4_sprite")
-region = Rect2(184, 0, 320, 384)
-filter_clip = true
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_serious"]
-atlas = ExtResource("4_sprite")
-region = Rect2(904, 0, 320, 384)
-filter_clip = true
+[ext_resource type="Texture2D" path="res://assets/sprites/weller_neutral.png" id="2_neutral"]
 
 [resource]
 script = ExtResource("1_data")
@@ -24,13 +9,7 @@ id = "weller"
 name_key = "CHARACTER_WELLER_NAME"
 full_name_key = "CHARACTER_WELLER_FULL_NAME"
 role_key = "CHARACTER_WELLER_ROLE"
-name_color = Color(0.3, 0.42, 0.58, 1)
-default_portrait = SubResource("AtlasTexture_neutral")
-portraits = {
-"neutral": SubResource("AtlasTexture_neutral"),
-"serious": SubResource("AtlasTexture_serious")
-}
-sprite_texture = SubResource("AtlasTexture_full")
-sprite_color = Color(0.3, 0.42, 0.58, 1)
-sprite_pixel_size = 0.00094
-sprite_ground_offset = 0.949
+sprite_texture = ExtResource("2_neutral")
+sprite_portrait_region = Rect2(332, 0, 320, 384)
+sprite_pixel_size = 0.0012368421
+sprite_ground_offset = 0.9387632
