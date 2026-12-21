@@ -12,7 +12,6 @@ var _prompt: Label
 var _toast: Label
 var _energy_meter: EnergyMeter
 var _toast_tween: Tween
-var _overlay_rect: ColorRect
 var _vnbox: VNBox
 var _dialogue_active := false
 var _current: Interactable = null
@@ -668,13 +667,14 @@ func _build_hangover() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 40
 	add_child(layer)
-	_overlay_rect = ColorRect.new()
+	var overlay := ColorRect.new()
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/hangover.gdshader")
 	material.set_shader_parameter("intensity", 1.0)
-	_overlay_rect.material = material
-	_overlay_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(_overlay_rect)
-	_overlay_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.material = material
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var tween := create_tween()
 	tween.tween_method(func(value: float): material.set_shader_parameter("intensity", value), 1.0, 0.0, 5.0)
+	tween.tween_callback(layer.queue_free)

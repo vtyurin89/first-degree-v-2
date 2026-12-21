@@ -7,6 +7,10 @@ const DOOR_W := 1.0
 const DOOR_H := 2.2
 const CASE_VIEWER_SCENE := preload("res://scenes/CaseFileUI.tscn")
 
+@export var use_ssao := false
+@export var use_volumetric_fog := false
+@export var use_glow := true
+
 @onready var player: PlayerController3D = $Player3D
 
 var _ui_layer: CanvasLayer
@@ -15,7 +19,6 @@ var _toast: Label
 var _energy_meter: EnergyMeter
 var _toast_tween: Tween
 var _prompt_tween: Tween
-var _overlay_rect: ColorRect
 var _vnbox: VNBox
 var _interactor: PlayerInteractor
 var _case_viewer: CaseDocumentViewer
@@ -84,7 +87,8 @@ func _ready() -> void:
 	_build_shell()
 	_build_props()
 	_build_lights()
-	_build_atmosphere()
+	if use_volumetric_fog:
+		_build_atmosphere()
 	_build_audio_zones()
 	_build_interactables()
 	_build_hud()
@@ -255,7 +259,7 @@ func _build_environment() -> void:
 	var env := world_env.environment
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = WorldPalette.OVERCAST_SKY
-	env.ssao_enabled = true
+	env.ssao_enabled = use_ssao
 	env.ssao_radius = 0.55
 	env.ssao_intensity = 1.25
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -263,7 +267,7 @@ func _build_environment() -> void:
 	env.ambient_light_energy = 0.52
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 1.12
-	env.glow_enabled = true
+	env.glow_enabled = use_glow
 	env.glow_intensity = 0.35
 	env.glow_bloom = 0.12
 	env.adjustment_enabled = true
@@ -274,7 +278,7 @@ func _build_environment() -> void:
 	env.fog_light_color = WorldPalette.ENV_FOG
 	env.fog_light_energy = 0.5
 	env.fog_density = 0.007
-	env.volumetric_fog_enabled = true
+	env.volumetric_fog_enabled = use_volumetric_fog
 	env.volumetric_fog_density = 0.009
 	env.volumetric_fog_length = 40.0
 
@@ -993,16 +997,18 @@ func _build_hangover() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 40
 	add_child(layer)
-	_overlay_rect = ColorRect.new()
+	var overlay := ColorRect.new()
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/hangover.gdshader")
 	material.set_shader_parameter("intensity", 1.0)
-	_overlay_rect.material = material
-	_overlay_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(_overlay_rect)
-	_overlay_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.material = material
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(overlay)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var tween := create_tween()
 	tween.tween_method(func(value: float): material.set_shader_parameter("intensity", value), 1.0, 0.0, 5.0)
+	# A zero-intensity screen shader still copies and samples the entire frame.
+	tween.tween_callback(layer.queue_free)
 
 
 func _wall_x(z: float, x1: float, x2: float, thickness: float, material: Material, openings: Array) -> void:
