@@ -3,7 +3,6 @@ extends Node3D
 const ROOM_W := 10.0
 const ROOM_D := 10.0
 const ROOM_H := 3.0
-const CASE_VIEWER_SCENE := preload("res://scenes/CaseFileUI.tscn")
 
 @onready var player: PlayerController3D = $Player3D
 
@@ -16,7 +15,6 @@ var _vnbox: VNBox
 var _billboards := {}
 var _dialogue_active := false
 var _current: Interactable = null
-var _case_viewer: CaseDocumentViewer
 
 var _mat_floor: StandardMaterial3D
 var _mat_wall: StandardMaterial3D
@@ -76,8 +74,6 @@ func _trigger(target: Interactable) -> void:
 				GameManager.drink_coffee()
 				GameManager.play_cue(660.0, 0.14, -8.0)
 				_show_toast(tr("COFFEE_DRANK"))
-		"board":
-			_open_case_document("case_4417_c")
 		"cabinet":
 			_start_dialogue(_document_sequence("email_weller"), Callable())
 		"shelf":
@@ -85,37 +81,13 @@ func _trigger(target: Interactable) -> void:
 		"desk":
 			_start_dialogue(_document_sequence("note_from_tamara"), Callable())
 		"weller":
-			_start_ink_dialogue(LocalizationManager.weller_ink_path(), Callable(self, "_on_weller_finished"))
+			_start_ink_dialogue(LocalizationManager.weller_ink_path(), GameManager.finish_weller_briefing)
 		_:
 			var lines := _flavor_sequence(target.interact_id)
 			if not lines.is_empty():
 				_start_dialogue(lines, Callable())
 			else:
 				_show_toast(tr(target.prompt))
-
-
-func _open_case_document(id: String) -> void:
-	var document := CaseDocumentLibrary.load_document(id)
-	if document == null or _case_viewer == null:
-		_show_toast(tr("DOCUMENT_MISSING"))
-		return
-	GameManager.set_state(GameManager.GameState.INVENTORY)
-	player.release_mouse()
-	player.set_physics_process(false)
-	_prompt.visible = false
-	_case_viewer.open_document(document)
-
-
-func _on_case_viewer_closed() -> void:
-	GameManager.set_state(GameManager.GameState.EXPLORATION_3D)
-	player.set_physics_process(true)
-	player.capture_mouse()
-
-
-func _on_weller_finished() -> void:
-	GameManager.add_flag("weller_briefing_done")
-	if GameManager.has_case_file:
-		GameManager.change_scene(GameManager.SCENE_INTERROGATION, 1.0)
 
 
 func _on_locale_changed(_locale: String) -> void:
@@ -176,7 +148,7 @@ func _start_ink_dialogue(path: String, on_finish: Callable, restore_control := t
 	if not manager.load_script(path):
 		_show_toast(tr("DOCUMENT_MISSING"))
 		return
-	_open_dialogue(on_finish, restore_control).play_session(manager)
+	_open_dialogue(on_finish.bind(manager), restore_control).play_session(manager)
 
 
 func _build_materials() -> void:
@@ -402,7 +374,6 @@ func _build_extra_props() -> void:
 
 func _build_interactables() -> void:
 	_make_interactable("coffee", "PROMPT_COFFEE", Vector3(-2.6, 0.9, -4.0), Vector3(1.4, 1.8, 1.0))
-	_make_interactable("board", "PROMPT_BOARD", Vector3(1.3, 1.6, -4.4), Vector3(3.4, 2.2, 1.0))
 	_make_interactable("cabinet", "PROMPT_CABINET", Vector3(-4.15, 0.9, -4.0), Vector3(0.9, 1.4, 0.9))
 	_make_interactable("shelf", "PROMPT_SHELF", Vector3(-4.0, 1.2, -1.4), Vector3(0.9, 2.0, 2.4))
 	_make_interactable("water", "PROMPT_WATER", Vector3(-4.4, 0.9, 1.6), Vector3(0.9, 1.4, 0.9))
@@ -616,10 +587,6 @@ func _build_hud() -> void:
 	_toast.offset_bottom = 84
 	hud.add_child(_toast)
 
-	_case_viewer = CASE_VIEWER_SCENE.instantiate()
-	_case_viewer.visible = false
-	_case_viewer.document_closed.connect(_on_case_viewer_closed)
-	_ui_layer.add_child(_case_viewer)
 
 
 func _on_energy_changed(value: int) -> void:

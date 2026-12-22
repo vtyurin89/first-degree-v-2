@@ -1,7 +1,7 @@
 extends Control
 class_name PhotoSlot
 
-const CLIP := preload("res://assets/ui/case_file/case_paperclip.png")
+const CLIP := preload("res://assets/ui/case_file/case_clip_front.svg")
 var _print: TextureRect
 var _caption: Label
 
@@ -37,14 +37,17 @@ func _ready() -> void:
 	add_child(_caption)
 	_caption.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
 	_caption.offset_top = -30
+
+
+func attach_to_sheet() -> void:
+	# Anchor the wire to the sheet, independently of the tilt of the print.
 	var clip := TextureRect.new()
 	clip.texture = CLIP
 	clip.mouse_filter = MOUSE_FILTER_IGNORE
 	clip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	clip.position = Vector2(53, -10)
-	clip.size = Vector2(65, 20)
-	clip.rotation_degrees = 95
-	add_child(clip)
+	clip.position = Vector2(position.x + 32, -12)
+	clip.size = Vector2(24, 72)
+	get_parent().add_child(clip)
 
 
 func load_photo(path: String, caption := "") -> void:

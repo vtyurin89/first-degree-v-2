@@ -171,7 +171,7 @@ EXTERNAL add_flag(flag)
     -> last_line_weller
 
 === last_line_weller ===
-Конечно. Я буду в аппаратной, если что. Задай ему жару, Кроуфорд! # speaker: weller # id: CH1_DLG_WELLER_LAST_LINE_WELLER
+Конечно. Я буду в аппаратной, если что. Задай ему жару, Кроуфорд! # speaker: weller # id: CH1_DLG_WELLER_LAST_LINE_WELLER # outcome: start_interrogation
 -> END
 
 === not_ready_weller ===

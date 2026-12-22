@@ -210,6 +210,12 @@ func open_main_menu() -> void:
 	change_scene(SCENE_MAIN_MENU, 1.0)
 
 
+func finish_weller_briefing(session: InkStorySession) -> void:
+	add_flag("weller_briefing_done")
+	if has_case_file and session.get_current_node().get("outcome", "") == "start_interrogation":
+		change_scene(SCENE_INTERROGATION, 1.0)
+
+
 func start_interrogation_one() -> void:
 	get_tree().paused = false
 	reset_run()

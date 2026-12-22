@@ -5,7 +5,6 @@ const T_INT := 0.2
 const T_THICK := 0.4
 const DOOR_W := 1.0
 const DOOR_H := 2.2
-const CASE_VIEWER_SCENE := preload("res://scenes/CaseFileUI.tscn")
 
 @export var use_ssao := false
 @export var use_volumetric_fog := false
@@ -22,7 +21,6 @@ var _prompt_tween: Tween
 var _vnbox: VNBox
 var _billboards := {}
 var _interactor: PlayerInteractor
-var _case_viewer: CaseDocumentViewer
 var _locker_hinge: Node3D
 var _locker_open := false
 var _locker_action: Interactable3D
@@ -126,8 +124,10 @@ func _handle_interact(_player: Node, id: String, prompt_key: String) -> void:
 				GameManager.play_cue(660.0, 0.14, -8.0)
 				_show_toast(tr("COFFEE_DRANK"))
 		"board":
-			ObjectiveManager.activate_objective("study_911_transcript")
-			_open_case_document("case_4417_c")
+			if ObjectiveManager.get_status("study_911_transcript") == ObjectiveManager.Status.HIDDEN:
+				ObjectiveManager.activate_objective("study_911_transcript")
+			if ObjectiveManager.is_active("study_911_transcript"):
+				_show_toast(tr("OBJ_STUDY_911"))
 		"office_cabinet":
 			ObjectiveManager.complete_objective("study_evidence")
 			ObjectiveManager.complete_objective("study_911_transcript")
@@ -146,7 +146,7 @@ func _handle_interact(_player: Node, id: String, prompt_key: String) -> void:
 			else:
 				_show_toast(tr("NO_CIGARETTES"))
 		"weller":
-			_start_ink_dialogue(LocalizationManager.weller_ink_path(), Callable(self, "_on_weller_finished"))
+			_start_ink_dialogue(LocalizationManager.weller_ink_path(), GameManager.finish_weller_briefing)
 		_:
 			var lines := _flavor_sequence(id)
 			if not lines.is_empty():
@@ -171,30 +171,6 @@ func _on_interact_lost() -> void:
 	_prompt_tween = create_tween()
 	_prompt_tween.tween_property(_prompt, "modulate:a", 0.0, 0.12)
 	_prompt_tween.tween_callback(func() -> void: _prompt.visible = false)
-
-
-func _open_case_document(id: String) -> void:
-	var document := CaseDocumentLibrary.load_document(id)
-	if document == null or _case_viewer == null:
-		_show_toast(tr("DOCUMENT_MISSING"))
-		return
-	GameManager.set_state(GameManager.GameState.INVENTORY)
-	player.release_mouse()
-	player.set_physics_process(false)
-	_prompt.visible = false
-	_case_viewer.open_document(document)
-
-
-func _on_case_viewer_closed() -> void:
-	GameManager.set_state(GameManager.GameState.EXPLORATION_3D)
-	player.set_physics_process(true)
-	player.capture_mouse()
-
-
-func _on_weller_finished() -> void:
-	GameManager.add_flag("weller_briefing_done")
-	if GameManager.has_case_file:
-		GameManager.change_scene(GameManager.SCENE_INTERROGATION, 1.0)
 
 
 func _on_locale_changed(_locale: String) -> void:
@@ -1154,7 +1130,7 @@ func _start_ink_dialogue(path: String, on_finish: Callable, restore_control := t
 	if not manager.load_script(path):
 		_show_toast(tr("DOCUMENT_MISSING"))
 		return
-	_open_dialogue(on_finish, restore_control).play_session(manager)
+	_open_dialogue(on_finish.bind(manager), restore_control).play_session(manager)
 
 
 func _build_hud() -> void:
@@ -1196,10 +1172,6 @@ func _build_hud() -> void:
 	_toast.offset_bottom = 84
 	hud.add_child(_toast)
 
-	_case_viewer = CASE_VIEWER_SCENE.instantiate()
-	_case_viewer.visible = false
-	_case_viewer.document_closed.connect(_on_case_viewer_closed)
-	_ui_layer.add_child(_case_viewer)
 
 
 func _on_energy_changed(value: int) -> void:

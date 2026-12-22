@@ -341,7 +341,8 @@ func _render() -> void:
 		var sheet := _sheets[i]
 		_clear(sheet)
 		var index := spread * 2 + i
-		_stationery(sheet, index)
+		var has_print: bool = index < _leaves.size() and _leaves[index][0].kind == "attachments" and page.get("photo_path", "") != ""
+		_stationery(sheet, index, has_print)
 		if index >= _leaves.size():
 			continue
 		for block in _leaves[index]:
@@ -373,12 +374,13 @@ func _print_window(parent: Control, block: Dictionary, pos: Vector2, width: int)
 	label.position.y = -block.bounds.x
 
 
-func _stationery(sheet: Control, index: int) -> void:
-	_label(sheet, "REDFORD POLICE DEPARTMENT", Vector2(25, 17), Vector2(235, 24), 14, UIPalette.CASE_SECONDARY, BOLD)
-	if current_document.is_confidential:
+func _stationery(sheet: Control, index: int, has_print: bool) -> void:
+	if not has_print:
+		_label(sheet, "REDFORD POLICE DEPARTMENT", Vector2(25, 17), Vector2(235, 24), 14, UIPalette.CASE_SECONDARY, BOLD)
+	if not has_print and current_document.is_confidential:
 		var stamp := _label(sheet, tr("CASE_STAMP"), Vector2(242, 17), Vector2(156, 24), 14, UIPalette.CASE_STAMP, BOLD)
 		stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	for y in [44, 518]:
+	for y in ([518] if has_print else [44, 518]):
 		var rule := ColorRect.new()
 		rule.color = UIPalette.NOTEBOOK_RULE
 		_place(sheet, rule, Vector2(25, y), Vector2(TEXT_WIDTH, 1))
@@ -393,13 +395,14 @@ func _attachments(sheet: Control, page: Dictionary, compact: bool) -> void:
 	var note := String(page.get("margin_note", ""))
 	if not path.is_empty():
 		var photo := PhotoSlot.new()
-		var extent := Vector2(148, 176) if compact else Vector2(238, 286)
-		var pos := Vector2(28, 62) if compact else Vector2(93, 78 if note != "" else 134)
+		var extent := Vector2(152, 198) if compact else Vector2(278, 334)
+		var pos := Vector2(25 if compact else (SHEET.x - extent.x) * .5, 16)
 		_place(sheet, photo, pos, extent)
 		photo.pivot_offset = extent * .5
 		photo.rotation_degrees = -2.2
 		photo.load_photo(path, page.get("photo_caption", ""))
+		photo.attach_to_sheet()
 	if not note.is_empty():
-		var pos := Vector2(193, 62) if compact else Vector2(36, 382)
+		var pos := Vector2(193, 30) if compact else Vector2(36, 370)
 		var extent := Vector2(207, 176) if compact else Vector2(352, 126)
 		_label(sheet, note + "\n" + page.get("margin_author", ""), pos, extent, 16, UIPalette.CASE_SECONDARY, PRINT, true)
