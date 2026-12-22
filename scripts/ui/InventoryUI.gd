@@ -48,17 +48,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var background := ColorRect.new()
-	background.color = UIPalette.DESK_BASE
-	background.material = _surface_material(false)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
-	var scuffs := Control.new()
-	scuffs.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	scuffs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	scuffs.draw.connect(_draw_scuffs.bind(scuffs))
-	background.add_child(scuffs)
+	UITheme.add_desk(self)
 
 	_close_hint = Label.new()
 	_close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -81,26 +71,6 @@ func _build() -> void:
 	_build_case_viewer()
 
 
-func _surface_material(paper: bool) -> ShaderMaterial:
-	var surface := ShaderMaterial.new()
-	surface.shader = preload("res://shaders/desk_surface.gdshader")
-	surface.set_shader_parameter("paper", paper)
-	surface.set_shader_parameter("shade", UIPalette.DESK_SHADE)
-	surface.set_shader_parameter("light", UIPalette.DESK_LIGHT)
-	surface.set_shader_parameter("stain", UIPalette.DESK_STAIN)
-	return surface
-
-
-func _draw_scuffs(surface: Control) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4417
-	for i in 29:
-		var start := Vector2(rng.randf(), rng.randf()) * surface.size
-		var end := start + Vector2(rng.randf_range(7, 54), rng.randf_range(-23, 12))
-		surface.draw_line(start, end, UIPalette.with_alpha(UIPalette.DESK_WEAR, .23), .8, true)
-		surface.draw_line(start + Vector2.DOWN, end + Vector2.DOWN, UIPalette.with_alpha(UIPalette.DESK_SHADE, .24), .7, true)
-
-
 func _build_task_sticky(desk: Control) -> void:
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -112,7 +82,7 @@ func _build_task_sticky(desk: Control) -> void:
 	sticky_style.shadow_size = 8
 	sticky_style.shadow_offset = Vector2(4, 5)
 	panel.add_theme_stylebox_override("panel", sticky_style)
-	panel.material = _surface_material(true)
+	panel.material = UITheme.desk_material(true)
 	desk.add_child(panel)
 
 	var vbox := VBoxContainer.new()

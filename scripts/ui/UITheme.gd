@@ -35,6 +35,40 @@ const INPUT := "FDInput"
 const CHECK := "FDCheck"
 
 
+static func add_desk(parent: Control) -> void:
+	var background := ColorRect.new()
+	background.color = UIPalette.DESK_BASE
+	background.material = desk_material(false)
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	parent.add_child(background)
+	var scuffs := Control.new()
+	scuffs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scuffs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scuffs.draw.connect(_draw_scuffs.bind(scuffs))
+	background.add_child(scuffs)
+
+
+static func desk_material(paper: bool) -> ShaderMaterial:
+	var surface := ShaderMaterial.new()
+	surface.shader = preload("res://shaders/desk_surface.gdshader")
+	surface.set_shader_parameter("paper", paper)
+	surface.set_shader_parameter("shade", UIPalette.DESK_SHADE)
+	surface.set_shader_parameter("light", UIPalette.DESK_LIGHT)
+	surface.set_shader_parameter("stain", UIPalette.DESK_STAIN)
+	return surface
+
+
+static func _draw_scuffs(surface: Control) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4417
+	for i in 29:
+		var start := Vector2(rng.randf(), rng.randf()) * surface.size
+		var end := start + Vector2(rng.randf_range(7, 54), rng.randf_range(-23, 12))
+		surface.draw_line(start, end, UIPalette.with_alpha(UIPalette.DESK_WEAR, .23), .8, true)
+		surface.draw_line(start + Vector2.DOWN, end + Vector2.DOWN, UIPalette.with_alpha(UIPalette.DESK_SHADE, .24), .7, true)
+
+
 static func build_theme() -> Theme:
 	var theme := Theme.new()
 	theme.default_font = default_font()
