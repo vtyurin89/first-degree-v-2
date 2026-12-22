@@ -145,33 +145,16 @@ func animate_pickup_to_camera() -> void:
 		queue_free()
 		return
 
-	var cam_basis := camera.global_transform.basis
-	var cam_forward := -cam_basis.z
-	var cam_right := cam_basis.x
-	var cam_up := cam_basis.y
-	var start_pos := global_position
-	var start_rotation := rotation
-	var start_scale := scale
-
-	var lift_pos := start_pos + cam_up * 0.12 + cam_forward * 0.18 + cam_right * 0.03
-	var hand_pos := camera.global_position + cam_forward * 0.34 - cam_up * 0.10 + cam_right * 0.06
-
+	# Keep the pull relative to the player even when they turn mid-grab.
+	reparent(camera, true)
+	var start := transform
+	var lift := start.origin + Vector3(.02, .14, -start.origin.z * .24)
+	var pull := Vector3(.17, .02, -.52)
+	var exit := Vector3(.34, -.78, -.35)
+	var tilt := Basis.from_euler(Vector3(-.24, .1, -.32))
 	var tween := create_tween()
-
-	tween.set_parallel(true)
-	tween.set_ease(Tween.EASE_OUT)
-	tween.set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(self, "global_position", lift_pos, 0.10)
-	tween.tween_property(self, "rotation", start_rotation + Vector3(deg_to_rad(8.0), deg_to_rad(-12.0), deg_to_rad(12.0)), 0.10)
-	tween.tween_property(self, "scale", start_scale * 1.06, 0.10)
-
-	tween.chain()
-	tween.set_parallel(true)
-	tween.set_ease(Tween.EASE_IN)
-	tween.set_trans(Tween.TRANS_QUART)
-	tween.tween_property(self, "global_position", hand_pos, 0.22)
-	tween.tween_property(self, "rotation", start_rotation + Vector3(deg_to_rad(22.0), deg_to_rad(-38.0), deg_to_rad(28.0)), 0.22)
-	tween.tween_property(self, "scale", start_scale * 0.05, 0.22)
-
-	tween.chain()
+	tween.tween_method(func(t: float) -> void:
+		position = start.origin.bezier_interpolate(lift, pull, exit, t)
+		basis = Basis.IDENTITY.slerp(tilt, t * t) * start.basis
+	, 0.0, 1.0, .22)
 	tween.tween_callback(queue_free)
