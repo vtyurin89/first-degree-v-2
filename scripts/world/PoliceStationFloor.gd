@@ -5,6 +5,10 @@ const T_INT := 0.2
 const T_THICK := 0.4
 const DOOR_W := 1.0
 const DOOR_H := 2.2
+const ANNA_DESK := Vector3(-7.78, .8, 6.95)
+const WELLER_DESK := Vector3(-12.7, .8, 6.62)
+const WELLER_FEET := Vector3(-10.98, .03, 6.48)
+const OFFICE_START := Vector3(-9.72, .06, 7.46)
 
 @export var use_ssao := false
 @export var use_volumetric_fog := false
@@ -84,8 +88,8 @@ var _mat_one_way: ShaderMaterial
 
 func _ready() -> void:
 	GameManager.set_state(GameManager.GameState.EXPLORATION_3D)
-	player.position = Vector3(-9.5, 0.1, 6.6)
-	player.rotation.y = atan2(-1.3, 0.6)
+	player.position = OFFICE_START
+	player.rotation.y = atan2(OFFICE_START.x - WELLER_FEET.x, OFFICE_START.z - WELLER_FEET.z)
 	_build_materials()
 	_build_environment()
 	_build_shell()
@@ -98,11 +102,23 @@ func _ready() -> void:
 	_build_hud()
 	_build_hangover()
 	LocalizationManager.locale_changed.connect(_on_locale_changed)
+	SaveManager.load_completed.connect(_check_office_spawn)
 	var interactor := player.get_node_or_null("Interactor")
 	if interactor is PlayerInteractor:
 		_interactor = interactor as PlayerInteractor
 		_interactor.interaction_target_focused.connect(_on_interact_focused)
 		_interactor.interaction_target_lost.connect(_on_interact_lost)
+
+
+func _check_office_spawn(success: bool) -> void:
+	# A pre-remodel save can place the capsule inside a new desk or chair.
+	var pos := player.position
+	if not success or pos.x < -11.8 or pos.x > -6.35 or pos.z < 1.6 or pos.z > 7.8:
+		return
+	var probe := player.global_transform
+	probe.origin.y = .05
+	if player.test_move(probe, Vector3.ZERO, null, .001, true):
+		player.position = OFFICE_START
 
 
 func _handle_interact(_player: Node, id: String, prompt_key: String) -> void:
@@ -290,10 +306,14 @@ func _build_shell() -> void:
 		{"a": 2.5, "b": 3.5, "bottom": 0.0, "top": DOOR_H},
 		{"a": 9.0, "b": 11.3, "bottom": 0.0, "top": ROOM_H},
 	])
-	_wall_z(-12.0, 1.6, 8.0, T_THICK, _mat_wall, [])
+	# Wrap the detectives' room around the existing restroom, beyond the slab at z=9.
+	_wall_z(-12, 1.6, 4.4, T_THICK, _mat_wall, [])
 	_build_west_shell()
-	_wall_x(8.0, -12.0, -6.25, T_THICK, _mat_wall, [])
-	_wall_z(-6.25, 1.5, 8.0, T_INT, _mat_wall, [])
+	for y in [-.1, ROOM_H + .1]:
+		_make_box(Vector3(9.05, .2, .8), Vector3(-10.675, y, 9.4), _mat_floor if y < 0 else _mat_ceiling)
+	_wall_z(-15, 4.4, 9.4, T_THICK, _mat_wall, [])
+	_wall_x(9.6, -15.2, -6.15, T_THICK, _mat_wall, [])
+	_wall_z(-6.25, 1.6, 9.4, T_INT, _mat_wall, [])
 	_wall_x(7.5, -6.25, -1.0, T_THICK, _mat_wall, [])
 	_wall_z(-1.0, 1.6, 8.5, T_THICK, _mat_wall, [])
 	_wall_x(8.5, -1.0, 4.5, T_THICK, _mat_wall_dark, [])
@@ -382,48 +402,87 @@ func _build_props() -> void:
 
 
 func _build_anna_office() -> void:
-	_make_box(Vector3(5.6, 0.03, 6.2), Vector3(-9.1, 0.015, 4.7), _mat_carpet)
-	_make_box(Vector3(2.4, 0.08, 1.2), Vector3(-9.0, 0.76, 5.0), _mat_wood)
-	_make_box(Vector3(2.46, 0.025, 0.08), Vector3(-9.0, 0.795, 4.43), _mat_wood_light, false)
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			_make_box(Vector3(0.08, 0.72, 0.08), Vector3(-9.0 + sx * 1.0, 0.36, 5.0 + sz * 0.5), _mat_metal_dark)
-	# Drawer pedestal under the desk.
-	_make_box(Vector3(0.42, 0.68, 0.86), Vector3(-8.22, 0.38, 5.0), _mat_wood_dark)
+	_make_box(Vector3(5.45, .03, 2.8), Vector3(-9.075, .015, 3), _mat_carpet)
+	_make_box(Vector3(8.45, .03, 5), Vector3(-10.575, .015, 6.9), _mat_carpet)
+	_add_detective_desk(ANNA_DESK, "A. CROWFORD", .86, -.14)
+	_add_paper_stack(ANNA_DESK + Vector3(.54, 0, .12), 3, false, -.28)
+	_add_case_folder(ANNA_DESK + Vector3(-.75, 0, -.12), .15, _mat_binders[1])
+	_add_case_folder(ANNA_DESK + Vector3(-.71, .034, -.1), -.12)
+	_add_ashtray(ANNA_DESK + Vector3(.84, 0, .29))
+	_add_desk_lamp(ANNA_DESK + Vector3(.78, 0, -.18))
+	_add_trash_bin(Vector3(-6.7, .03, 7.8))
+
+	_add_detective_desk(WELLER_DESK, "M. WELLER", .78, .06)
+	_add_case_folder(WELLER_DESK + Vector3(-.78, 0, -.11), 0, _mat_binders[0])
+	_add_case_folder(WELLER_DESK + Vector3(-.78, .034, -.11), .04)
+	_add_paper_stack(WELLER_DESK + Vector3(.55, 0, -.26), 2, false)
+	_add_character_sprite("weller", WELLER_FEET)
+	_add_trash_bin(Vector3(-13.51, .03, 7.36))
+
+	var morrow := Vector3(-7.68, .8, 3.45)
+	_add_detective_desk(morrow, "V. MORROW", .53, 0, false)
 	for i in 3:
-		var dy := 0.16 + i * 0.21
-		_make_box(Vector3(0.36, 0.17, 0.02), Vector3(-8.22, dy, 4.56), _mat_wood, false)
-		_make_box(Vector3(0.14, 0.02, 0.03), Vector3(-8.22, dy, 4.54), _mat_metal_light, false)
+		_add_case_folder(morrow + Vector3(.68, i * .034, .12), 0, _mat_binders[i % 2])
+	_add_calendar(morrow + Vector3(-.77, .115, -.18), 0, .24, .21)
+	_make_box(Vector3(.28, .02, .12), morrow + Vector3(-.77, .01, -.18), _mat_dark, false)
 
-	# Anna's old workstation.
-	_add_crt_monitor(Vector3(-9.55, 0.8, 5.14), PI, true)
-	_add_keyboard(Vector3(-9.55, 0.8, 4.7), PI)
-	_add_desk_phone(Vector3(-10.0, 0.8, 4.66), PI * 0.5)
-	_add_paper_stack(Vector3(-8.56, 0.8, 4.62), 2, false)
-	_add_mug(Vector3(-8.24, 0.8, 5.19))
-	_add_ashtray(Vector3(-7.98, 0.8, 5.38))
-	_add_desk_lamp(Vector3(-10.04, 0.8, 5.38), 0.0)
-	_add_in_tray(Vector3(-8.83, 0.8, 4.65))
-	_add_wall_sign(Vector3(-9.34, 0.843, 4.42), PI, "A. CRAWFORD", Vector2(0.36, 0.08), 32, 0.0018, _mat_plate, WorldPalette.SIGN_TEXT)
+	# Keep the middle of this surface clear for interchangeable paper exhibits.
+	var shared := Vector3(-11.22, .8, 3.18)
+	_add_office_table(shared, Vector2(.98, 2.56))
+	_add_paper_stack(shared + Vector3(-.2, 0, -.97), 3, true, .09)
+	_add_paper_stack(shared + Vector3(.08, 0, -.89), 1, false, -.17)
+	_add_in_tray(shared + Vector3(-.21, 0, .98))
+	for x in [-14.27, -13.65, -13.03]:
+		_add_filing_cabinet(Vector3(x, .03, 4.73))
+	_add_cardboard_box(Vector3(-14.27, 1.383, 4.74), Vector3(.48, .32, .4), .04)
+	_add_cardboard_box(Vector3(-13.64, 1.383, 4.74), Vector3(.44, .29, .4), -.07)
+	_make_box(Vector3(.82, .68, .62), Vector3(-12.25, .37, 4.75), _mat_metal_dark)
+	_add_copier(Vector3(-12.25, .71, 4.75))
+	_add_bookcase(Vector3(-13.83, .03, 9.17), PI, 1.45, 1.75)
+	_add_cork_board(Vector3(-10.45, 1.65, 9.4), PI, Vector2(3.6, 2), 16, 6)
+	_add_poster(Vector3(-6.36, 1.73, 5.25), -PI * .5, Vector2(.55, .72), "STAFF NOTICE", "SHIFT ROSTER\nPOSTED WEEKLY\n\nCHECK WITH DUTY DESK", _mat_plate)
+	_add_calendar(Vector3(-14.79, 1.7, 6.48), PI * .5)
+	_add_wall_clock(Vector3(-11.79, 2.22, 3.24), PI * .5, .21)
+	_add_calendar(Vector3(-11.79, 1.56, 2.55), PI * .5)
+	_add_vent(Vector3(-6.36, 2.62, 2.85), -PI * .5, .65, .3)
+	_add_coat_rack(Vector3(-6.87, .03, 2.06))
 
-	_make_chair(Vector3(-9.0, 0.0, 3.92), PI)
-	_make_chair(Vector3(-7.9, 0.0, 5.0), PI * 0.5)
 
-	_add_filing_cabinet(Vector3(-11.52, 0.0, 2.95), PI * 0.5, 4)
-	_add_filing_cabinet(Vector3(-11.52, 0.0, 3.65), PI * 0.5, 4)
-	_add_filing_cabinet(Vector3(-11.52, 0.0, 4.35), PI * 0.5, 4)
-	_add_cardboard_box(Vector3(-11.54, 1.32, 4.3), Vector3(0.44, 0.26, 0.4), 0.0)
+func _add_office_table(top: Vector3, footprint: Vector2) -> void:
+	var root := _make_holder(top)
+	_add_collision_box(root, Vector3(footprint.x, .77, footprint.y), Vector3(0, -.385, 0))
+	_add_box_to(root, Vector3(footprint.x, .08, footprint.y), Vector3(0, -.04, 0), _mat_wood, false)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			var leg := Vector3(sx * (footprint.x * .5 - .09), -.425, sz * (footprint.y * .5 - .09))
+			_add_box_to(root, Vector3(.07, .69, .07), leg, _mat_metal_dark, false)
 
-	_add_cork_board(Vector3(-9.0, 1.65, 7.8), PI, Vector2(3.6, 2.0), 7)
-	_add_bookcase(Vector3(-6.53, 0.0, 6.75), -PI * 0.5, 1.2, 1.75)
-	_add_wall_clock(Vector3(-6.34, 2.28, 4.6), -PI * 0.5, 0.17)
-	_add_calendar(Vector3(-6.34, 1.58, 5.35), -PI * 0.5, 0.42, 0.56)
-	_add_wall_sign(Vector3(-11.78, 2.35, 4.35), PI * 0.5, "REDFORD POLICE DEPARTMENT", Vector2(1.4, 0.2), 30, 0.0032, _mat_plate, WorldPalette.SIGN_TEXT)
-	_add_vent(Vector3(-6.34, 2.62, 2.85), -PI * 0.5, 0.65, 0.3)
-	_add_trash_bin(Vector3(-7.1, 0.0, 2.05))
-	_add_coat_rack(Vector3(-11.05, 0.0, 1.92))
 
-	_add_character_sprite("weller", Vector3(-8.2, 0.0, 6.0))
+func _add_detective_desk(top: Vector3, plaque: String, setback: float, angle: float, powered := true) -> void:
+	# -Z is the corridor. Screen, phone keypad and drawers face the chair (+Z).
+	_add_office_table(top, Vector2(2, 1))
+	var root := _make_holder(top)
+	_add_box_to(root, Vector3(1.8, .43, .045), Vector3(0, -.295, -.41), _mat_wood_dark, false)
+	_add_box_to(root, Vector3(.42, .67, .76), Vector3(.66, -.415, .02), _mat_wood_dark, false)
+	for i in 3:
+		var y := -.2 - i * .21
+		_add_box_to(root, Vector3(.38, .18, .02), Vector3(.66, y, .41), _mat_wood, false)
+		_add_box_to(root, Vector3(.14, .02, .03), Vector3(.66, y, .435), _mat_metal_light, false)
+	_make_chair(top + Vector3(-.12, -.77, setback), angle)
+	_add_crt_monitor(top + Vector3(-.12, 0, -.12), 0, powered)
+	_add_keyboard(top + Vector3(-.12, 0, .29))
+	_add_box_to(root, Vector3(.069, .032, .105), Vector3(.18, .016, .29), _mat_plastic_beige, false)
+	for x in [-.12, .18]:
+		_add_box_to(root, Vector3(.006, .006, .39), Vector3(x, .003, .045), _mat_dark, false)
+	_add_box_to(root, Vector3(.3, .006, .006), Vector3(.03, .003, -.15), _mat_dark, false)
+	_add_desk_phone(top + Vector3(-.46, 0, .15), angle)
+	_add_mug(top + Vector3(.32, 0, -.19))
+	if powered:
+		_add_cyl_to(root, .033, .002, Vector3(.32, .091, -.19), _mat_wood_dark, false)
+	_add_cyl_to(root, .04, .09, Vector3(-.47, .045, -.19), _mat_metal_dark, false)
+	for i in 3:
+		_add_box_to(root, Vector3(.009, .15 + .02 * i, .009), Vector3(-.49 + i * .02, .08 + .01 * i, -.19), _mat_binders[i % 2], false)
+	_add_wall_sign(top + Vector3(.48, .065, -.46), PI, plaque, Vector2(.43, .1), 32, .002, _mat_plate)
 
 
 func _build_breakroom() -> void:
@@ -989,10 +1048,10 @@ func _build_lights() -> void:
 	_add_troffer(Vector3(-17, 2.98, 0), Vector2(1.25, .47), PI * .5, true)
 	_add_omni(Vector3(-17, 2.69, 0), cold, 1.15, 4.5, true)
 
-	# Anna's office: cold ceiling tube plus a warm desk lamp.
-	_add_troffer(Vector3(-9.2, ROOM_H - 0.02, 4.9), Vector2(1.2, 0.6), 0.0, true)
-	_add_omni(Vector3(-9.2, ROOM_H - 0.3, 4.9), cold_dim, 0.95, 6.5, true)
-	_add_spot(Vector3(-10.01, 1.10, 5.4), Vector3(-9.27, 0.8, 5.36), WorldPalette.LIGHT_DESK, 0.78, 1.7, 53.0, true)
+	for tube: Vector3 in [Vector3(-9.35, 2.98, 3.24), Vector3(-8.55, 2.98, 6.95), Vector3(-12.45, 2.98, 6.95)]:
+		_add_troffer(tube, Vector2(1.2, .6), 0, true)
+		_add_omni(tube - Vector3.UP * .28, cold_dim, .86, 4.55, true)
+	_add_spot(ANNA_DESK + Vector3(.78, .31, -.18), ANNA_DESK + Vector3(.46, 0, .13), WorldPalette.LIGHT_DESK, .68, 1.3, 54, false)
 	for passage: Vector3 in [Vector3(0.3, 2.98, 3.1), Vector3(10.05, 2.98, 5.25)]:
 		_add_troffer(passage, Vector2(1.05, 0.36), PI * 0.5)
 		_add_spot(passage - Vector3.UP * 0.1, passage - Vector3.UP * 2.8, cold, 2.4, 4.2, 56, true)
@@ -1041,7 +1100,8 @@ func _build_audio_zones() -> void:
 	_add_audio_zone(Vector3(-1.75, 1.4, 0.0), Vector3(26.3, 2.8, 3.0), "corridor", 0.75, 0.3, 20000.0)
 	_add_audio_zone(Vector3(-10.05, 1.4, -3.95), Vector3(4.7, 2.8, 4.5), "greenway", .35, .55, 9000)
 	_add_audio_zone(Vector3(-17, 1.4, 0), Vector3(3.6, 2.8, 3.2), "interrogation_three", .15, .8, 7000)
-	_add_audio_zone(Vector3(-9.1, 1.4, 4.7), Vector3(5.6, 2.8, 6.2), "office", 0.35, 0.55, 9000.0)
+	_add_audio_zone(Vector3(-9.075, 1.4, 3), Vector3(5.45, 2.8, 2.8), "office", .35, .55, 9000)
+	_add_audio_zone(Vector3(-10.575, 1.4, 6.9), Vector3(8.45, 2.8, 5), "office", .35, .55, 9000)
 	_add_audio_zone(Vector3(-3.7, 1.4, 4.4), Vector3(5.0, 2.8, 5.8), "breakroom", 0.3, 0.6, 11000.0)
 	_add_audio_zone(Vector3(3.7, 1.4, 3.0), Vector3(4.2, 2.8, 3.0), "observation", 0.25, 0.6, 12000.0)
 	_add_audio_zone(Vector3(1.75, 1.4, 6.5), Vector3(5.4, 2.8, 4.0), "interrogation_one", 0.15, 0.8, 7000.0)
@@ -1052,14 +1112,14 @@ func _build_audio_zones() -> void:
 
 
 func _build_interactables() -> void:
-	_make_interactable3d("board", "PROMPT_BOARD", Interactable3D.InteractionType.INSPECT, Vector3(-9.0, 1.6, 7.4), Vector3(3.6, 2.0, 1.0))
-	_make_interactable3d("office_cabinet", "PROMPT_CABINET", Interactable3D.InteractionType.INSPECT, Vector3(-11.4, 0.9, 3.25), Vector3(0.8, 1.4, 1.4))
+	_make_interactable3d("board", "PROMPT_BOARD", Interactable3D.InteractionType.INSPECT, Vector3(-10.45, 1.65, 9.31), Vector3(3.6, 2, .17))
+	_make_interactable3d("office_cabinet", "PROMPT_CABINET", Interactable3D.InteractionType.INSPECT, Vector3(-13.95, .76, 4.77), Vector3(1.25, 1.4, .69))
 	_make_interactable3d("coffee", "PROMPT_COFFEE", Interactable3D.InteractionType.TRIGGER, Vector3(-1.5, 1.0, 4.0), Vector3(0.9, 1.6, 1.2))
 	_make_interactable3d("vending", "PROMPT_VENDING", Interactable3D.InteractionType.TRIGGER, Vector3(-4.6, 1.0, 7.0), Vector3(1.0, 1.8, 0.8))
 	_make_interactable3d("sink", "PROMPT_SINK", Interactable3D.InteractionType.TRIGGER, Vector3(-3.6, 1.0, 7.0), Vector3(1.2, 1.4, 0.8))
 	_make_interactable3d("sofa", "PROMPT_SOFA", Interactable3D.InteractionType.TRIGGER, Vector3(-5.5, 0.8, 4.2), Vector3(0.9, 1.2, 2.6))
 	_make_interactable3d("equipment", "PROMPT_EQUIPMENT", Interactable3D.InteractionType.INSPECT, Vector3(3.2, 0.9, 4.1), Vector3(3.0, 1.0, 0.8))
-	var weller := _make_interactable3d("weller", "PROMPT_WELLER", Interactable3D.InteractionType.INSPECT, Vector3(-8.2, 1.0, 6.0), Vector3(1.2, 2.0, 1.2))
+	var weller := _make_interactable3d("weller", "PROMPT_WELLER", Interactable3D.InteractionType.INSPECT, WELLER_FEET + Vector3.UP, Vector3(1, 2, .76))
 	weller.highlight_root = null
 	_make_interactable3d("int1_table", "PROMPT_INT1_TABLE", Interactable3D.InteractionType.TRIGGER, Vector3(2.0, 0.9, 6.5), Vector3(1.8, 1.0, 0.9))
 	_make_interactable3d("int2_table", "PROMPT_INT2_TABLE", Interactable3D.InteractionType.TRIGGER, Vector3(6.9, 0.8, 3.0), Vector3(1.3, 1.0, 0.8))
@@ -1070,12 +1130,12 @@ func _build_interactables() -> void:
 	if not GameManager.has_case_file:
 		var pickup := CaseFilePickup.new()
 		pickup.name = "CaseFilePickup"
-		pickup.position = Vector3(-8.4, 0.82, 4.95)
+		pickup.position = WELLER_DESK + Vector3(.66, 0, .12)
 		add_child(pickup)
 	if not GameManager.has_flag(MentholGumPickup.FLAG_TAKEN):
 		var gum := MentholGumPickup.new()
 		gum.name = "MentholGumPickup"
-		gum.position = Vector3(-9.15, 0.8, 5.38)
+		gum.position = ANNA_DESK + Vector3(-.73, 0, .32)
 		add_child(gum)
 
 
@@ -1705,9 +1765,11 @@ func _build_architecture_dressing() -> void:
 	# Office.
 	_add_baseboard_x(1.6, -11.8, -9.5, 1.0)
 	_add_baseboard_x(1.6, -8.5, -6.35, 1.0)
-	_add_baseboard_z(-11.8, 1.6, 7.8, 1.0)
-	_add_baseboard_x(7.8, -11.8, -6.35, -1.0)
-	_add_baseboard_z(-6.35, 1.6, 7.8, -1.0)
+	_add_baseboard_z(-11.8, 1.6, 4.4, 1)
+	_add_baseboard_x(4.4, -14.8, -11.8, 1)
+	_add_baseboard_z(-14.8, 4.4, 9.4, 1)
+	_add_baseboard_x(9.4, -14.8, -6.35, -1)
+	_add_baseboard_z(-6.35, 1.6, 9.4, -1)
 
 	# Break room.
 	_add_baseboard_x(1.6, -6.15, -5.5, 1.0)
@@ -1935,7 +1997,7 @@ func _add_calendar(pos: Vector3, rot_y: float, width := 0.42, height := 0.56) ->
 	var month_label := Label3D.new()
 	month_label.text = "REDFORD\nMUNICIPAL"
 	month_label.font_size = 20
-	month_label.pixel_size = 0.0022
+	month_label.pixel_size = .0022 * minf(1, height / .56)
 	month_label.modulate = WorldPalette.SIGN_TEXT
 	month_label.outline_size = 0
 	month_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2138,7 +2200,7 @@ func _add_bookcase(pos: Vector3, rot_y: float, width := 1.1, height := 1.75) -> 
 			_add_box_to(root, Vector3(bw, bh, 0.2), Vector3(bx + sin(float(b * 3 + i)) * 0.01, sy + 0.015 + bh * 0.5, 0.02), mat, false)
 
 
-func _add_cork_board(pos: Vector3, rot_y: float, board_size: Vector2, papers := 6) -> void:
+func _add_cork_board(pos: Vector3, rot_y: float, board_size: Vector2, papers := 6, cols := 3) -> void:
 	var root := _make_holder(pos, rot_y)
 	var thickness := 0.05
 	_add_box_to(root, Vector3(board_size.x, board_size.y, thickness), Vector3(0, 0, thickness * 0.5), _mat_cork, false)
@@ -2149,7 +2211,6 @@ func _add_cork_board(pos: Vector3, rot_y: float, board_size: Vector2, papers := 
 	_add_box_to(root, Vector3(frame, board_size.y, 0.065), Vector3(board_size.x * 0.5 + frame * 0.5, 0, 0.0325), _mat_wood, false)
 	if papers <= 0:
 		return
-	var cols := 3
 	var rows := int(ceil(float(papers) / float(cols)))
 	for i in papers:
 		var col := i % cols
@@ -2162,6 +2223,11 @@ func _add_cork_board(pos: Vector3, rot_y: float, board_size: Vector2, papers := 
 		var paper_h := minf(0.32, board_size.y / float(rows) * 0.55) + 0.03 * float((i + 1) % 2)
 		var note := _make_holder_child(root, Vector3(px, py, thickness + 0.006), 0.0)
 		note.rotation.z = sin(float(i) * 3.1) * 0.06
+		if cols > 3:
+			note.rotation.z = sin(float(i) * 2.1) * .11
+			if i % 3 == 0:
+				_add_box_to(note, Vector3(.23, .31, .005), Vector3(.11, -.06, -.005), _mat_paper_shade, false)
+			_add_box_to(note, Vector3(.15, .018, .003), Vector3(0, .08, .005), _mat_paper_shade, false)
 		var mat: Material = _mat_notes[i % _mat_notes.size()]
 		_add_box_to(note, Vector3(paper_w, paper_h, 0.008), Vector3.ZERO, mat, false)
 		_add_box_to(note, Vector3(0.025, 0.025, 0.012), Vector3(0, paper_h * 0.5 - 0.02, 0.008), _mat_red_bright, false)
