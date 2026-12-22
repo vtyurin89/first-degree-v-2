@@ -7,11 +7,11 @@ const NOTES_PER_PAGE := 3
 const CASE_VIEWER_SCENE := preload("res://scenes/CaseFileUI.tscn")
 
 const ITEMS := [
-	{"id": "case_file", "name_key": "ITEM_CASE_FILE", "icon": "res://assets/icons/items/ic_case_file.png", "pos": Vector2(.265, .36), "size": Vector2(240, 282), "angle": 2.0},
-	{"id": "cigarettes", "name_key": "ITEM_CIGARETTES", "icon": "res://assets/icons/items/ic_cigarettes.png", "icon_region": Rect2(318, 34, 421, 697), "pos": Vector2(.67, .23), "size": Vector2(91, 150), "angle": 6.0},
-	{"id": "lighter", "name_key": "ITEM_LIGHTER", "icon": "res://assets/icons/items/ic_lighter.png", "pos": Vector2(.86, .31), "size": Vector2(41, 120), "angle": -9.0},
-	{"id": "keys", "name_key": "ITEM_KEYS", "icon": "res://assets/icons/items/ic_keys.png", "pos": Vector2(.585, .73), "size": Vector2(156, 108), "angle": -8.0},
-	{"id": "badge", "name_key": "ITEM_BADGE", "icon": "res://assets/icons/items/ic_badge.png", "pos": Vector2(.85, .66), "size": Vector2(110, 146), "angle": 5.0},
+	{"id": "case_file", "name_key": "ITEM_CASE_FILE", "icon": "res://assets/icons/items/ic_case_file.png", "pos": Vector2(.265, .36), "size": Vector2(282, 330), "angle": 2.0},
+	{"id": "cigarettes", "name_key": "ITEM_CIGARETTES", "icon": "res://assets/icons/items/ic_cigarettes.png", "pos": Vector2(.67, .23), "size": Vector2(99, 132), "angle": 3.0},
+	{"id": "lighter", "name_key": "ITEM_LIGHTER", "icon": "res://assets/icons/items/ic_lighter.png", "pos": Vector2(.83, .29), "size": Vector2(45, 90), "angle": -9.0},
+	{"id": "keys", "name_key": "ITEM_KEYS", "icon": "res://assets/icons/items/ic_keys.png", "pos": Vector2(.585, .73), "size": Vector2(130, 90), "angle": -8.0},
+	{"id": "badge", "name_key": "ITEM_BADGE", "icon": "res://assets/icons/items/ic_badge.png", "pos": Vector2(.85, .66), "size": Vector2(86, 115), "angle": 5.0},
 ]
 
 var _tasks_title: Label
@@ -352,13 +352,7 @@ func _make_item_slot(item: Dictionary) -> void:
 	icon.rotation_degrees = item.angle
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var texture = load(String(item["icon"]))
-	if item.has("icon_region") and texture is Texture2D:
-		var atlas := AtlasTexture.new()
-		atlas.atlas = texture
-		atlas.region = item["icon_region"]
-		texture = atlas
-	icon.texture = texture
+	icon.texture = load(String(item["icon"]))
 	var shadow := icon.duplicate() as TextureRect
 	var soft := ShaderMaterial.new()
 	soft.shader = preload("res://shaders/item_shadow.gdshader")
