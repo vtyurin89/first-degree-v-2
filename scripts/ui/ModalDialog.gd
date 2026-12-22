@@ -55,6 +55,12 @@ func dismiss() -> void:
 	closed.emit()
 
 
+func set_sub_message(value: String) -> void:
+	_sub_text = value
+	_sub_label.text = value
+	_sub_label.visible = not value.is_empty()
+
+
 func _build() -> void:
 	var dim := ColorRect.new()
 	dim.color = Color(0.0, 0.0, 0.0, 0.72)

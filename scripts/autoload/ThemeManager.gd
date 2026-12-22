@@ -15,7 +15,7 @@ func add_frame(parent: Node, layout := Layout.CONTENT) -> Control:
 	var source := parent as Control
 	var update := func() -> void:
 		var extent := source.size if source else frame.get_viewport_rect().size
-		var base := Vector2(get_window().content_scale_size)
+		var base := Vector2(GameSettings.base_size)
 		var width := base.x if layout != Layout.HUD else base.x * 7.0 / 6.0
 		frame.size = extent.min(Vector2(width, base.y if layout == Layout.ART else extent.y))
 		frame.position = ((extent - frame.size) * 0.5).floor()

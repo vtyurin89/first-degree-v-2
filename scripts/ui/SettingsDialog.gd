@@ -8,6 +8,15 @@ var _close_x: Button
 var _tab_general: Button
 var _tab_controls: Button
 var _tab_sound: Button
+var _tab_graphics: Button
+var _graphics_page: VBoxContainer
+var _selectors := {}
+var _reset_graphics: Button
+var _initial_display: Dictionary
+var _draft_display: Dictionary
+var _previous: Dictionary
+var _confirmation: ModalDialog
+var _deadline := 0
 var _pages: TabContainer
 var _sound_page: VBoxContainer
 var _master_volume: HSlider
@@ -107,6 +116,9 @@ func _build() -> void:
 	_tab_sound = _make_tab_button()
 	_tab_sound.pressed.connect(func() -> void: _set_tab("sound"))
 	tabs.add_child(_tab_sound)
+	_tab_graphics = _make_tab_button()
+	_tab_graphics.pressed.connect(_set_tab.bind("graphics"))
+	tabs.add_child(_tab_graphics)
 
 	_pages = TabContainer.new()
 	_pages.tabs_visible = false
@@ -218,9 +230,19 @@ func _build() -> void:
 	_master_volume = _add_volume_row("SETTINGS_MASTER_VOLUME", GameSettings.master_volume)
 	_ambience_volume = _add_volume_row("SETTINGS_AMBIENCE_VOLUME", GameSettings.ambience_volume)
 	tree_exiting.connect(AudioManager.apply_saved_volumes)
+	_build_graphics()
 
 	var footer := HBoxContainer.new()
 	vbox.add_child(footer)
+	_reset_graphics = Button.new()
+	_reset_graphics.theme_type_variation = UITheme.BUTTON
+	_reset_graphics.text = "DISPLAY_RESET"
+	_style_secondary(_reset_graphics)
+	_reset_graphics.pressed.connect(func():
+		_draft_display = GameSettings.display_defaults()
+		_refresh_graphics()
+	)
+	footer.add_child(_reset_graphics)
 
 	var footer_spacer := Control.new()
 	footer_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -242,6 +264,63 @@ func _build() -> void:
 	_style_primary(_save_button)
 	_save_button.pressed.connect(_on_save_pressed)
 	footer.add_child(_save_button)
+
+
+func _build_graphics() -> void:
+	_graphics_page = VBoxContainer.new()
+	_graphics_page.add_theme_constant_override("separation", 14)
+	_pages.add_child(_graphics_page)
+	for key in ["mode", "resolution", "vsync"]:
+		var row := HBoxContainer.new()
+		_graphics_page.add_child(row)
+		var caption := Label.new()
+		caption.text = "DISPLAY_" + key.to_upper()
+		caption.theme_type_variation = UITheme.LOG
+		caption.add_theme_color_override("font_color", UIPalette.TEXT)
+		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(caption)
+		for step in [-1, 0, 1]:
+			var button := Button.new()
+			button.custom_minimum_size = Vector2(296 if step == 0 else 48, 42)
+			_style_secondary(button)
+			button.pressed.connect(_cycle_graphics.bind(key, -1 if step < 0 else 1))
+			row.add_child(button)
+			if step == 0:
+				_selectors[key] = button
+			else:
+				button.text = "‹" if step < 0 else "›"
+	_initial_display = GameSettings.current_display()
+	_draft_display = _initial_display.duplicate()
+	tree_exiting.connect(_rollback)
+	set_process(false)
+
+
+func _refresh_graphics() -> void:
+	var modes := ["DISPLAY_WINDOWED", "DISPLAY_BORDERLESS", "DISPLAY_FULLSCREEN"]
+	_selectors.mode.text = tr(modes[GameSettings.DISPLAY_MODES.find(_draft_display.mode)])
+	var pixels: Vector2i = _draft_display.resolution
+	_selectors.resolution.text = "%d × %d" % [pixels.x, pixels.y]
+	_selectors.vsync.text = tr("DISPLAY_ON" if _draft_display.vsync else "DISPLAY_OFF")
+
+
+func _cycle_graphics(key: String, direction: int) -> void:
+	match key:
+		"mode":
+			var modes := GameSettings.DISPLAY_MODES
+			var was_windowed: bool = _draft_display.mode == Window.MODE_WINDOWED
+			_draft_display.mode = modes[posmod(modes.find(_draft_display.mode) + direction, modes.size())]
+			var sizes := GameSettings.resolutions(_draft_display.mode)
+			if was_windowed:
+				_draft_display.resolution = DisplayServer.screen_get_size(get_window().current_screen)
+			elif _draft_display.resolution not in sizes:
+				_draft_display.resolution = GameSettings.display_defaults().resolution
+		"resolution":
+			var sizes := GameSettings.resolutions(_draft_display.mode)
+			var i := sizes.find(_draft_display.resolution)
+			_draft_display.resolution = sizes[posmod(i + direction, sizes.size())]
+		"vsync":
+			_draft_display.vsync = not _draft_display.vsync
+	_refresh_graphics()
 
 
 func _add_volume_row(key: String, initial: int) -> HSlider:
@@ -282,7 +361,8 @@ func _add_volume_row(key: String, initial: int) -> HSlider:
 
 func _make_tab_button() -> Button:
 	var button := Button.new()
-	button.custom_minimum_size = Vector2(220, 40)
+	button.custom_minimum_size = Vector2(160, 40)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.theme_type_variation = UITheme.BUTTON
 	button.focus_mode = Control.FOCUS_ALL
 	return button
@@ -324,6 +404,8 @@ func _apply_texts() -> void:
 	_tab_general.text = tr("SETTINGS_TAB_GENERAL")
 	_tab_controls.text = tr("SETTINGS_TAB_CONTROLS")
 	_tab_sound.text = tr("SETTINGS_TAB_SOUND")
+	_tab_graphics.text = tr("SETTINGS_TAB_GRAPHICS")
+	_refresh_graphics()
 	_language_label.text = tr("SETTINGS_LANGUAGE")
 	_language_ru.text = tr("LANGUAGE_RU")
 	_language_en.text = tr("LANGUAGE_EN")
@@ -345,7 +427,10 @@ func _apply_texts() -> void:
 
 func _set_tab(tab: String) -> void:
 	_active_tab = tab
-	var page: Control = {"general": _general_page, "controls": _controls_page, "sound": _sound_page}[tab]
+	if tab == "graphics":
+		_refresh_graphics()
+	var page: Control = {"general": _general_page, "controls": _controls_page, "sound": _sound_page, "graphics": _graphics_page}[tab]
+	_reset_graphics.visible = tab == "graphics"
 	_pages.current_tab = _pages.get_tab_idx_from_control(page)
 	_style_tabs()
 
@@ -356,6 +441,8 @@ func _on_locale_changed(_locale: String) -> void:
 		_tab_controls.grab_focus()
 	elif _active_tab == "sound":
 		_tab_sound.grab_focus()
+	elif _active_tab == "graphics":
+		_tab_graphics.grab_focus()
 	else:
 		_tab_general.grab_focus()
 
@@ -374,19 +461,94 @@ func _on_dev_tools_toggled(pressed: bool) -> void:
 
 
 func _on_save_pressed() -> void:
+	if _confirmation != null:
+		return
+	if _draft_display != _initial_display:
+		var change_window: bool = _draft_display.mode != _initial_display.mode or _draft_display.resolution != _initial_display.resolution
+		_previous = GameSettings.current_display()
+		_previous.position = get_window().position
+		_previous.mode = get_window().mode
+		GameSettings.apply_display(_draft_display, change_window)
+		if change_window:
+			if get_window().mode != _draft_display.mode:
+				_display_error("DISPLAY_MODE_FAILED")
+				return
+			_deadline = Time.get_ticks_msec() + 15000
+			_confirmation = MenuController.show_modal(tr("SETTINGS_TAB_GRAPHICS"), tr("DISPLAY_ASK"), [
+				{"text": tr("DISPLAY_REVERT"), "value": "revert"},
+				{"text": tr("DISPLAY_KEEP"), "value": "keep", "primary": true},
+			], _display_result, tr("DISPLAY_TIMER") % 15, false)
+			_confirmation.tree_exiting.connect(_rollback)
+			set_process(true)
+			return
+		_display_result("keep")
+		return
+	_commit_settings()
+
+
+func _process(_delta: float) -> void:
+	var remaining := _deadline - Time.get_ticks_msec()
+	if remaining <= 0:
+		_confirmation.dismiss()
+	else:
+		_confirmation.set_sub_message(tr("DISPLAY_TIMER") % ceili(remaining / 1000.0))
+
+
+func _display_result(value: String) -> void:
+	if value != "keep" or (_confirmation != null and Time.get_ticks_msec() >= _deadline):
+		_rollback()
+		return
+	if GameSettings.current_display().mode != _draft_display.mode:
+		_display_error("DISPLAY_MODE_FAILED")
+		return
+	if not GameSettings.confirm_display(_draft_display):
+		_display_error("DISPLAY_SAVE_FAILED")
+		return
+	set_process(false)
+	_confirmation = null
+	_previous.clear()
+	_initial_display = _draft_display.duplicate()
+	_commit_settings()
+
+
+func _display_error(key: String) -> void:
+	_rollback()
+	MenuController.show_modal(tr("SETTINGS_TAB_GRAPHICS"), tr(key), [{"text": tr("COMMON_CLOSE")}])
+
+
+func _rollback() -> void:
+	if _previous.is_empty():
+		return
+	set_process(false)
+	_confirmation = null
+	GameSettings.apply_display(_previous)
+	if _previous.mode == Window.MODE_WINDOWED:
+		get_window().position = _previous.position
+	_previous.clear()
+	_initial_display = GameSettings.current_display()
+	_draft_display = _initial_display.duplicate()
+	_refresh_graphics()
+	_save_button.grab_focus()
+
+
+func _commit_settings() -> void:
 	GameSettings.set_skip_prologue(_draft_skip_prologue)
 	GameSettings.set_dev_tools_enabled(_draft_dev_tools)
 	GameSettings.set_menu_vhs(_menu_vhs.button_pressed)
 	GameSettings.set_volumes(int(_master_volume.value), int(_ambience_volume.value))
 	if LocalizationManager.current_locale != _draft_locale:
 		LocalizationManager.set_locale(_draft_locale)
-	closed.emit()
+	if _active_tab == "graphics":
+		_save_button.grab_focus()
+	else:
+		closed.emit()
 
 
 func _style_tabs() -> void:
 	_style_tab(_tab_general, _active_tab == "general")
 	_style_tab(_tab_controls, _active_tab == "controls")
 	_style_tab(_tab_sound, _active_tab == "sound")
+	_style_tab(_tab_graphics, _active_tab == "graphics")
 
 
 func _style_tab(button: Button, active: bool) -> void:
