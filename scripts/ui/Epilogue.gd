@@ -33,7 +33,7 @@ func _ready() -> void:
 	_text.anchor_top = 0.3
 	_text.anchor_bottom = 0.7
 	_text.theme_type_variation = UITheme.NARRATION
-	add_child(_text)
+	ThemeManager.add_frame(self).add_child(_text)
 
 	_hint = Label.new()
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

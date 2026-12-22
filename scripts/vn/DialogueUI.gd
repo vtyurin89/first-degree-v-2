@@ -370,7 +370,7 @@ func _setup_energy_meter() -> void:
 	if _energy_meter == null:
 		_energy_meter = EnergyMeter.new()
 		_energy_meter.position = Vector2(24, 20)
-		add_child(_energy_meter)
+		ThemeManager.add_frame(self, ThemeManager.Layout.HUD).add_child(_energy_meter)
 		_energy_meter.set_energy(GameManager.player_energy)
 		GameManager.energy_changed.connect(_on_ui_energy_changed)
 
@@ -546,7 +546,7 @@ func _meta_global_rect(meta_id: String) -> Rect2:
 	var local := _clue_underlay.get_fragment_rect(meta_id)
 	if local.size == Vector2.ZERO:
 		return Rect2()
-	return Rect2(_clue_underlay.global_position + local.position, local.size)
+	return _clue_underlay.get_global_transform() * local
 
 
 func _on_meta_hover_started(meta) -> void:
@@ -933,12 +933,14 @@ func _log(text: String) -> void:
 
 
 func _build_ui() -> void:
+	var frame := ThemeManager.add_frame(self)
 	if interrogation_mode:
 		var background := ColorRect.new()
 		background.color = Color(0.04, 0.04, 0.055)
 		background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(background)
+		move_child(background, 0)
 
 		var status_panel := PanelContainer.new()
 		status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -951,7 +953,7 @@ func _build_ui() -> void:
 		status_style.content_margin_bottom = 8
 		status_panel.add_theme_stylebox_override("panel", status_style)
 		status_panel.visible = false
-		add_child(status_panel)
+		frame.add_child(status_panel)
 
 		_status_label = Label.new()
 		_status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -965,7 +967,7 @@ func _build_ui() -> void:
 		_chapter_label.modulate = Color(0.85, 0.75, 0.5)
 		_chapter_label.visible = false
 		_set_rect(_chapter_label, 0.5, 0, 1, 0, 0, 64, -24, 92)
-		add_child(_chapter_label)
+		frame.add_child(_chapter_label)
 
 		_back_button = Button.new()
 		_back_button.text = tr("COMMON_BACK")
@@ -974,7 +976,7 @@ func _build_ui() -> void:
 		_back_button.visible = false
 		_set_rect(_back_button, 0, 0, 0, 0, 24, 64, 140, 100)
 		_back_button.pressed.connect(_on_back_pressed)
-		add_child(_back_button)
+		frame.add_child(_back_button)
 
 		_log_label = Label.new()
 		_log_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -982,22 +984,22 @@ func _build_ui() -> void:
 		_log_label.modulate = Color(0.95, 0.85, 0.5, 0.0)
 		_log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_set_rect(_log_label, 0, 0, 1, 0, 0, 112, 0, 142)
-		add_child(_log_label)
+		frame.add_child(_log_label)
 
 	_set_rect(_portrait_panel, 0, 1, 0, 1, 80, -300 - UITheme.PORTRAIT_SIZE.y, 80 + UITheme.PORTRAIT_SIZE.x, -300)
-	add_child(_portrait_panel)
+	frame.add_child(_portrait_panel)
 
 	var dialogue_panel := PanelContainer.new()
 	dialogue_panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	_set_rect(dialogue_panel, 0, 1, 1, 1, 60, -270, -60, -30)
+	_set_rect(dialogue_panel, 0, 1, 1, 1, UITheme.DIALOGUE_SIDE, -270, -UITheme.DIALOGUE_SIDE, -30)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.05, 0.05, 0.07, 0.9)
 	panel_style.border_color = Color(0.3, 0.28, 0.25, 0.8)
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(6)
-	panel_style.set_content_margin_all(18)
+	panel_style.set_content_margin_all(UITheme.DIALOGUE_PADDING)
 	dialogue_panel.add_theme_stylebox_override("panel", panel_style)
-	add_child(dialogue_panel)
+	frame.add_child(dialogue_panel)
 
 	var vbox := VBoxContainer.new()
 	vbox.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1015,7 +1017,7 @@ func _build_ui() -> void:
 	_text_label.meta_underlined = false
 	_text_label.clip_contents = false
 	_text_label.mouse_filter = Control.MOUSE_FILTER_PASS
-	_text_label.custom_minimum_size = Vector2(0, 120)
+	_text_label.custom_minimum_size = Vector2(0, UITheme.DIALOGUE_MIN_HEIGHT)
 	_text_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text_label.theme_type_variation = UITheme.BODY
 	_text_label.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
@@ -1049,7 +1051,7 @@ func _build_ui() -> void:
 	tactic_style.set_corner_radius_all(6)
 	tactic_style.set_content_margin_all(14)
 	_tactic_panel.add_theme_stylebox_override("panel", tactic_style)
-	add_child(_tactic_panel)
+	frame.add_child(_tactic_panel)
 
 	var tactic_vbox := VBoxContainer.new()
 	tactic_vbox.mouse_filter = Control.MOUSE_FILTER_PASS

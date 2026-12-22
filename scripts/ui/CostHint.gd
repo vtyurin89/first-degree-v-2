@@ -55,7 +55,8 @@ func display_at(rect: Rect2, cost: int, insufficient: bool) -> void:
 func follow_mouse(position: Vector2) -> void:
 	if not visible:
 		return
-	global_position = position + Vector2(12, -42)
+	var margin := Vector2(6, 6)
+	global_position = (position + Vector2(12, -42)).clamp(margin, get_viewport_rect().size - size - margin)
 
 
 func hide_hint() -> void:

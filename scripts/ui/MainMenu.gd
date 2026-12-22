@@ -23,8 +23,9 @@ func _ready() -> void:
 	base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(base)
 	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_image)
-	resized.connect(_fit_image)
+	var frame := ThemeManager.add_frame(self, ThemeManager.Layout.ART)
+	frame.add_child(_image)
+	frame.resized.connect(_fit_image)
 	_tape.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tape.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_tape)
@@ -67,9 +68,10 @@ func _fit_image() -> void:
 	if _image.texture == null:
 		return
 	_image.size = _image.texture.get_size()
-	var ratio := size / _image.size
-	_image.scale = Vector2.ONE * maxf(ratio.x, ratio.y)
-	_image.position = (size - _image.size * _image.scale) * Vector2(.65, .55)
+	var area := _image.get_parent_control().size
+	var ratio := area / _image.size
+	_image.scale = Vector2.ONE * minf(ratio.x, ratio.y)
+	_image.position = (area - _image.size * _image.scale) * .5
 
 
 func _on_action(action_id: String) -> void:

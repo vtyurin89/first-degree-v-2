@@ -936,7 +936,8 @@ func _build_hud() -> void:
 
 	var energy := EnergyMeter.new()
 	energy.position = Vector2(24, 20)
-	_ui_layer.add_child(energy)
+	var hud := ThemeManager.add_frame(_ui_layer, ThemeManager.Layout.HUD)
+	hud.add_child(energy)
 	energy.set_energy(GameManager.player_energy)
 	_energy_meter = energy
 	GameManager.energy_changed.connect(_on_energy_changed)
@@ -952,7 +953,7 @@ func _build_hud() -> void:
 	_prompt.offset_top = -110
 	_prompt.offset_bottom = -78
 	_prompt.visible = false
-	_ui_layer.add_child(_prompt)
+	hud.add_child(_prompt)
 
 	_toast = Label.new()
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -965,7 +966,7 @@ func _build_hud() -> void:
 	_toast.anchor_bottom = 0.0
 	_toast.offset_top = 56
 	_toast.offset_bottom = 84
-	_ui_layer.add_child(_toast)
+	hud.add_child(_toast)
 
 	_case_viewer = CASE_VIEWER_SCENE.instantiate()
 	_case_viewer.visible = false

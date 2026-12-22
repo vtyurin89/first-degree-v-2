@@ -2,7 +2,8 @@ extends CharacterBody3D
 class_name PlayerController3D
 
 @export var speed := 4.0
-@export var mouse_sensitivity := 0.0025
+# Radians per unscaled mouse unit, calibrated to the original Full HD turn rate.
+@export var mouse_sensitivity := 0.0015
 @export var gravity := 18.0
 @export var interact_range := 3.2
 
@@ -29,8 +30,8 @@ func release_mouse() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and _look_enabled and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * mouse_sensitivity)
-		head.rotate_x(-event.relative.y * mouse_sensitivity)
+		rotate_y(-event.screen_relative.x * mouse_sensitivity)
+		head.rotate_x(-event.screen_relative.y * mouse_sensitivity)
 		head.rotation.x = clampf(head.rotation.x, -1.4, 1.4)
 
 

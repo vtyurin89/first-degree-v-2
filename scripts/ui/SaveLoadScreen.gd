@@ -52,14 +52,15 @@ func _build() -> void:
 	close_button.add_theme_color_override("font_hover_color", UIPalette.RED_BRIGHT)
 	_set_rect(close_button, 1, 0, 1, 0, -64, 20, -20, 60)
 	close_button.pressed.connect(func() -> void: closed.emit())
-	add_child(close_button)
+	var frame := ThemeManager.add_frame(self)
+	frame.add_child(close_button)
 	_close_button = close_button
 
 	var content := VBoxContainer.new()
 	content.mouse_filter = Control.MOUSE_FILTER_PASS
 	content.add_theme_constant_override("separation", 14)
 	_set_rect(content, 0.08, 0.07, 0.92, 0.93, 0, 0, 0, 0)
-	add_child(content)
+	frame.add_child(content)
 
 	_title = Label.new()
 	_title.theme_type_variation = UITheme.SCREEN_TITLE

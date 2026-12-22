@@ -65,7 +65,8 @@ func _build_ui() -> void:
 	outer.add_theme_constant_override("margin_right", 32)
 	outer.add_theme_constant_override("margin_top", 24)
 	outer.add_theme_constant_override("margin_bottom", 72)
-	add_child(outer)
+	var frame := ThemeManager.add_frame(self)
+	frame.add_child(outer)
 
 	_folder = PanelContainer.new()
 	_folder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -195,7 +196,7 @@ func _build_ui() -> void:
 	nav.offset_right = -32
 	nav.offset_top = -64
 	nav.offset_bottom = -20
-	add_child(nav)
+	frame.add_child(nav)
 	_prev_button = _make_nav_button(tr("CASE_PREV"))
 	_prev_button.pressed.connect(_on_prev_pressed)
 	nav.add_child(_prev_button)

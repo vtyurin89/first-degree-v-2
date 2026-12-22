@@ -45,7 +45,8 @@ func _ready() -> void:
 		_build_pause_backdrop()
 	_letters.clear_margin = 8
 	_letters.fit_margin = 5
-	add_child(_letters)
+	var frame := ThemeManager.add_frame(self, ThemeManager.Layout.ART)
+	frame.add_child(_letters)
 	_set_vhs(GameSettings.menu_vhs)
 	GameSettings.menu_vhs_changed.connect(_set_vhs)
 	_mono.font_names = PackedStringArray(["Consolas", "DejaVu Sans Mono", "Menlo", "monospace"])
@@ -59,7 +60,7 @@ func _ready() -> void:
 	_switch.volume_db = -27
 	add_child(_switch)
 	_build_items()
-	resized.connect(_layout_menu)
+	frame.resized.connect(_layout_menu)
 	LocalizationManager.locale_changed.connect(_on_locale_changed)
 	MenuController.menu_uncovered.connect(_restore_focus, CONNECT_DEFERRED)
 
@@ -102,10 +103,11 @@ func set_continue_available(available: bool) -> void:
 
 
 func _layout_menu() -> void:
-	var unit := minf(size.y / 1080., size.x / 1350.)
-	_title.position = size * Vector2(.066, .193)
+	var area := (_letters.get_parent() as Control).size
+	var unit := minf(area.y / 1080., area.x / 1350.)
+	_title.position = area * Vector2(.066, .193)
 	_title.add_theme_font_size_override("font_size", roundi(71 * unit))
-	_items.position = size * Vector2(.06, .365)
+	_items.position = area * Vector2(.06, .365)
 	_items.add_theme_constant_override("separation", roundi(6 * unit))
 	for button: Button in _items.get_children():
 		button.custom_minimum_size = Vector2(490, 60) * unit

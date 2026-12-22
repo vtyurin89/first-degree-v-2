@@ -8,9 +8,22 @@ const CSV_HEADER := "\"keys\",\"en\",\"ru\""
 const SOURCE_LOCALE := "ru"
 
 var _timer: Timer
+var _measure: RichTextLabel
+var _last_overflow := PackedStringArray()
 
 
 func _enter_tree() -> void:
+	_measure = RichTextLabel.new()
+	_measure.hide()
+	_measure.bbcode_enabled = true
+	_measure.scroll_active = false
+	_measure.meta_underlined = false
+	_measure.add_theme_font_override("normal_font", ThemeDB.fallback_font)
+	_measure.add_theme_font_size_override("normal_font_size", UITheme.BODY_FONT_SIZE)
+	_measure.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	var width := int(ProjectSettings.get_setting("display/window/size/viewport_width"))
+	_measure.size = Vector2(width - 2 * (UITheme.DIALOGUE_SIDE + UITheme.DIALOGUE_PADDING), UITheme.DIALOGUE_MIN_HEIGHT)
+	add_child(_measure)
 	_timer = Timer.new()
 	_timer.one_shot = true
 	_timer.wait_time = 0.35
@@ -35,18 +48,25 @@ func _run_sync() -> void:
 		return
 	var total_added := 0
 	var total_updated := 0
+	var overflow := PackedStringArray()
 	for file_name in directory.get_files():
 		if not file_name.ends_with(".ink"):
 			continue
 		var ink_path := "%s/%s" % [INK_DIR, file_name]
-		var result := _sync_ink_file(ink_path)
+		var result := _sync_ink_file(ink_path, overflow)
 		total_added += int(result.get("added", 0))
 		total_updated += int(result.get("updated", 0))
 	if total_added > 0 or total_updated > 0:
 		print("[InkCsvSync] Updated %d row(s), added %d row(s)." % [total_updated, total_added])
+	if overflow != _last_overflow:
+		_last_overflow = overflow
+		if overflow.is_empty():
+			print("[InkCsvSync] Все реплики помещаются.")
+		else:
+			push_warning("[InkCsvSync] Лимит реплики — %d строки. Сократите или разделите:\n%s" % [UITheme.DIALOGUE_LINES, "\n".join(overflow)])
 
 
-func _sync_ink_file(ink_path: String) -> Dictionary:
+func _sync_ink_file(ink_path: String, overflow: PackedStringArray) -> Dictionary:
 	var source := FileAccess.get_file_as_string(ink_path)
 	if source.is_empty():
 		return {"added": 0, "updated": 0}
@@ -57,7 +77,32 @@ func _sync_ink_file(ink_path: String) -> Dictionary:
 	var csv_path := "%s/%s.csv" % [CSV_DIR, base]
 	if not FileAccess.file_exists(csv_path):
 		csv_path = "%s/%s" % [CSV_DIR, FALLBACK_CSV]
-	return _sync_csv(csv_path, entries)
+	var result := _sync_csv(csv_path, entries)
+	_check_dialogue(ink_path, csv_path, entries, overflow)
+	return result
+
+
+func _check_dialogue(ink_path: String, csv_path: String, entries: Array, overflow: PackedStringArray) -> void:
+	var lines := {}
+	for entry in entries:
+		if not entry.choice:
+			lines[entry.id] = entry.line
+	var csv := FileAccess.open(csv_path, FileAccess.READ)
+	if csv == null:
+		return
+	var header := csv.get_csv_line()
+	var key := header.find("keys")
+	while not csv.eof_reached():
+		var row := csv.get_csv_line()
+		if key < 0 or key >= row.size() or not lines.has(row[key]):
+			continue
+		for i in mini(header.size(), row.size()):
+			if i == key or row[i].is_empty():
+				continue
+			_measure.text = row[i]
+			var count := _measure.get_line_count()
+			if count > UITheme.DIALOGUE_LINES or _measure.get_content_height() > _measure.size.y:
+				overflow.append("%s:%d → %s [%s] %s: %d стр." % [ink_path, lines[row[key]], csv_path.get_file(), header[i], row[key], count])
 
 
 func _parse_ink(source: String) -> Array:
@@ -65,7 +110,9 @@ func _parse_ink(source: String) -> Array:
 	var seen_ids := {}
 	var id_regex := RegEx.new()
 	id_regex.compile("#\\s*id\\s*:\\s*([A-Za-z0-9_]+)")
+	var line_number := 0
 	for raw_line in source.replace("\r", "").split("\n"):
+		line_number += 1
 		var line := String(raw_line)
 		var id_match := id_regex.search(line)
 		if id_match == null:
@@ -77,7 +124,8 @@ func _parse_ink(source: String) -> Array:
 		if text == "":
 			continue
 		seen_ids[id] = true
-		entries.append({"id": id, "text": text})
+		var choice := line.strip_edges().begins_with("*") or line.strip_edges().begins_with("+")
+		entries.append({"id": id, "text": text, "line": line_number, "choice": choice})
 	return entries
 
 

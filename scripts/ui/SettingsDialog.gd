@@ -54,7 +54,7 @@ func _build() -> void:
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	ThemeManager.add_frame(self).add_child(center)
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(760, 460)

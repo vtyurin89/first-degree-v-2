@@ -73,9 +73,10 @@ func _build() -> void:
 	_close_hint.text = tr("INVENTORY_CLOSE_HINT")
 	add_child(_close_hint)
 
-	_build_task_sticky()
-	_build_notebook()
-	_build_items()
+	var desk := ThemeManager.add_frame(self, ThemeManager.Layout.ART)
+	_build_task_sticky(desk)
+	_build_notebook(desk)
+	_build_items(desk)
 	_build_reading_overlay()
 	_build_case_viewer()
 
@@ -100,7 +101,7 @@ func _draw_scuffs(surface: Control) -> void:
 		surface.draw_line(start + Vector2.DOWN, end + Vector2.DOWN, UIPalette.with_alpha(UIPalette.DESK_SHADE, .24), .7, true)
 
 
-func _build_task_sticky() -> void:
+func _build_task_sticky(desk: Control) -> void:
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	_set_rect(panel, 0.03, 0.045, 0.38, 0.31, 0, 0, 0, 0)
@@ -112,7 +113,7 @@ func _build_task_sticky() -> void:
 	sticky_style.shadow_offset = Vector2(4, 5)
 	panel.add_theme_stylebox_override("panel", sticky_style)
 	panel.material = _surface_material(true)
-	add_child(panel)
+	desk.add_child(panel)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 8)
@@ -131,7 +132,7 @@ func _build_task_sticky() -> void:
 	vbox.add_child(_tasks_box)
 
 
-func _build_notebook() -> void:
+func _build_notebook(desk: Control) -> void:
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	_set_rect(panel, 0.03, 0.40, 0.38, 0.94, 0, 0, 0, 0)
@@ -140,7 +141,7 @@ func _build_notebook() -> void:
 	paper_style.shadow_size = 10
 	paper_style.shadow_offset = Vector2(5, 6)
 	panel.add_theme_stylebox_override("panel", paper_style)
-	add_child(panel)
+	desk.add_child(panel)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 8)
@@ -193,11 +194,11 @@ func _build_notebook() -> void:
 	pagination.add_child(_next_page)
 
 
-func _build_items() -> void:
+func _build_items(desk: Control) -> void:
 	_items_area = Control.new()
 	_items_area.mouse_filter = Control.MOUSE_FILTER_PASS
 	_set_rect(_items_area, .40, .07, .97, .94, 0, 0, 0, 0)
-	add_child(_items_area)
+	desk.add_child(_items_area)
 
 	for item in ITEMS:
 		_make_item_slot(item)

@@ -6,10 +6,7 @@ var _stack: VBoxContainer
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 90
-	var root := Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
+	var root := ThemeManager.add_frame(self, ThemeManager.Layout.HUD)
 	_stack = VBoxContainer.new()
 	_stack.anchor_left = 1.0
 	_stack.anchor_right = 1.0

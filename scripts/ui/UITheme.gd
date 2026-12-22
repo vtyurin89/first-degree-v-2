@@ -6,6 +6,11 @@ const SUBTITLE := "FDSubtitle"
 const QUOTE := "FDQuote"
 const NARRATION := "FDNarration"
 const BODY := "FDBody"
+const BODY_FONT_SIZE := 20
+const DIALOGUE_SIDE := 60
+const DIALOGUE_PADDING := 18
+const DIALOGUE_LINES := 4
+const DIALOGUE_MIN_HEIGHT := 120
 const VERSION := "FDVersion"
 const MENU_ITEM := "FDMenuItem"
 const BUTTON := "FDButton"
@@ -39,7 +44,7 @@ static func build_theme() -> Theme:
 	_register_rich(theme, SUBTITLE, 17)
 	_register_rich(theme, QUOTE, 14)
 	_register_rich(theme, NARRATION, 24)
-	_register_rich(theme, BODY, 20)
+	_register_rich(theme, BODY, BODY_FONT_SIZE)
 
 	_register_label(theme, VERSION, 12)
 	_register_label(theme, MODAL_TITLE, 18)
