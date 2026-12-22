@@ -5,11 +5,18 @@ class_name Door3D
 @export var height := 2.15
 @export var thickness := 0.06
 @export var interact_id := "door:unnamed"
-@export var locked := false
+@export var locked := false:
+	set(value):
+		locked = value
+		if _trigger != null:
+			_trigger.is_active = not locked
+			if locked and _is_open:
+				close()
 @export var sign_text := ""
 @export var double_leaf := false
 
 var _hinge: Node3D
+var _trigger: TriggerInteractable3D
 var _anim: AnimationPlayer
 var _is_open := false
 
@@ -34,7 +41,7 @@ func toggle() -> void:
 
 
 func open() -> void:
-	if _is_open:
+	if locked or _is_open:
 		return
 	_is_open = true
 	_anim.play("swing")
@@ -167,7 +174,7 @@ func _make_metal_plate(size: Vector3) -> MeshInstance3D:
 func _build_sign_plate(side: float) -> void:
 	var plate := MeshInstance3D.new()
 	var plate_mesh := BoxMesh.new()
-	plate_mesh.size = Vector3(width * 0.68, 0.105, 0.008)
+	plate_mesh.size = Vector3(width * 0.68, 0.16 if sign_text.contains("\n") else 0.105, 0.008)
 	plate.mesh = plate_mesh
 	var plate_material := StandardMaterial3D.new()
 	plate_material.albedo_color = WorldPalette.PLATE_BG
@@ -183,7 +190,7 @@ func _build_sign_plate(side: float) -> void:
 	label.font_size = 64
 	var font := ThemeDB.fallback_font
 	label.font = font
-	var text_width := font.get_string_size(sign_text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x
+	var text_width := font.get_multiline_string_size(sign_text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x
 	label.pixel_size = minf(0.001, (plate_mesh.size.x - 0.06) / maxf(text_width, 1.0))
 	label.double_sided = false
 	label.modulate = WorldPalette.SIGN_TEXT
@@ -217,6 +224,7 @@ func _build_animation() -> void:
 
 func _build_interactable() -> void:
 	var area := TriggerInteractable3D.new()
+	_trigger = area
 	area.name = "DoorInteractable"
 	area.prompt_key = "PROMPT_DOOR"
 	area.is_active = not locked

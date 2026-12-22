@@ -10,6 +10,7 @@ const FADED_BEIGE := Color("#A49A7E")
 const DARK_BROWN := Color("#50443A")
 const COLD_WHITE := Color("#C5CECA")
 const BURGUNDY := Color("#773538")
+const FLAG_NAVY := Color("#35455C")
 
 # Neutral helpers.
 const WHITE := Color("#FFFFFF")

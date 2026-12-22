@@ -297,21 +297,25 @@ func _build_environment() -> void:
 
 
 func _build_shell() -> void:
-	_make_box(Vector3(26.0, 0.2, 16.0), Vector3(1.0, -0.1, 1.0), _mat_floor)
-	_make_box(Vector3(26.0, 0.2, 16.0), Vector3(1.0, ROOM_H + 0.1, 1.0), _mat_ceiling)
+	_make_box(Vector3(33.2, 0.2, 16.0), Vector3(-2.6, -0.1, 1.0), _mat_floor)
+	_make_box(Vector3(33.2, 0.2, 16.0), Vector3(-2.6, ROOM_H + 0.1, 1.0), _mat_ceiling)
 
-	_wall_x(-1.5, -12.0, 11.3, T_THICK, _mat_wall, [
+	_wall_x(-1.5, -14.8, 11.3, T_THICK, _mat_wall, [
+		{"a": -14.2, "b": -13.2, "top": DOOR_H},
+		{"a": -10.6, "b": -9.6, "top": DOOR_H},
 		{"a": -1.0, "b": 1.0, "bottom": 0.0, "top": ROOM_H},
 		{"a": 6.7, "b": 7.7, "bottom": 0.0, "top": DOOR_H},
 	])
-	_wall_x(1.5, -12.0, 11.3, T_INT, _mat_wall, [
+	_wall_x(1.5, -14.8, 11.3, T_INT, _mat_wall, [
+		{"a": -14.0, "b": -13.0, "top": DOOR_H},
 		{"a": -9.5, "b": -8.5, "bottom": 0.0, "top": DOOR_H},
 		{"a": -5.5, "b": -4.5, "bottom": 0.0, "top": DOOR_H},
 		{"a": -0.8, "b": 1.4, "bottom": 0.0, "top": ROOM_H},
 		{"a": 2.5, "b": 3.5, "bottom": 0.0, "top": DOOR_H},
 		{"a": 9.0, "b": 11.3, "bottom": 0.0, "top": ROOM_H},
 	])
-	_wall_z(-12.0, -1.5, 8.0, T_THICK, _mat_wall, [])
+	_wall_z(-12.0, 1.6, 8.0, T_THICK, _mat_wall, [])
+	_build_west_shell()
 	_wall_x(8.0, -12.0, -6.25, T_THICK, _mat_wall, [])
 	_wall_z(-6.25, 1.5, 8.0, T_INT, _mat_wall, [])
 	_wall_x(7.5, -6.25, -1.0, T_THICK, _mat_wall, [])
@@ -366,6 +370,27 @@ func _build_shell() -> void:
 	_build_architecture_dressing()
 
 
+func _build_west_shell() -> void:
+	# Shared end wall for both service rooms and the converted interview room.
+	_wall_z(-15, -4.2, 4.4, T_THICK, _mat_wall, [
+		{"a": -.5, "b": .5, "top": DOOR_H},
+	])
+	_wall_x(-4, -14.8, -12.6, T_THICK, _mat_wall, [])
+	_wall_x(4.2, -14.8, -12.2, T_THICK, _mat_wall, [])
+	_wall_x(-6.4, -12.6, -7.5, T_THICK, _mat_wall, [])
+	for x in [-12.5, -7.6]:
+		_wall_z(x, -6.2, -1.7, T_INT, _mat_wall, [])
+	_wall_z(-19, -2, 2, T_THICK, _mat_wall, [])
+	for z in [-1.8, 1.8]:
+		_wall_x(z, -18.8, -15.2, T_THICK, _mat_wall, [])
+	_add_door("door:personnel", Vector3(-13.7, 0, -1.5), PI, "PERSONNEL ONLY")
+	_add_door("door:restroom", Vector3(-13.5, 0, 1.5), 0, "RESTROOM")
+	_add_door("door:greenway", Vector3(-10.1, 0, -1.5), PI, "WALTER GREENWAY\nDIVISION COMMANDER")
+	_add_door("door:int3", Vector3(-15, 0, 0), -PI * .5, "INTERVIEW ROOM 103")
+	_add_wall_sign(Vector3(-14.79, 2.56, 0), PI * .5, "INTERVIEW ROOM 103", Vector2(1.55, .2), 32, .0036)
+	_add_wall_sign(Vector3(-10.1, 2.55, -1.29), 0, "WALTER GREENWAY\nDIVISION COMMANDER", Vector2(1.4, .29), 30, .0033)
+
+
 func _build_props() -> void:
 	_build_anna_office()
 	_build_breakroom()
@@ -373,6 +398,8 @@ func _build_props() -> void:
 	_build_interrogation_one()
 	_build_interrogation_two()
 	_build_corridor()
+	_build_greenway_office()
+	_build_interview_103()
 	_build_locker_room()
 	_build_lobby()
 	_build_fire_escape()
@@ -586,6 +613,100 @@ func _build_interrogation_two() -> void:
 	_add_wall_sign(Vector3(8.35, 1.95, 1.71), 0.0, "INTERVIEW ROOM 102\nNO SMOKING\nNO PERSONAL ITEMS", Vector2(0.9, 0.34), 20, 0.0026, _mat_paper_aged, WorldPalette.INK)
 	_add_vent(Vector3(8.35, 2.65, 1.71), 0.0, 0.65, 0.28)
 	_add_trash_bin(Vector3(8.55, 0.0, 1.95), 0.15, 0.38)
+
+
+func _build_greenway_office() -> void:
+	var desk := Vector3(-10.05, 0, -4.47)
+	_make_box(Vector3(2.12, .08, .92), desk + Vector3.UP * .76, _mat_wood_dark)
+	_make_box(Vector3(1.96, .62, .06), desk + Vector3(0, .41, .35), _mat_wood_dark, false)
+	for side: float in [-1, 1]:
+		_make_box(Vector3(.44, .72, .81), desk + Vector3(.76 * side, .36, 0), _mat_wood_dark, false)
+		_add_chair(desk + Vector3(.94 * side, 0, 1.09), -.18 * side)
+	var chair := desk + Vector3(0, 0, -.84)
+	_add_chair(chair, PI)
+	_make_box(Vector3(.46, .49, .08), chair + Vector3(0, 1.01, -.22), _mat_plastic_dark, false)
+	_make_box(Vector3(.41, .42, .07), chair + Vector3(0, 1.01, -.18), _mat_fabric_cushion, false)
+	_add_crt_monitor(desk + Vector3(.73, .8, .13), PI + .38)
+	_add_keyboard(desk + Vector3(.56, .8, -.21), PI + .38)
+	_add_desk_phone(desk + Vector3(-.56, .8, -.22), PI - .18)
+	_make_box(Vector3(.19, .012, .012), desk + Vector3(-.73, .808, -.23), _mat_black, false)
+	_make_box(Vector3(.012, .012, .23), desk + Vector3(-.82, .808, -.345), _mat_black, false)
+	_add_case_folder(desk + Vector3(-.14, .8, -.08), PI - .1)
+	_add_paper_stack(desk + Vector3(-.72, .8, .19), 3, false)
+	_add_desk_lamp(desk + Vector3(-.86, .8, -.19), .6)
+	_add_trash_bin(desk + Vector3(-1.37, 0, -.44))
+	for x in [-8.1, -8.71]:
+		_add_filing_cabinet(Vector3(x, 0, -5.86))
+	_add_wall_clock(Vector3(-7.72, 2.2, -3.95), -PI * .5, .21)
+	for x in [-10.45, -9.65]:
+		var frame := _make_holder(Vector3(x, 1.97, -6.19))
+		_add_box_to(frame, Vector3(.64, .51, .04), Vector3.ZERO, _mat_wood_dark, false)
+		_add_box_to(frame, Vector3(.56, .43, .012), Vector3(0, 0, .025), _mat_paper, false)
+		for i in 4:
+			_add_box_to(frame, Vector3(.28 if i == 0 else .39, .018 if i == 0 else .006, .003), Vector3(0, .12 - i * .05, .033), _mat_paper_shade, false)
+		_add_cyl_to(frame, .042, .01, Vector3(.15, -.12, .035), _mat_cardboard, false, Vector3(PI * .5, 0, 0))
+	_add_office_flag(Vector3(-11.57, 1.97, -6.185))
+	_add_scene_marker("GreenwaySeat", chair + Vector3.UP * .49, PI)
+	_add_scene_marker("GreenwayDialogue", Vector3(-10.05, 1.48, -2.79), 0)
+
+
+func _add_office_flag(pos: Vector3) -> void:
+	# A single small texture keeps the stripes and star field on one mesh.
+	var cloth := Image.create(247, 130, false, Image.FORMAT_RGB8)
+	cloth.fill(WorldPalette.COLD_WHITE)
+	for i in 7:
+		cloth.fill_rect(Rect2i(0, i * 20, 247, 10), WorldPalette.BURGUNDY)
+	cloth.fill_rect(Rect2i(0, 0, 99, 70), WorldPalette.FLAG_NAVY)
+	for row in 9:
+		for col in (6 - row % 2):
+			cloth.fill_rect(Rect2i(7 + 16 * col + 8 * (row % 2), 5 + 7 * row, 4, 4), WorldPalette.COLD_WHITE)
+	cloth.generate_mipmaps()
+	var flag := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.14, .6)
+	flag.mesh = quad
+	var fabric := _make_material(WorldPalette.WHITE, ImageTexture.create_from_image(cloth))
+	flag.material_override = fabric
+	flag.position = pos
+	add_child(flag)
+
+
+func _build_interview_103() -> void:
+	# Keep the aisle clear past the open leaf and the detective's chair.
+	var table := Vector3(-17.35, 0, .73)
+	_make_box(Vector3(.8, .055, 1.32), table + Vector3.UP * .7525, _mat_plastic_beige)
+	_make_box(Vector3(.78, .05, 1.3), table + Vector3.UP * .7, _mat_metal_dark, false)
+	for x in [-.33, .33]:
+		for z in [-.59, .59]:
+			_make_box(Vector3(.05, .69, .05), table + Vector3(x, .345, z), _mat_metal, false)
+	_add_tape_recorder(table + Vector3(.08, .78, .39), PI * .5)
+	for side: float in [-1, 1]:
+		var chair := table + Vector3(side * .86, 0, 0)
+		_add_chair(chair, side * PI * .5)
+		_add_scene_marker("Interview103Suspect" if side < 0 else "Interview103Detective", chair + Vector3.UP * .49, side * PI * .5)
+	_add_scene_marker("Interview103Dialogue", table + Vector3(.86, 1.31, 0), PI * .5)
+	_add_vent(Vector3(-18.78, 2.41, -.82), PI * .5, .69, .26)
+	# The camera was retrofitted, with a surface raceway up to the ceiling.
+	_make_box(Vector3(2.24, .045, .038), Vector3(-16.69, 2.57, -1.578), _mat_plastic_beige, false)
+	_make_box(Vector3(.045, .43, .038), Vector3(-17.79, 2.785, -1.578), _mat_plastic_beige, false)
+	_make_box(Vector3(.13, .14, .27), Vector3(-15.6, 2.57, -1.46), _mat_metal, false)
+	var camera := _make_holder(Vector3(-15.6, 2.52, -1.3))
+	camera.look_at(table + Vector3.UP * 1.08)
+	_add_box_to(camera, Vector3(.19, .16, .34), Vector3.ZERO, _mat_plastic_beige, false)
+	_add_box_to(camera, Vector3(.17, .14, .02), Vector3(0, 0, -.17), _mat_black, false)
+	_add_cyl_to(camera, .052, .08, Vector3(0, 0, -.21), _mat_metal_dark, false, Vector3(PI * .5, 0, 0))
+	_add_box_to(camera, Vector3(.014, .014, .008), Vector3(.063, .046, -.181), _mat_led_red, false)
+	for x in [-18.17, -17.12]:
+		for y in [1.42, 1.88]:
+			_make_box(Vector3(.037, .036, .005), Vector3(x, y, -1.596), _mat_wall_lower, false)
+
+
+func _add_scene_marker(id: String, pos: Vector3, yaw: float) -> void:
+	var marker := Marker3D.new()
+	marker.name = id
+	marker.position = pos
+	marker.rotation.y = yaw
+	add_child(marker)
 
 
 func _build_corridor() -> void:
@@ -880,12 +1001,17 @@ func _build_lights() -> void:
 	var cold := WorldPalette.LIGHT_FLUORESCENT
 	var cold_dim := WorldPalette.LIGHT_FLUORESCENT_DIM
 	var warm := WorldPalette.LIGHT_WARM
-	var corridor_xs := [-9.0, -4.5, 0.0, 4.5, 9.0]
-	var corridor_energy := [1.0, 0.7, 1.05, 0.75, 1.0]
+	var corridor_xs := [-13.25, -9.0, -4.5, 0.0, 4.5, 9.0]
+	var corridor_energy := [.78, 1.0, 0.7, 1.05, 0.75, 1.0]
 	for i in corridor_xs.size():
 		var x: float = corridor_xs[i]
 		_add_troffer(Vector3(x, ROOM_H - 0.02, 0.0), Vector2(2.2, 0.5), 0.0, true)
-		_add_omni(Vector3(x, ROOM_H - 0.28, 0.0), cold, corridor_energy[i], 7.0, x == 0.0 or x == -9.0)
+		_add_omni(Vector3(x, ROOM_H - 0.28, 0.0), cold, corridor_energy[i], 4.0 if x < -12 else 7.0, x in [0.0, -9.0, -13.25])
+	_add_troffer(Vector3(-10.05, 2.98, -3.95), Vector2(1.45, .55), 0, true)
+	_add_omni(Vector3(-10.05, 2.7, -3.95), cold, 1.1, 5.3, true)
+	_add_spot(Vector3(-10.88, 1.11, -4.64), Vector3(-10.7, .8, -4.45), WorldPalette.LIGHT_DESK, .65, 1.2, 55, false)
+	_add_troffer(Vector3(-17, 2.98, 0), Vector2(1.25, .47), PI * .5, true)
+	_add_omni(Vector3(-17, 2.69, 0), cold, 1.15, 4.5, true)
 
 	# Anna's office: cold ceiling tube plus a warm desk lamp.
 	_add_troffer(Vector3(-9.2, ROOM_H - 0.02, 4.9), Vector2(1.2, 0.6), 0.0, true)
@@ -931,12 +1057,14 @@ func _build_lights() -> void:
 
 
 func _build_atmosphere() -> void:
-	_add_fog_volume(Vector3(0.0, 1.4, 0.0), Vector3(22.5, 2.8, 2.8), 0.02)
+	_add_fog_volume(Vector3(-1.75, 1.4, 0.0), Vector3(26, 2.8, 2.8), 0.02)
 	_add_fog_volume(Vector3(12.6, 1.4, 1.8), Vector3(2.6, 2.8, 5.6), 0.05)
 
 
 func _build_audio_zones() -> void:
-	_add_audio_zone(Vector3(0.0, 1.4, 0.0), Vector3(22.8, 2.8, 3.0), "corridor", 0.75, 0.3, 20000.0)
+	_add_audio_zone(Vector3(-1.75, 1.4, 0.0), Vector3(26.3, 2.8, 3.0), "corridor", 0.75, 0.3, 20000.0)
+	_add_audio_zone(Vector3(-10.05, 1.4, -3.95), Vector3(4.7, 2.8, 4.5), "greenway", .35, .55, 9000)
+	_add_audio_zone(Vector3(-17, 1.4, 0), Vector3(3.6, 2.8, 3.2), "interrogation_three", .15, .8, 7000)
 	_add_audio_zone(Vector3(-9.1, 1.4, 4.7), Vector3(5.6, 2.8, 6.2), "office", 0.35, 0.55, 9000.0)
 	_add_audio_zone(Vector3(-3.7, 1.4, 4.4), Vector3(5.0, 2.8, 5.8), "breakroom", 0.3, 0.6, 11000.0)
 	_add_audio_zone(Vector3(3.7, 1.4, 3.0), Vector3(4.2, 2.8, 3.0), "observation", 0.25, 0.6, 12000.0)
@@ -1168,7 +1296,11 @@ func _wall_box(size: Vector3, pos: Vector3, material: Material) -> void:
 func _add_door(interact_id: String, pos: Vector3, rotation_y: float, sign_text := "") -> void:
 	var door := Door3D.new()
 	door.interact_id = interact_id
-	door.locked = interact_id in ["door:entrance", "door:outside_stairs"]
+	door.locked = interact_id in ["door:entrance", "door:outside_stairs", "door:personnel", "door:restroom"]
+	if interact_id == "door:int3":
+		door.name = "Interview103Door"
+	elif interact_id == "door:greenway":
+		door.name = "GreenwayDoor"
 	door.width = DOOR_W
 	door.double_leaf = interact_id == "door:entrance"
 	door.height = 2.15
@@ -1552,19 +1684,34 @@ func _make_char_texture(base: Color) -> ImageTexture:
 
 func _build_architecture_dressing() -> void:
 	# Baseboards along the corridor.
-	_add_baseboard_x(-1.3, -12.0, -1.0, 1.0)
+	for span: Vector2 in [Vector2(-14.8, -14.2), Vector2(-13.2, -10.6), Vector2(-9.6, -1)]:
+		_add_baseboard_x(-1.3, span.x, span.y, 1)
+		_add_rail_x(-1.3, span.x, span.y, 1)
+	for span: Vector2 in [Vector2(-14.8, -14), Vector2(-13, -9.5)]:
+		_add_baseboard_x(1.4, span.x, span.y, -1)
+		_add_rail_x(1.4, span.x, span.y, -1)
+	for span: Vector2 in [Vector2(-1.3, -.5), Vector2(.5, 1.4)]:
+		_add_baseboard_z(-14.8, span.x, span.y, 1)
+		_add_rail_z(-14.8, span.x, span.y, 1)
+	_add_baseboard_z(-12.4, -6.2, -1.7, 1)
+	_add_baseboard_z(-7.7, -6.2, -1.7, -1)
+	_add_baseboard_x(-6.2, -12.4, -7.7, 1)
+	_add_baseboard_x(-1.7, -12.4, -10.6, -1)
+	_add_baseboard_x(-1.7, -9.6, -7.7, -1)
+	_add_baseboard_z(-18.8, -1.6, 1.6, 1)
+	_add_baseboard_z(-15.2, -1.6, -.5, -1)
+	_add_baseboard_z(-15.2, .5, 1.6, -1)
+	_add_baseboard_x(-1.6, -18.8, -15.2, 1)
+	_add_baseboard_x(1.6, -18.8, -15.2, -1)
 	_add_baseboard_x(-1.3, 1.0, 6.7, 1.0)
 	_add_baseboard_x(-1.3, 7.7, 11.3, 1.0)
-	_add_baseboard_x(1.4, -12.0, -9.5, -1.0)
 	_add_baseboard_x(1.4, -8.5, -5.5, -1.0)
 	_add_baseboard_x(1.4, -4.5, -0.775, -1.0)
 	_add_baseboard_x(1.4, 1.375, 2.5, -1.0)
 	_add_baseboard_x(1.4, 3.5, 9.025, -1.0)
 	# Corridor chair rail.
-	_add_rail_x(-1.3, -12.0, -1.0, 1.0)
 	_add_rail_x(-1.3, 1.0, 6.7, 1.0)
 	_add_rail_x(-1.3, 7.7, 11.3, 1.0)
-	_add_rail_x(1.4, -12.0, -9.5, -1.0)
 	_add_rail_x(1.4, -8.5, -5.5, -1.0)
 	_add_rail_x(1.4, -4.5, -0.8, -1.0)
 	_add_rail_x(1.4, 1.4, 2.5, -1.0)
