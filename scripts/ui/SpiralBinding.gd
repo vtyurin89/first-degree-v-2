@@ -4,7 +4,7 @@ class_name SpiralBinding
 var hole_radius := 4.5
 var hole_spacing := 30.0
 var edge_padding := 6.0
-var hole_color := Color(0.34, 0.33, 0.35)
+var hole_color := UIPalette.NOTEBOOK_HOLE
 
 
 func _ready() -> void:

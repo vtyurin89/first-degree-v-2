@@ -1,17 +1,17 @@
 extends Control
 class_name InventoryUI
 
-const INK := Color(0.16, 0.12, 0.09)
-const PAPER := Color(0.86, 0.82, 0.72)
+const INK := UIPalette.NOTEBOOK_INK
+const PAPER := UIPalette.NOTEBOOK_PAPER
 const NOTES_PER_PAGE := 3
 const CASE_VIEWER_SCENE := preload("res://scenes/CaseFileUI.tscn")
 
 const ITEMS := [
-	{"id": "case_file", "name_key": "ITEM_CASE_FILE", "icon": "res://assets/icons/items/ic_case_file.png", "pos": Vector2(0.06, 0.12), "size": Vector2(240, 310), "color": Color(0.75, 0.62, 0.32)},
-	{"id": "cigarettes", "name_key": "ITEM_CIGARETTES", "icon": "res://assets/icons/items/ic_cigarettes.png", "icon_region": Rect2(318, 34, 421, 697), "pos": Vector2(0.62, 0.05), "size": Vector2(110, 150), "color": Color(0.82, 0.8, 0.74)},
-	{"id": "lighter", "name_key": "ITEM_LIGHTER", "icon": "res://assets/icons/items/ic_lighter.png", "pos": Vector2(0.84, 0.13), "size": Vector2(55, 130), "color": Color(0.15, 0.15, 0.16)},
-	{"id": "keys", "name_key": "ITEM_KEYS", "icon": "res://assets/icons/items/ic_keys.png", "pos": Vector2(0.53, 0.62), "size": Vector2(160, 120), "color": Color(0.7, 0.6, 0.3)},
-	{"id": "badge", "name_key": "ITEM_BADGE", "icon": "res://assets/icons/items/ic_badge.svg", "pos": Vector2(0.80, 0.60), "size": Vector2(110, 140), "color": Color(0.2, 0.28, 0.4)},
+	{"id": "case_file", "name_key": "ITEM_CASE_FILE", "icon": "res://assets/icons/items/ic_case_file.png", "pos": Vector2(.265, .36), "size": Vector2(240, 282), "angle": 2.0},
+	{"id": "cigarettes", "name_key": "ITEM_CIGARETTES", "icon": "res://assets/icons/items/ic_cigarettes.png", "icon_region": Rect2(318, 34, 421, 697), "pos": Vector2(.67, .23), "size": Vector2(91, 150), "angle": 6.0},
+	{"id": "lighter", "name_key": "ITEM_LIGHTER", "icon": "res://assets/icons/items/ic_lighter.png", "pos": Vector2(.86, .31), "size": Vector2(41, 120), "angle": -9.0},
+	{"id": "keys", "name_key": "ITEM_KEYS", "icon": "res://assets/icons/items/ic_keys.png", "pos": Vector2(.585, .73), "size": Vector2(156, 108), "angle": -8.0},
+	{"id": "badge", "name_key": "ITEM_BADGE", "icon": "res://assets/icons/items/ic_badge.png", "pos": Vector2(.85, .66), "size": Vector2(110, 146), "angle": 5.0},
 ]
 
 var _tasks_title: Label
@@ -49,15 +49,21 @@ func _ready() -> void:
 
 func _build() -> void:
 	var background := ColorRect.new()
-	background.color = Color(0.015, 0.015, 0.02, 0.95)
+	background.color = UIPalette.DESK_BASE
+	background.material = _surface_material(false)
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
+	var scuffs := Control.new()
+	scuffs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scuffs.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scuffs.draw.connect(_draw_scuffs.bind(scuffs))
+	background.add_child(scuffs)
 
 	_close_hint = Label.new()
 	_close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_close_hint.theme_type_variation = UITheme.SMALL
-	_close_hint.add_theme_color_override("font_color", UIPalette.TEXT_DIM)
+	_close_hint.add_theme_color_override("font_color", UIPalette.DESK_HINT)
 	_close_hint.anchor_left = 0.0
 	_close_hint.anchor_right = 1.0
 	_close_hint.anchor_top = 0.0
@@ -69,9 +75,29 @@ func _build() -> void:
 
 	_build_task_sticky()
 	_build_notebook()
-	_build_bag()
+	_build_items()
 	_build_reading_overlay()
 	_build_case_viewer()
+
+
+func _surface_material(paper: bool) -> ShaderMaterial:
+	var surface := ShaderMaterial.new()
+	surface.shader = preload("res://shaders/desk_surface.gdshader")
+	surface.set_shader_parameter("paper", paper)
+	surface.set_shader_parameter("shade", UIPalette.DESK_SHADE)
+	surface.set_shader_parameter("light", UIPalette.DESK_LIGHT)
+	surface.set_shader_parameter("stain", UIPalette.DESK_STAIN)
+	return surface
+
+
+func _draw_scuffs(surface: Control) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4417
+	for i in 29:
+		var start := Vector2(rng.randf(), rng.randf()) * surface.size
+		var end := start + Vector2(rng.randf_range(7, 54), rng.randf_range(-23, 12))
+		surface.draw_line(start, end, UIPalette.with_alpha(UIPalette.DESK_WEAR, .23), .8, true)
+		surface.draw_line(start + Vector2.DOWN, end + Vector2.DOWN, UIPalette.with_alpha(UIPalette.DESK_SHADE, .24), .7, true)
 
 
 func _build_task_sticky() -> void:
@@ -80,11 +106,12 @@ func _build_task_sticky() -> void:
 	_set_rect(panel, 0.03, 0.045, 0.38, 0.31, 0, 0, 0, 0)
 	panel.rotation = -0.028
 	panel.resized.connect(func() -> void: panel.pivot_offset = panel.size * 0.5)
-	var sticky_style := UIPalette.make_style(Color(0.94, 0.87, 0.45), Color(0.55, 0.45, 0.18), 1, 3, 16)
-	sticky_style.shadow_color = Color(0.0, 0.0, 0.0, 0.5)
+	var sticky_style := UIPalette.make_style(UIPalette.TASK_PAPER, UIPalette.CLEAR, 0, 0, 13)
+	sticky_style.shadow_color = UIPalette.with_alpha(UIPalette.DESK_SHADOW, .55)
 	sticky_style.shadow_size = 8
 	sticky_style.shadow_offset = Vector2(4, 5)
 	panel.add_theme_stylebox_override("panel", sticky_style)
+	panel.material = _surface_material(true)
 	add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -93,14 +120,14 @@ func _build_task_sticky() -> void:
 
 	_tasks_title = Label.new()
 	_tasks_title.theme_type_variation = UITheme.MODAL_TITLE
-	_tasks_title.add_theme_color_override("font_color", INK)
+	_tasks_title.add_theme_color_override("font_color", UIPalette.TASK_INK)
 	_tasks_title.add_theme_font_size_override("font_size", 17)
 	_tasks_title.text = tr("INVENTORY_TASKS_TITLE")
 	vbox.add_child(_tasks_title)
 
 	_tasks_box = VBoxContainer.new()
 	_tasks_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_tasks_box.add_theme_constant_override("separation", 8)
+	_tasks_box.add_theme_constant_override("separation", 5)
 	vbox.add_child(_tasks_box)
 
 
@@ -108,8 +135,8 @@ func _build_notebook() -> void:
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	_set_rect(panel, 0.03, 0.40, 0.38, 0.94, 0, 0, 0, 0)
-	var paper_style := UIPalette.make_style(PAPER, Color(0.42, 0.35, 0.26), 1, 3, 18)
-	paper_style.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+	var paper_style := UIPalette.make_style(PAPER, UIPalette.NOTEBOOK_EDGE, 1, 3, 18)
+	paper_style.shadow_color = UIPalette.with_alpha(UIPalette.DESK_SHADOW, .55)
 	paper_style.shadow_size = 10
 	paper_style.shadow_offset = Vector2(5, 6)
 	panel.add_theme_stylebox_override("panel", paper_style)
@@ -130,7 +157,7 @@ func _build_notebook() -> void:
 	vbox.add_child(_notes_title)
 
 	var line := ColorRect.new()
-	line.color = Color(0.5, 0.42, 0.32, 0.6)
+	line.color = UIPalette.NOTEBOOK_RULE
 	line.custom_minimum_size = Vector2(0, 1)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(line)
@@ -166,52 +193,27 @@ func _build_notebook() -> void:
 	pagination.add_child(_next_page)
 
 
-func _build_bag() -> void:
-	var panel := PanelContainer.new()
-	panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	_set_rect(panel, 0.40, 0.07, 0.97, 0.94, 0, 0, 0, 0)
-	var bag_style := UIPalette.make_style(Color(0.26, 0.27, 0.29), Color(0.12, 0.12, 0.14), 2, 12, 24)
-	bag_style.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
-	bag_style.shadow_size = 12
-	bag_style.shadow_offset = Vector2(6, 8)
-	panel.add_theme_stylebox_override("panel", bag_style)
-	add_child(panel)
-
+func _build_items() -> void:
 	_items_area = Control.new()
 	_items_area.mouse_filter = Control.MOUSE_FILTER_PASS
-	panel.add_child(_items_area)
-
-	var zipper := ColorRect.new()
-	zipper.color = Color(0.1, 0.1, 0.12, 0.9)
-	zipper.anchor_left = 0.08
-	zipper.anchor_right = 0.92
-	zipper.anchor_top = 0.035
-	zipper.anchor_bottom = 0.035
-	zipper.offset_top = -2
-	zipper.offset_bottom = 2
-	zipper.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_items_area.add_child(zipper)
-
-	var pull := Panel.new()
-	pull.custom_minimum_size = Vector2(18, 26)
-	pull.anchor_left = 0.5
-	pull.anchor_right = 0.5
-	pull.anchor_top = 0.02
-	pull.anchor_bottom = 0.02
-	pull.offset_left = -9
-	pull.offset_right = 9
-	pull.offset_top = -2
-	pull.offset_bottom = 24
-	var pull_style := StyleBoxFlat.new()
-	pull_style.bg_color = Color(0.16, 0.16, 0.18)
-	pull_style.set_corner_radius_all(3)
-	pull.add_theme_stylebox_override("panel", pull_style)
-	pull.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_items_area.add_child(pull)
+	_set_rect(_items_area, .40, .07, .97, .94, 0, 0, 0, 0)
+	add_child(_items_area)
 
 	for item in ITEMS:
 		_make_item_slot(item)
+	_items_area.resized.connect(_layout_items)
+	_layout_items()
 	_refresh_item_visibility()
+
+
+func _layout_items() -> void:
+	var unit := minf(_items_area.size.x / 657., _items_area.size.y / 564.)
+	for item in ITEMS:
+		var slot: Control = _item_slots[item.id].slot
+		slot.size = item.size * unit
+		slot.position = _items_area.size * item.pos - slot.size * .5
+		for layer in [_item_slots[item.id].shadow, _item_slots[item.id].icon]:
+			layer.pivot_offset = slot.size * .5
 
 
 func _build_reading_overlay() -> void:
@@ -222,7 +224,7 @@ func _build_reading_overlay() -> void:
 	add_child(_reading_overlay)
 
 	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.82)
+	dim.color = UIPalette.with_alpha(UIPalette.OVERLAY, .82)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_reading_overlay.add_child(dim)
@@ -235,8 +237,8 @@ func _build_reading_overlay() -> void:
 	var paper := PanelContainer.new()
 	paper.custom_minimum_size = Vector2(760, 540)
 	paper.mouse_filter = Control.MOUSE_FILTER_STOP
-	var paper_style := UIPalette.make_style(PAPER, Color(0.42, 0.35, 0.26), 1, 4, 24)
-	paper_style.shadow_color = Color(0.0, 0.0, 0.0, 0.6)
+	var paper_style := UIPalette.make_style(PAPER, UIPalette.NOTEBOOK_EDGE, 1, 4, 24)
+	paper_style.shadow_color = UIPalette.with_alpha(UIPalette.OVERLAY, .6)
 	paper_style.shadow_size = 14
 	paper_style.shadow_offset = Vector2(8, 10)
 	paper.add_theme_stylebox_override("panel", paper_style)
@@ -253,7 +255,7 @@ func _build_reading_overlay() -> void:
 	vbox.add_child(_reading_title)
 
 	var line := ColorRect.new()
-	line.color = Color(0.5, 0.42, 0.32, 0.6)
+	line.color = UIPalette.NOTEBOOK_RULE
 	line.custom_minimum_size = Vector2(0, 1)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(line)
@@ -340,59 +342,42 @@ func _unhandled_input(event: InputEvent) -> void:
 func _make_item_slot(item: Dictionary) -> void:
 	var slot := Control.new()
 	slot.mouse_filter = Control.MOUSE_FILTER_STOP
-	var pos: Vector2 = item["pos"]
-	var size: Vector2 = item["size"]
-	slot.anchor_left = pos.x
-	slot.anchor_right = pos.x
-	slot.anchor_top = pos.y
-	slot.anchor_bottom = pos.y
-	slot.offset_right = size.x
-	slot.offset_bottom = size.y
 	_items_area.add_child(slot)
-
-	var highlight := Panel.new()
-	highlight.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	highlight.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	highlight.visible = false
-	var highlight_style := StyleBoxFlat.new()
-	highlight_style.bg_color = Color(1, 1, 1, 0.06)
-	highlight_style.border_color = UIPalette.SELECTED_BG
-	highlight_style.set_border_width_all(2)
-	highlight_style.set_corner_radius_all(6)
-	highlight.add_theme_stylebox_override("panel", highlight_style)
-	slot.add_child(highlight)
 
 	var icon := TextureRect.new()
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	icon.offset_left = 6
-	icon.offset_top = 6
-	icon.offset_right = -6
-	icon.offset_bottom = -6
+	icon.rotation_degrees = item.angle
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var texture = load(String(item["icon"]))
-	if texture == null:
-		texture = _make_placeholder_icon(item["color"])
-	elif item.has("icon_region") and texture is Texture2D:
+	if item.has("icon_region") and texture is Texture2D:
 		var atlas := AtlasTexture.new()
 		atlas.atlas = texture
 		atlas.region = item["icon_region"]
 		texture = atlas
 	icon.texture = texture
+	var shadow := icon.duplicate() as TextureRect
+	var soft := ShaderMaterial.new()
+	soft.shader = preload("res://shaders/item_shadow.gdshader")
+	soft.set_shader_parameter("tint", UIPalette.with_alpha(UIPalette.DESK_SHADOW, .58))
+	shadow.material = soft
+	slot.add_child(shadow)
+	shadow.position = Vector2(3, 5)
 	slot.add_child(icon)
 
 	var name_panel := PanelContainer.new()
 	name_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_panel.anchor_left = -0.3
-	name_panel.anchor_right = 1.3
+	name_panel.anchor_left = .5
+	name_panel.anchor_right = .5
+	name_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	name_panel.anchor_top = 1.0
 	name_panel.anchor_bottom = 1.0
-	name_panel.offset_top = 4
-	name_panel.offset_bottom = 46
+	name_panel.offset_top = 10
+	name_panel.offset_bottom = 10
 	name_panel.visible = false
-	var name_style := UIPalette.make_style(Color(0.02, 0.02, 0.03, 0.85), UIPalette.GREY_LINE, 1, 3, 4)
+	var name_style := UIPalette.make_style(UIPalette.DESK_TOOLTIP, UIPalette.CLEAR, 0, 1, 6)
 	name_panel.add_theme_stylebox_override("panel", name_style)
 	slot.add_child(name_panel)
 
@@ -409,7 +394,8 @@ func _make_item_slot(item: Dictionary) -> void:
 		"name_key": String(item["name_key"]),
 		"slot": slot,
 		"icon": icon,
-		"highlight": highlight,
+		"shadow": shadow,
+		"tween": null,
 		"name_panel": name_panel,
 		"name_label": name_label,
 	}
@@ -423,13 +409,18 @@ func _on_item_hover(entry: Dictionary, hovered: bool) -> void:
 	var slot: Control = entry["slot"]
 	if not is_instance_valid(slot):
 		return
-	var highlight: Panel = entry["highlight"]
+	var shadow: TextureRect = entry["shadow"]
 	var name_panel: PanelContainer = entry["name_panel"]
 	var name_label: Label = entry["name_label"]
 	var icon: TextureRect = entry["icon"]
-	highlight.visible = hovered
 	name_panel.visible = hovered
-	icon.modulate = Color(1.12, 1.12, 1.12) if hovered else Color(1, 1, 1)
+	if entry.tween != null:
+		entry.tween.kill()
+	var tween := slot.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	entry.tween = tween
+	tween.tween_property(icon, "scale", Vector2.ONE * (1.03 if hovered else 1.0), .12)
+	tween.tween_property(icon, "position:y", -3.0 if hovered else 0.0, .12)
+	tween.tween_property(shadow, "position:y", 8.0 if hovered else 5.0, .12)
 	if hovered:
 		name_label.text = _item_display_name(String(entry["id"]), String(entry["name_key"]))
 
@@ -482,7 +473,7 @@ func _refresh_notes() -> void:
 		var empty := Label.new()
 		empty.text = tr("NOTEBOOK_EMPTY")
 		empty.theme_type_variation = UITheme.SMALL
-		empty.add_theme_color_override("font_color", Color(0.36, 0.29, 0.22))
+		empty.add_theme_color_override("font_color", UIPalette.NOTEBOOK_EMPTY)
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_notes_box.add_child(empty)
 	else:
@@ -532,12 +523,12 @@ func _make_note_row(entry: Dictionary) -> VBoxContainer:
 	var text_key := String(entry.get("text_key", ""))
 	text.text = tr(text_key) if text_key != "" else String(entry.get("text", ""))
 	text.theme_type_variation = UITheme.SMALL
-	text.add_theme_color_override("font_color", Color(0.28, 0.23, 0.18))
+	text.add_theme_color_override("font_color", UIPalette.NOTEBOOK_BODY)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(text)
 
 	var separator := ColorRect.new()
-	separator.color = Color(0.5, 0.42, 0.32, 0.35)
+	separator.color = UIPalette.with_alpha(UIPalette.NOTEBOOK_RULE, .35)
 	separator.custom_minimum_size = Vector2(0, 1)
 	row.add_child(separator)
 	return row
@@ -546,13 +537,13 @@ func _make_note_row(entry: Dictionary) -> VBoxContainer:
 func _note_type_color(note_type: int) -> Color:
 	match note_type:
 		NotebookManager.NoteType.LIE:
-			return Color(0.72, 0.18, 0.16)
+			return UIPalette.NOTEBOOK_LIE
 		NotebookManager.NoteType.FACT:
-			return Color(0.2, 0.48, 0.22)
+			return UIPalette.NOTEBOOK_FACT
 		NotebookManager.NoteType.DISCREPANCY:
-			return Color(0.72, 0.38, 0.12)
+			return UIPalette.NOTEBOOK_DISCREPANCY
 		_:
-			return Color(0.62, 0.48, 0.1)
+			return UIPalette.NOTEBOOK_HYPOTHESIS
 
 func _make_task_row(objective: Dictionary) -> HBoxContainer:
 	var row := HBoxContainer.new()
@@ -563,8 +554,8 @@ func _make_task_row(objective: Dictionary) -> HBoxContainer:
 	checkbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	checkbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var checkbox_style := StyleBoxFlat.new()
-	checkbox_style.bg_color = Color(0, 0, 0, 0)
-	checkbox_style.border_color = INK
+	checkbox_style.bg_color = UIPalette.CLEAR
+	checkbox_style.border_color = UIPalette.TASK_INK
 	checkbox_style.set_border_width_all(1)
 	checkbox_style.set_corner_radius_all(1)
 	checkbox.add_theme_stylebox_override("panel", checkbox_style)
@@ -575,42 +566,32 @@ func _make_task_row(objective: Dictionary) -> HBoxContainer:
 	check.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	check.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	check.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	check.add_theme_color_override("font_color", INK)
+	check.add_theme_color_override("font_color", UIPalette.TASK_PEN)
 	check.add_theme_font_size_override("font_size", 13)
 	check.visible = false
 	checkbox.add_child(check)
 
-	var text_wrap := Control.new()
-	text_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	text_wrap.custom_minimum_size = Vector2(0, 34)
-	text_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(text_wrap)
-
-	var text_label := Label.new()
-	text_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var text_label := RichTextLabel.new()
+	text_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_label.fit_content = true
+	text_label.scroll_active = false
 	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	text_label.theme_type_variation = UITheme.SMALL
-	text_label.add_theme_color_override("font_color", INK)
+	text_label.add_theme_font_size_override("normal_font_size", get_theme_font_size("font_size", UITheme.SMALL))
+	text_label.add_theme_color_override("default_color", UIPalette.TASK_INK)
+	text_label.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var text := tr(String(objective.get("text_key", "")))
 	if bool(objective.get("optional", false)):
 		text += " " + tr("OBJECTIVE_OPTIONAL_SUFFIX")
 	text_label.text = text
-	text_wrap.add_child(text_label)
+	row.add_child(text_label)
 
-	var strike := ColorRect.new()
-	strike.color = INK
+	var strike := Control.new()
 	strike.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strike.anchor_left = 0.0
-	strike.anchor_right = 1.0
-	strike.anchor_top = 0.5
-	strike.anchor_bottom = 0.5
-	strike.offset_top = -1
-	strike.offset_bottom = 1
+	strike.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	strike.draw.connect(_draw_strike.bind(strike, text_label))
 	strike.visible = false
-	text_wrap.add_child(strike)
+	text_label.add_child(strike)
 
 	var status := int(objective.get("status", ObjectiveManager.Status.HIDDEN))
 	if status == ObjectiveManager.Status.COMPLETED:
@@ -622,15 +603,23 @@ func _make_task_row(objective: Dictionary) -> HBoxContainer:
 		check.text = "✕"
 		check.visible = true
 		strike.visible = true
-		text_label.modulate = Color(1, 1, 1, 0.55)
+		text_label.self_modulate.a = .55
 		_task_rows.append({"strike": strike, "animate": false})
 	return row
+
+
+func _draw_strike(stroke: Control, label: RichTextLabel) -> void:
+	for i in label.get_line_count():
+		var y := label.get_line_offset(i) + label.get_line_height(i) * .55
+		var w := minf(label.get_line_width(i) + 4, label.size.x)
+		stroke.draw_polyline(PackedVector2Array([Vector2(0, y + 1), Vector2(w * .34, y - .5),
+			Vector2(w * .7, y), Vector2(w, y - 1.5)]), UIPalette.TASK_PEN, 1.35, true)
 
 
 func _animate_strikes() -> void:
 	await get_tree().process_frame
 	for entry in _task_rows:
-		var strike: ColorRect = entry["strike"]
+		var strike: Control = entry["strike"]
 		if not is_instance_valid(strike):
 			continue
 		strike.pivot_offset = Vector2(0, strike.size.y * 0.5)
@@ -665,12 +654,6 @@ func _on_locale_changed(_locale: String) -> void:
 		_reading_hint.text = tr("READ_CLOSE_HINT")
 	_refresh_tasks()
 	_refresh_notes()
-
-
-func _make_placeholder_icon(color: Color) -> ImageTexture:
-	var image := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	image.fill(color)
-	return ImageTexture.create_from_image(image)
 
 
 func _set_rect(control: Control, left: float, top: float, right: float, bottom: float, offset_left: float, offset_top: float, offset_right: float, offset_bottom: float) -> void:

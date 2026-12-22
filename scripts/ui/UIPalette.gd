@@ -44,6 +44,31 @@ const VHS_NOISE := Color("dee5ff")
 const MENU_SMOKE := Color("c9d5e6")
 const MENU_EMBER := Color("ff6030")
 
+const DESK_BASE := Color("393D42")
+const DESK_SHADE := Color("25282D")
+const DESK_LIGHT := Color("484C51")
+const DESK_WEAR := Color("555960")
+const DESK_STAIN := Color("251F1A")
+const DESK_SHADOW := Color("0c0d10")
+const DESK_HINT := Color("b4b8bc")
+const DESK_TOOLTIP := Color(BG_DEEP, .88)
+const TASK_PAPER := Color("D9CD89")
+const TASK_INK := Color("343A43")
+const TASK_PEN := Color("792E39")
+const CLEAR := Color.TRANSPARENT
+
+const NOTEBOOK_PAPER := Color(0.86, 0.82, 0.72)
+const NOTEBOOK_INK := Color(0.16, 0.12, 0.09)
+const NOTEBOOK_EDGE := Color(0.42, 0.35, 0.26)
+const NOTEBOOK_RULE := Color(0.5, 0.42, 0.32, 0.6)
+const NOTEBOOK_EMPTY := Color(0.36, 0.29, 0.22)
+const NOTEBOOK_BODY := Color(0.28, 0.23, 0.18)
+const NOTEBOOK_HOLE := Color(0.34, 0.33, 0.35)
+const NOTEBOOK_LIE := Color(0.72, 0.18, 0.16)
+const NOTEBOOK_FACT := Color(0.2, 0.48, 0.22)
+const NOTEBOOK_DISCREPANCY := Color(0.72, 0.38, 0.12)
+const NOTEBOOK_HYPOTHESIS := Color(0.62, 0.48, 0.1)
+
 
 static func with_alpha(color: Color, alpha: float) -> Color:
 	return Color(color.r, color.g, color.b, alpha)
