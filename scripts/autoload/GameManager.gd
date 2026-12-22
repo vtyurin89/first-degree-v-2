@@ -248,6 +248,25 @@ func smoke_cigarette() -> bool:
 	return true
 
 
+const LOCKER_BRANDY_CONSUMED := "anna_locker_brandy_consumed"
+const ALCOHOL_BREATH := "anna_alcohol_breath"
+
+
+func drink_locker_brandy() -> bool:
+	if has_flag(LOCKER_BRANDY_CONSUMED):
+		return false
+	add_flag(LOCKER_BRANDY_CONSUMED)
+	add_flag(ALCOHOL_BREATH)
+	add_energy(1)
+	return true
+
+
+func chew_menthol_gum() -> void:
+	if flags.erase(ALCOHOL_BREATH):
+		flags_changed.emit(ALCOHOL_BREATH)
+	add_energy(1)
+
+
 func can_drink_coffee() -> bool:
 	return coffee_uses_this_chapter < COFFEE_USES_PER_CHAPTER
 

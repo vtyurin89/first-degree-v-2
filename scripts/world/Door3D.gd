@@ -7,6 +7,7 @@ class_name Door3D
 @export var interact_id := "door:unnamed"
 @export var locked := false
 @export var sign_text := ""
+@export var double_leaf := false
 
 var _hinge: Node3D
 var _anim: AnimationPlayer
@@ -15,6 +16,12 @@ var _is_open := false
 
 func _ready() -> void:
 	_build_panel()
+	if double_leaf:
+		var opposite := _hinge.duplicate() as Node3D
+		opposite.name = "Opposite"
+		opposite.position.x = width
+		opposite.rotation.y = PI
+		add_child(opposite)
 	_build_animation()
 	_build_interactable()
 
@@ -47,7 +54,7 @@ func is_open() -> bool:
 func _build_panel() -> void:
 	_hinge = Node3D.new()
 	_hinge.name = "Hinge"
-	_hinge.position = Vector3(-width * 0.5, 0, 0)
+	_hinge.position = Vector3(-width if double_leaf else -width * 0.5, 0, 0)
 	add_child(_hinge)
 
 	var panel := MeshInstance3D.new()
@@ -64,23 +71,35 @@ func _build_panel() -> void:
 
 	var insert := MeshInstance3D.new()
 	var insert_mesh := BoxMesh.new()
-	insert_mesh.size = Vector3(width * 0.46, height * 0.32, thickness + 0.014)
+	var pane_width := width * (0.23 if double_leaf else 0.46)
+	insert_mesh.size = Vector3(pane_width, height * 0.32, thickness + 0.014)
 	insert.mesh = insert_mesh
 	var insert_material := StandardMaterial3D.new()
-	insert_material.albedo_color = WorldPalette.DOOR_GLASS
+	insert_material.albedo_color = WorldPalette.COLD_GREY if double_leaf else WorldPalette.DOOR_GLASS
 	insert_material.roughness = 0.32
 	insert_material.metallic = 0.08
 	insert.material_override = insert_material
 	insert.position = Vector3(width * 0.5, height * 0.72, 0)
 	_hinge.add_child(insert)
 
-	var insert_frame_top := _make_trim(Vector3(width * 0.52, 0.035, thickness + 0.02))
+	var insert_frame_top := _make_trim(Vector3(pane_width + 0.06, 0.035, thickness + 0.02))
 	insert_frame_top.position = Vector3(width * 0.5, height * 0.72 + height * 0.16 + 0.018, 0)
 	_hinge.add_child(insert_frame_top)
 
-	var insert_frame_bottom := _make_trim(Vector3(width * 0.52, 0.035, thickness + 0.02))
+	var insert_frame_bottom := _make_trim(Vector3(pane_width + 0.06, 0.035, thickness + 0.02))
 	insert_frame_bottom.position = Vector3(width * 0.5, height * 0.72 - height * 0.16 - 0.018, 0)
 	_hinge.add_child(insert_frame_bottom)
+	if double_leaf:
+		for side in [-1.0, 1.0]:
+			var trim := _make_trim(Vector3(0.03, height * 0.32, thickness + 0.02))
+			trim.position = Vector3(width * .5 + side * (pane_width * .5 + .015), height * .72, 0)
+			_hinge.add_child(trim)
+		var seam := _make_metal_plate(Vector3(.012, height, thickness + .01))
+		seam.position = Vector3(width - .006, height * .5, 0)
+		_hinge.add_child(seam)
+		var plate := _make_metal_plate(Vector3(.09, .29, thickness + .015))
+		plate.position = Vector3(width * .9, height * .5, 0)
+		_hinge.add_child(plate)
 
 	var kickplate := _make_metal_plate(Vector3(width * 0.94, 0.16, thickness + 0.012))
 	kickplate.position = Vector3(width * 0.5, 0.16, 0)
@@ -186,6 +205,11 @@ func _build_animation() -> void:
 	animation.track_set_path(track, NodePath("Hinge:rotation:y"))
 	animation.track_insert_key(track, 0.0, 0.0)
 	animation.track_insert_key(track, 0.45, -PI * 0.5)
+	if double_leaf:
+		var other := animation.add_track(Animation.TYPE_VALUE)
+		animation.track_set_path(other, NodePath("Opposite:rotation:y"))
+		animation.track_insert_key(other, 0.0, PI)
+		animation.track_insert_key(other, 0.45, PI * 1.5)
 	var library := AnimationLibrary.new()
 	library.add_animation("swing", animation)
 	_anim.add_animation_library("", library)
@@ -197,7 +221,7 @@ func _build_interactable() -> void:
 	area.prompt_key = "PROMPT_DOOR"
 	area.is_active = not locked
 	area.on_trigger = _on_triggered
-	area.interaction_size = Vector3(maxf(width, 1.0), 2.2, 0.9)
+	area.interaction_size = Vector3(width * 2.0 if double_leaf else maxf(width, 1.0), 2.2, 0.9)
 	area.highlight_root = self
 	area.position = Vector3(0, 1.1, 0)
 	add_child(area)

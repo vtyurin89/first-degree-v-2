@@ -23,6 +23,11 @@ var _vnbox: VNBox
 var _billboards := {}
 var _interactor: PlayerInteractor
 var _case_viewer: CaseDocumentViewer
+var _locker_hinge: Node3D
+var _locker_open := false
+var _locker_action: Interactable3D
+var _brandy_action: Interactable3D
+var _brandy_liquid: Node3D
 
 var _mat_floor: StandardMaterial3D
 var _mat_floor_alt: StandardMaterial3D
@@ -104,6 +109,13 @@ func _ready() -> void:
 
 func _handle_interact(_player: Node, id: String, prompt_key: String) -> void:
 	match id:
+		"anna_locker":
+			_toggle_locker()
+		"locker_brandy":
+			if _locker_open and GameManager.drink_locker_brandy():
+				_brandy_liquid.hide()
+				_update_brandy_action()
+				_locker_thought("locker_brandy_after")
 		"coffee":
 			if not GameManager.can_drink_coffee():
 				_show_toast(tr("COFFEE_LIMIT"))
@@ -290,6 +302,7 @@ func _build_shell() -> void:
 
 	_wall_x(-1.5, -12.0, 11.3, T_THICK, _mat_wall, [
 		{"a": -1.0, "b": 1.0, "bottom": 0.0, "top": ROOM_H},
+		{"a": 6.7, "b": 7.7, "bottom": 0.0, "top": DOOR_H},
 	])
 	_wall_x(1.5, -12.0, 11.3, T_INT, _mat_wall, [
 		{"a": -9.5, "b": -8.5, "bottom": 0.0, "top": DOOR_H},
@@ -328,11 +341,14 @@ func _build_shell() -> void:
 		{"a": 0.8, "b": 3.4, "bottom": 0.5, "top": 2.3},
 	])
 	_wall_x(4.5, 11.3, 14.0, T_THICK, _mat_concrete, [])
-	_wall_x(-6.5, -2.5, 2.5, T_THICK, _mat_wall, [
-		{"a": -0.6, "b": 0.6, "bottom": 0.0, "top": DOOR_H},
+	_wall_x(-7.0, -3.2, 3.2, T_THICK, _mat_wall, [
+		{"a": -1.0, "b": 1.0, "bottom": 0.0, "top": DOOR_H},
 	])
-	_wall_z(-2.5, -6.5, -1.5, T_INT, _mat_wall, [])
-	_wall_z(2.5, -6.5, -1.5, T_INT, _mat_wall, [])
+	for x in [-3.2, 3.2]:
+		_wall_z(x, -6.8, -1.7, T_INT, _mat_wall, [])
+	_wall_x(-6.65, 3.6, 10.8, T_THICK, _mat_wall, [])
+	for x in [3.7, 10.7]:
+		_wall_z(x, -6.45, -1.7, T_INT, _mat_wall, [])
 
 	_add_door("door:office", Vector3(-9.0, 0.0, 1.5), 0.0, "DETECTIVES")
 	_add_door("door:breakroom", Vector3(-5.0, 0.0, 1.5), 0.0, "BREAK ROOM")
@@ -341,7 +357,8 @@ func _build_shell() -> void:
 	_add_door("door:int2", Vector3(8.9, 0.0, 4.5), PI * 0.5, "INTERROGATION 102")
 	_add_door("door:fire", Vector3(11.3, 0.0, 0.0), PI * 0.5, "FIRE EXIT")
 	_add_door("door:outside_stairs", Vector3(14, 0, -0.15), PI * 0.5, "FIRE ESCAPE")
-	_add_door("door:entrance", Vector3(0.0, 0.0, -6.5), PI, "ENTRANCE")
+	_add_door("door:entrance", Vector3(0, 0, -7), PI)
+	_add_door("door:locker_room", Vector3(7.2, 0, -1.5), PI, "PERSONNEL")
 
 	_add_one_way_glass(Vector3(2.9, 1.6, 4.5), Vector2(2.4, 1.4), PI)
 	_add_one_way_glass(Vector3(6.0, 1.6, 3.0), Vector2(2.0, 1.4), -PI * 0.5)
@@ -356,6 +373,7 @@ func _build_props() -> void:
 	_build_interrogation_one()
 	_build_interrogation_two()
 	_build_corridor()
+	_build_locker_room()
 	_build_lobby()
 	_build_fire_escape()
 
@@ -571,15 +589,11 @@ func _build_interrogation_two() -> void:
 
 
 func _build_corridor() -> void:
-	# Locker banks along the south wall.
-	_make_box(Vector3(7.0, 1.8, 0.5), Vector3(-7.5, 0.9, -1.0), _mat_metal)
-	_make_box(Vector3(5.0, 1.8, 0.5), Vector3(6.0, 0.9, -1.0), _mat_metal)
-	_add_locker_details(Vector3(-11.0, 0.0, -0.75), 7.0, 10)
-	_add_locker_details(Vector3(3.5, 0.0, -0.75), 5.0, 7)
-	_add_bench(Vector3(-7.5, 0.0, -0.5), 0.0, 2.2, false)
-
-	# Notice board above the lockers, kept aligned with the inspectable area.
-	_add_cork_board(Vector3(-8.0, 2.4, -1.29), 0.0, Vector2(2.4, 0.92), 5)
+	_add_cork_board(Vector3(-8, 1.68, -1.29), 0, Vector2(2.4, .92), 7)
+	for x in [-6.2, -5.5, -4.8]:
+		_add_chair(Vector3(x, 0, -.96), PI)
+	_add_poster(Vector3(4.55, 1.68, -1.29), 0, Vector2(.65, .83), "STAFF NOTICE", "SHIFT ROSTER\nPOSTED WEEKLY\n\nCHECK WITH DUTY DESK", _mat_plate)
+	_add_wall_sign(Vector3(7.2, 2.53, -1.29), 0, "PERSONNEL LOCKER ROOM", Vector2(1.56,.21), 32, .0034)
 
 	# Water cooler and cup dispenser.
 	_make_box(Vector3(0.45, 0.9, 0.45), Vector3(-3.4, 0.45, -1.05), _mat_metal_light)
@@ -610,35 +624,145 @@ func _build_corridor() -> void:
 	_add_vent(Vector3(8.5, 2.62, 1.39), PI, 0.65, 0.3)
 
 
+func _build_locker_room() -> void:
+	for side: float in [-1, 1]:
+		var x := 7.2 + side * 3.4
+		_add_baseboard_z(x, -6.45, -1.7, -side)
+		_add_rail_z(x, -6.45, -1.7, -side)
+		_add_bench(Vector3(7.2 + side * 1.55, 0, -4.05), 0.0, 1.7, false)
+		_add_locker_bank(Vector3(7.2 + side * 1.8, 0, -5.93), 0)
+		_add_locker_bank(Vector3(7.2 + side * 2, 0, -2.22), PI, .67)
+	_add_ceiling_vent(7.2, -2.85)
+	_build_personal_locker()
+	_make_interactable3d("lockers", "PROMPT_LOCKERS", Interactable3D.InteractionType.TRIGGER, Vector3(5.4, 1, -5.9), Vector3(2.8, 1.8, .12))
+
+
+func _build_personal_locker() -> void:
+	var origin := Vector3(7.2, 0, -5.93)
+	var shell := _make_holder(origin, 0)
+	_add_collision_box(shell, Vector3(.72, 1.8, .5), Vector3(0,.9,-.25))
+	_add_box_to(shell, Vector3(.72,1.8,.025), Vector3(0,.9,-.49), _mat_metal_dark, false)
+	for x in [-.35, .35]:
+		_add_box_to(shell, Vector3(.02,1.8,.5), Vector3(x,.9,-.25), _mat_metal, false)
+	for y in [.06, .76, 1.18, 1.79]:
+		_add_box_to(shell, Vector3(.69,.022,.47), Vector3(0,y,-.25), _mat_metal, false)
+	_locker_hinge = _make_holder(origin + Vector3(-.36,0,.015), 0)
+	_add_box_to(_locker_hinge, Vector3(.706,1.79,.025), Vector3(.36,.9,0), _mat_metal, false)
+	_add_box_to(_locker_hinge, Vector3(.03,.13,.04), Vector3(.6,1.05,.025), _mat_metal_light, false)
+	for j in 3:
+		_add_box_to(_locker_hinge, Vector3(.32,.018,.034), Vector3(.36,1.42+j*.055,0), _mat_dark, false)
+	var tag := _add_wall_sign(origin + Vector3(0,1.68,.03), 0, "A. CROWFORD", Vector2(.38,.072), 40,.0011, _mat_paper_aged, WorldPalette.INK)
+	tag.reparent(_locker_hinge)
+	_locker_action = _make_interactable3d("anna_locker", "PROMPT_LOCKER_OPEN", Interactable3D.InteractionType.TRIGGER, origin + Vector3(0,1,.015), Vector3(.71,1.68,.09))
+	_locker_action.reparent(_locker_hinge)
+	_add_locker_clothes(shell)
+	var bottle := origin + Vector3(.19,1.192,-.085)
+	_build_brandy_bottle(bottle)
+	_brandy_action = _make_interactable3d("locker_brandy", "PROMPT_BRANDY", Interactable3D.InteractionType.TRIGGER, bottle + Vector3.UP * .105, Vector3(.185,.245,.15))
+	_update_brandy_action()
+
+
+func _add_locker_clothes(root: Node3D) -> void:
+	# Folded shirt, loose collar and tie over the shelf edge.
+	for i in 3:
+		_add_box_to(root, Vector3(.38,.047,.32), Vector3(-.06,.796+i*.044,-.21), _mat_paper, false).rotation.y = .09 - i*.085
+	for side: float in [-1, 1]:
+		_add_box_to(root, Vector3(.09,.045,.08), Vector3(-.06+side*.052,.926,-.29), _mat_ceramic, false).rotation.z = side*.32
+	var tie := _make_material(WorldPalette.BURGUNDY.darkened(.34))
+	_add_box_to(root, Vector3(.063,.014,.31), Vector3(.046,.917,-.16), tie, false).rotation.y = .25
+	_add_box_to(root, Vector3(.066,.28,.013), Vector3(.1,.78,-.009), tie, false).rotation.z = .1
+	_add_box_to(root, Vector3(.047,.047,.013), Vector3(.114,.64,-.009), tie, false).rotation.z = .785
+	# Plastic hanger on the rear hook.
+	_add_box_to(root, Vector3(.018,.09,.018), Vector3(0,1.656,-.418), _mat_plastic_beige, false)
+	_add_box_to(root, Vector3(.04,.014,.07), Vector3(.01,1.70,-.446), _mat_plastic_beige, false)
+	for side: float in [-1,1]:
+		_add_box_to(root, Vector3(.252,.018,.018), Vector3(.115*side,1.57,-.418), _mat_plastic_beige, false).rotation.z = -.39*side
+	_add_box_to(root, Vector3(.47,.015,.016), Vector3(0,1.52,-.418), _mat_plastic_beige, false)
+	for i in 2:
+		_add_box_to(root, Vector3(.19,.046,.24), Vector3(-.18,1.215+i*.046,-.29), _mat_fabric_cushion, false).rotation.y = -.11*i
+	_add_cyl_to(root,.031,.145,Vector3(-.275,1.264,-.1),_mat_plastic_beige)
+	_add_cyl_to(root,.032,.043,Vector3(-.275,1.358,-.1),_mat_plastic_dark)
+	for i in 4:
+		_add_box_to(root, Vector3(.034,.04,.076), Vector3(-.174+i*.029,1.212,-.093), _mat_ceramic, false).rotation.z = .21 if i%2 else -.16
+		_add_box_to(root, Vector3(.067,.002,.145), Vector3(.016+i*.015,1.193+i*.002,-.14), _mat_paper_aged if i%2 else _mat_paper, false).rotation.y = i*.66
+
+
+func _build_brandy_bottle(pos: Vector3) -> void:
+	var root := _make_holder(pos, 0)
+	var glass := _make_material(WorldPalette.COLD_WHITE, null, 1, .21, .1, WorldPalette.EMISSION_NONE, 0, .17)
+	glass.cull_mode = BaseMaterial3D.CULL_BACK
+	_add_box_to(root, Vector3(.103,.129,.047), Vector3(0,.065,0), glass, false)
+	_add_cone_to(root,.018,.051,.032,Vector3(0,.145,0),glass).scale.z = .48
+	_add_cyl_to(root,.016,.035,Vector3(0,.173,0),glass)
+	_add_cyl_to(root,.018,.022,Vector3(0,.194,0),_mat_metal_dark)
+	_add_cyl_to(root,.0185,.004,Vector3(0,.187,0),_mat_cardboard)
+	_brandy_liquid = _add_box_to(root, Vector3(.097,.071,.041), Vector3(0,.04,0), _make_material(WorldPalette.BRANDY, null, 1, .38), false)
+	_brandy_liquid.visible = not GameManager.has_flag(GameManager.LOCKER_BRANDY_CONSUMED)
+	_add_box_to(root, Vector3(.081,.054,.002), Vector3(0,.095,.024), _mat_paper_aged, false)
+	var label := Label3D.new()
+	label.text = "LOWMILL\nBRANDY\n200 ml"
+	label.pixel_size = .00032
+	label.font_size = 39
+	label.outline_size = 0
+	label.modulate = WorldPalette.INK
+	label.position = Vector3(0,.095,.026)
+	root.add_child(label)
+
+
+func _toggle_locker() -> void:
+	_locker_open = not _locker_open
+	_locker_hinge.rotation.y = -2.25 if _locker_open else 0.0
+	_locker_action.prompt_key = "PROMPT_LOCKER_CLOSE" if _locker_open else "PROMPT_LOCKER_OPEN"
+	_update_brandy_action()
+	if _locker_open:
+		_locker_thought("anna_locker")
+
+
+func _update_brandy_action() -> void:
+	_brandy_action.is_active = _locker_open and _brandy_liquid.visible
+	_brandy_action._volume.collision_layer = InteractionVolume.INTERACTION_LAYER if _brandy_action.is_active else 0
+
+
+func _locker_thought(id: String) -> void:
+	var lines := _flavor_sequence(id)
+	if not lines.is_empty():
+		_start_dialogue(lines, Callable())
+
+
 func _build_lobby() -> void:
 	# Reception faces the waiting bench, leaving the entrance aisle clear.
-	var desk := Vector3(-1.16, 0.0, -4.75)
+	var desk := Vector3(-1.42, 0, -4.7)
 	_make_box(Vector3(0.6, 1.0, 2.4), desk + Vector3.UP * 0.5, _mat_wood)
 	_make_box(Vector3(0.68, 0.05, 2.5), desk + Vector3.UP * 1.025, _mat_wood_light, false)
 	_add_wall_sign(desk + Vector3(0.3, 0.76, 0), PI * 0.5, "INFORMATION", Vector2(1.0, 0.16), 28, 0.0040, _mat_plate, WorldPalette.SIGN_TEXT)
 	_add_chair(desk + Vector3(-0.72, 0, 0), -PI * 0.5)
+	var seat := Marker3D.new()
+	seat.name = "SecretarySeat"
+	seat.position = desk + Vector3(-.72, .49, 0)
+	seat.rotation.y = -PI * .5
+	add_child(seat)
 	_add_crt_monitor(desk + Vector3(0.02, 1.05, 0.45), -PI * 0.5, true)
 	_add_desk_phone(desk + Vector3(-0.05, 1.05, -0.48), -PI * 0.5)
 	_add_paper_stack(desk + Vector3(-0.08, 1.05, -0.05), 2, false, -PI * 0.5)
 	_add_mug(desk + Vector3(-0.16, 1.05, 0.95))
 	_add_in_tray(desk + Vector3(0.02, 1.05, -0.94))
 
-	_add_bench(Vector3(2.04, 0, -3.5), PI * 0.5, 1.5, true)
-	_add_paper_stack(Vector3(2.04, 0.47, -3.72), 1, true, PI * 0.5)
+	_add_bench(Vector3(2.72, 0, -3.75), PI * 0.5, 1.8, true)
+	_add_paper_stack(Vector3(2.72, 0.47, -3.72), 1, true, PI * 0.5)
 
 	# Entrance mat, sickly plant, brochure rack and bin.
-	_make_box(Vector3(1.3, 0.006, 0.72), Vector3(0.0, 0.003, -6.08), _mat_rubber_mat, false)
-	_add_plant(Vector3(-1.95, 0.0, -2.05), 0.95)
-	_add_brochure_rack(Vector3(1.98, 0.0, -4.92), -PI * 0.5)
-	_add_trash_bin(Vector3(0.95, 0.0, -5.95), 0.15, 0.42)
+	_make_box(Vector3(2.1, .006, .76), Vector3(0, .003, -6.4), _mat_rubber_mat, false)
+	_add_plant(Vector3(-2.65, 0, -2.12), .95)
+	_add_brochure_rack(Vector3(2.74, 0, -5.32), -PI * .5)
+	_add_trash_bin(Vector3(2.64, 0, -6.17), .15, .42)
 
 	# Naming and public information.
-	_add_wall_sign(Vector3(0.0, 2.62, -6.28), 0.0, "REDFORD POLICE DEPARTMENT", Vector2(2.0, 0.24), 40, 0.0032, _mat_plate, WorldPalette.SIGN_TEXT)
-	_add_wall_sign(Vector3(0.0, 2.36, -6.28), 0.0, "SPECIAL INTERROGATION DIVISION", Vector2(1.5, 0.14), 26, 0.0030, _mat_plate, WorldPalette.SIGN_WARM)
+	_add_wall_sign(Vector3(0, 2.68, -6.79), 0, "REDFORD POLICE DEPARTMENT", Vector2(2.3, .24), 40, .0032, _mat_plate, WorldPalette.SIGN_TEXT)
+	_add_wall_sign(Vector3(0, 2.4, -6.79), 0, "SPECIAL INTERROGATION DIVISION", Vector2(1.9, .17), 26, .0033, _mat_plate, WorldPalette.SIGN_WARM)
 	_add_wall_clock(Vector3(-1.72, 2.25, -1.69), PI, 0.16)
 	_add_wall_sign(Vector3(1.72, 2.0, -1.69), PI, "ALL VISITORS MUST\nREPORT TO THE DESK", Vector2(1.15, 0.3), 26, 0.0030, _mat_paper_aged, WorldPalette.INK)
-	_add_poster(Vector3(-2.4, 1.75, -3.5), PI * 0.5, Vector2(0.68, 0.9), "PUBLIC INFORMATION", "REDFORD POLICE\nDEPARTMENT\n\nEMERGENCY: 911", _mat_plate)
-	_add_poster(Vector3(2.4, 1.75, -3.5), -PI * 0.5, Vector2(0.68, 0.9), "CRIME STOPPERS", "REPORT SUSPICIOUS\nACTIVITY\n\nANONYMOUS TIPS", _mat_red_bright)
+	_add_poster(Vector3(-3.1, 1.75, -4.8), PI * 0.5, Vector2(0.68, 0.9), "PUBLIC INFORMATION", "REDFORD POLICE\nDEPARTMENT\n\nEMERGENCY: 911", _mat_plate)
+	_add_poster(Vector3(3.1, 1.75, -4.4), -PI * 0.5, Vector2(0.68, 0.9), "CRIME STOPPERS", "REPORT SUSPICIOUS\nACTIVITY\n\nANONYMOUS TIPS", _mat_red_bright)
 	_add_fire_alarm(Vector3(1.18, 1.35, -1.7), PI)
 	_add_wall_sign(Vector3(1.48, 2.2, -1.28), 0.0, "LOBBY", Vector2(0.55, 0.15), 26, 0.0034, _mat_plate, WorldPalette.SIGN_TEXT)
 
@@ -794,8 +918,10 @@ func _build_lights() -> void:
 	_add_omni(Vector3(8.35, 1.45, 6.45), warm, 1.4, 5.2, true)
 
 	# Lobby.
-	_add_troffer(Vector3(0.0, ROOM_H - 0.02, -4.2), Vector2(1.1, 0.55), 0.0, true)
-	_add_omni(Vector3(0.0, ROOM_H - 0.3, -4.2), cold, 0.85, 6.0, true)
+	for x in [-1.45, 1.45, 5.55, 8.85]:
+		_add_troffer(Vector3(x, ROOM_H - .02, -4.25), Vector2(1.1, .55), PI * .5, true)
+		_add_omni(Vector3(x, ROOM_H - .3, -4.25), cold, .83, 5.0, true)
+	_add_omni(Vector3(7.2, 1.68, -5.37), cold_dim, .44, 1.9, false)
 	_add_omni(Vector3(0.0, 1.4, -5.0), cold_dim, 0.35, 2.4, false)
 
 	# Fire escape: grey window daylight and a weak wall fixture.
@@ -817,7 +943,8 @@ func _build_audio_zones() -> void:
 	_add_audio_zone(Vector3(1.75, 1.4, 6.5), Vector3(5.4, 2.8, 4.0), "interrogation_one", 0.15, 0.8, 7000.0)
 	_add_audio_zone(Vector3(7.5, 1.4, 4.5), Vector3(2.6, 2.8, 5.8), "interrogation_two", 0.2, 0.75, 8000.0)
 	_add_audio_zone(Vector3(12.6, 1.4, 1.8), Vector3(2.6, 2.8, 5.6), "fire_escape", 0.9, 0.15, 20000.0)
-	_add_audio_zone(Vector3(0.0, 1.4, -4.0), Vector3(4.8, 2.8, 4.8), "lobby", 0.7, 0.3, 16000.0)
+	_add_audio_zone(Vector3(0, 1.4, -4.25), Vector3(6.2, 2.8, 5.1), "lobby", .7, .3, 16000.0)
+	_add_audio_zone(Vector3(7.2, 1.4, -4.08), Vector3(6.8, 2.8, 4.75), "locker_room", .45, .45, 13000.0)
 
 
 func _build_interactables() -> void:
@@ -833,9 +960,8 @@ func _build_interactables() -> void:
 	_make_interactable3d("int1_table", "PROMPT_INT1_TABLE", Interactable3D.InteractionType.TRIGGER, Vector3(2.0, 0.9, 6.5), Vector3(1.8, 1.0, 0.9))
 	_make_interactable3d("int2_table", "PROMPT_INT2_TABLE", Interactable3D.InteractionType.TRIGGER, Vector3(6.9, 0.8, 3.0), Vector3(1.3, 1.0, 0.8))
 	_make_interactable3d("water", "PROMPT_WATER", Interactable3D.InteractionType.TRIGGER, Vector3(-3.4, 0.8, -1.05), Vector3(0.8, 1.4, 0.8))
-	_make_interactable3d("lockers", "PROMPT_LOCKERS", Interactable3D.InteractionType.TRIGGER, Vector3(-7.5, 1.0, -1.1), Vector3(7.0, 1.8, 0.7))
 	_make_interactable3d("notice", "PROMPT_NOTICE", Interactable3D.InteractionType.TRIGGER, Vector3(-8.0, 1.8, -1.2), Vector3(2.4, 1.4, 0.6))
-	_make_interactable3d("duty", "PROMPT_DUTY", Interactable3D.InteractionType.TRIGGER, Vector3(0.0, 1.0, -5.4), Vector3(2.4, 1.2, 0.8))
+	_make_interactable3d("duty", "PROMPT_DUTY", Interactable3D.InteractionType.TRIGGER, Vector3(-1.42, 1, -4.7), Vector3(.75, 1.3, 2.4))
 	_make_interactable3d("fire_escape", "PROMPT_FIRE", Interactable3D.InteractionType.TRIGGER, Vector3(12.6, 1.2, 2.0), Vector3(2.0, 1.8, 3.0))
 	if not GameManager.has_case_file:
 		var pickup := CaseFilePickup.new()
@@ -1044,6 +1170,7 @@ func _add_door(interact_id: String, pos: Vector3, rotation_y: float, sign_text :
 	door.interact_id = interact_id
 	door.locked = interact_id in ["door:entrance", "door:outside_stairs"]
 	door.width = DOOR_W
+	door.double_leaf = interact_id == "door:entrance"
 	door.height = 2.15
 	door.sign_text = sign_text
 	door.position = pos
@@ -1054,9 +1181,11 @@ func _add_door(interact_id: String, pos: Vector3, rotation_y: float, sign_text :
 	# The inner lip covers the wall ends; the posts stop below the lintel.
 	var post_height := DOOR_H - 0.045
 	var frame_depth := depth + 0.06
+	var span := door.width * (2 if door.double_leaf else 1)
+	var post := .105 if door.double_leaf else .063
 	for side: float in [-1, 1]:
-		_add_box_to(frame, Vector3(0.063, post_height, frame_depth), Vector3(side * (DOOR_W * 0.5 + 0.0235), post_height * 0.5, 0), _mat_metal_dark, false)
-	_add_box_to(frame, Vector3(DOOR_W + 0.11, 0.06, frame_depth), Vector3(0, post_height + 0.03, 0), _mat_metal_dark, false)
+		_add_box_to(frame, Vector3(post, post_height, frame_depth), Vector3(side * ((span + post) * .5 - .008), post_height * .5, 0), _mat_metal_dark, false)
+	_add_box_to(frame, Vector3(span + 2 * post - .016, .06, frame_depth), Vector3(0, post_height + .03, 0), _mat_metal_dark, false)
 
 
 func _add_one_way_glass(pos: Vector3, size: Vector2, rotation_y: float) -> void:
@@ -1424,7 +1553,8 @@ func _make_char_texture(base: Color) -> ImageTexture:
 func _build_architecture_dressing() -> void:
 	# Baseboards along the corridor.
 	_add_baseboard_x(-1.3, -12.0, -1.0, 1.0)
-	_add_baseboard_x(-1.3, 1.0, 11.3, 1.0)
+	_add_baseboard_x(-1.3, 1.0, 6.7, 1.0)
+	_add_baseboard_x(-1.3, 7.7, 11.3, 1.0)
 	_add_baseboard_x(1.4, -12.0, -9.5, -1.0)
 	_add_baseboard_x(1.4, -8.5, -5.5, -1.0)
 	_add_baseboard_x(1.4, -4.5, -0.775, -1.0)
@@ -1432,7 +1562,8 @@ func _build_architecture_dressing() -> void:
 	_add_baseboard_x(1.4, 3.5, 9.025, -1.0)
 	# Corridor chair rail.
 	_add_rail_x(-1.3, -12.0, -1.0, 1.0)
-	_add_rail_x(-1.3, 1.0, 11.3, 1.0)
+	_add_rail_x(-1.3, 1.0, 6.7, 1.0)
+	_add_rail_x(-1.3, 7.7, 11.3, 1.0)
 	_add_rail_x(1.4, -12.0, -9.5, -1.0)
 	_add_rail_x(1.4, -8.5, -5.5, -1.0)
 	_add_rail_x(1.4, -4.5, -0.8, -1.0)
@@ -1441,18 +1572,16 @@ func _build_architecture_dressing() -> void:
 
 	# Lobby.
 	for side: float in [-1, 1]:
-		_add_baseboard_z(side * 2.4, -6.3, -1.7, -side)
-		_add_rail_z(side * 2.4, -6.3, -1.7, -side)
+		_add_baseboard_z(side * 3.1, -6.8, -1.7, -side)
+		_add_rail_z(side * 3.1, -6.8, -1.7, -side)
 		_add_baseboard_z(side, -1.7, -1.3, -side)
 		_add_rail_z(side, -1.7, -1.3, -side)
-	_add_baseboard_x(-6.3, -2.4, -0.6, 1.0)
-	_add_baseboard_x(-6.3, 0.6, 2.4, 1.0)
-	_add_baseboard_x(-1.7, -2.4, -1.0, -1.0)
-	_add_baseboard_x(-1.7, 1.0, 2.4, -1.0)
-	_add_rail_x(-6.3, -2.4, -0.6, 1.0)
-	_add_rail_x(-6.3, 0.6, 2.4, 1.0)
-	_add_rail_x(-1.7, -2.4, -1.0, -1.0)
-	_add_rail_x(-1.7, 1.0, 2.4, -1.0)
+	for z in [-6.8, -1.7]:
+		var face := 1.0 if z == -6.8 else -1.0
+		_add_baseboard_x(z, -3.1, -1, face)
+		_add_baseboard_x(z, 1, 3.1, face)
+		_add_rail_x(z, -3.1, -1, face)
+		_add_rail_x(z, 1, 3.1, face)
 
 	# Office.
 	_add_baseboard_x(1.6, -11.8, -9.5, 1.0)
@@ -1934,16 +2063,19 @@ func _add_bench(pos: Vector3, rot_y := 0.0, width := 2.0, with_back := true) -> 
 	_add_collision_box(root, Vector3(width, 0.45, 0.5), Vector3(0, 0.225, 0))
 
 
-func _add_locker_details(start: Vector3, total_width: float, doors: int) -> void:
-	var step := total_width / float(doors)
-	for i in doors + 1:
-		_make_box(Vector3(0.022, 1.7, 0.014), Vector3(start.x + i * step, 0.9, start.z + 0.007), _mat_dark, false)
-	for i in doors:
-		var cx := start.x + (float(i) + 0.5) * step
-		_make_box(Vector3(0.03, 0.13, 0.035), Vector3(cx + step * 0.28, 1.05, start.z + 0.022), _mat_metal_light, false)
+func _add_locker_bank(pos: Vector3, angle: float, pitch := .72) -> void:
+	var bank := _make_holder(pos, angle)
+	_add_box_to(bank, Vector3(4 * pitch,1.8,.5), Vector3(0,.9,-.25), _mat_metal)
+	for i in 5:
+		_add_box_to(bank, Vector3(.014,1.77,.014), Vector3((i-2)*pitch,.9,.007), _mat_dark, false)
+	for i in 4:
+		var cx := (i-1.5)*pitch
+		if i == 1 or i == 3:
+			_add_box_to(bank, Vector3(.04*i,.004,.003), Vector3(cx-.19,.17*i,.002), _mat_metal_light, false).rotation.z = -.08*i
+		_add_box_to(bank, Vector3(.03,.13,.035), Vector3(cx+.22,1.05,.022), _mat_metal_light, false)
 		for j in 3:
-			_make_box(Vector3(minf(step * 0.45, 0.34), 0.018, 0.012), Vector3(cx, 1.42 + j * 0.055, start.z + 0.014), _mat_dark, false)
-		_make_box(Vector3(0.075, 0.045, 0.01), Vector3(cx, 1.68, start.z + 0.014), _mat_paper_aged, false)
+			_add_box_to(bank, Vector3(.32,.018,.012), Vector3(cx,1.42+j*.055,.008), _mat_dark, false)
+		_add_box_to(bank, Vector3(.18,.055,.01), Vector3(cx,1.68,.008), _mat_paper_aged, false).rotation.z = .025*(i-2)
 
 
 func _add_coat_rack(pos: Vector3) -> void:

@@ -48,5 +48,5 @@ func execute_interaction(_player) -> void:
 	if not is_active:
 		return
 	GameManager.add_flag(FLAG_TAKEN)
-	GameManager.add_energy(1)
+	GameManager.chew_menthol_gum()
 	animate_pickup_to_camera()
