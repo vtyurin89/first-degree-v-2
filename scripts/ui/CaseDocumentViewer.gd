@@ -57,7 +57,6 @@ func open_document(doc: DocumentData) -> void:
 	spread = mark.y
 	show()
 	_refresh()
-	_sound(turn_sound)
 
 
 func _key() -> String:
