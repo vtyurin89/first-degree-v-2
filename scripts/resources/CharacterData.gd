@@ -16,6 +16,7 @@ var _cinematic_textures: Dictionary[String, Texture2D] = {}
 @export var sprite_color: Color = Color(0.5, 0.5, 0.5)
 @export var sprite_pixel_size: float = 0.021
 @export var sprite_ground_offset: float = 1.0
+@export_range(0.5, 2.5) var dialogue_height := 1.08
 
 
 func get_cinematic_portrait(shot: String) -> Texture2D:

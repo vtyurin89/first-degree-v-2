@@ -20,6 +20,7 @@ var _energy_meter: EnergyMeter
 var _toast_tween: Tween
 var _prompt_tween: Tween
 var _vnbox: VNBox
+var _billboards := {}
 var _interactor: PlayerInteractor
 var _case_viewer: CaseDocumentViewer
 
@@ -878,27 +879,20 @@ func _flavor_line(entry: Dictionary) -> DialogueLine:
 
 
 func _start_dialogue(lines: Array, on_finish: Callable, restore_control := true) -> void:
-	GameManager.set_state(GameManager.GameState.DIALOGUE_VN)
-	player.release_mouse()
-	player.set_physics_process(false)
+	_open_dialogue(on_finish, restore_control).play(lines)
+
+
+func _open_dialogue(on_finish: Callable, restore_control: bool) -> VNBox:
+	if is_instance_valid(_vnbox):
+		_vnbox.interrupt()
 	if _prompt_tween != null and _prompt_tween.is_valid():
 		_prompt_tween.kill()
 	_prompt.visible = false
 	_vnbox = VNBox.new()
 	_vnbox.theme = ThemeManager.get_theme()
 	_ui_layer.add_child(_vnbox)
-	var box := _vnbox
-	box.finished.connect(func() -> void:
-		box.queue_free()
-		_vnbox = null
-		GameManager.set_state(GameManager.GameState.EXPLORATION_3D)
-		if restore_control:
-			player.set_physics_process(true)
-			player.capture_mouse()
-		if on_finish.is_valid():
-			on_finish.call()
-	)
-	box.play(lines)
+	_vnbox.enter_world_dialogue(player, _billboards, restore_control, func(): _vnbox = null, on_finish)
+	return _vnbox
 
 
 func _start_ink_dialogue(path: String, on_finish: Callable, restore_control := true) -> void:
@@ -906,27 +900,7 @@ func _start_ink_dialogue(path: String, on_finish: Callable, restore_control := t
 	if not manager.load_script(path):
 		_show_toast(tr("DOCUMENT_MISSING"))
 		return
-	GameManager.set_state(GameManager.GameState.DIALOGUE_VN)
-	player.release_mouse()
-	player.set_physics_process(false)
-	if _prompt_tween != null and _prompt_tween.is_valid():
-		_prompt_tween.kill()
-	_prompt.visible = false
-	_vnbox = VNBox.new()
-	_vnbox.theme = ThemeManager.get_theme()
-	_ui_layer.add_child(_vnbox)
-	var box := _vnbox
-	box.finished.connect(func() -> void:
-		box.queue_free()
-		_vnbox = null
-		GameManager.set_state(GameManager.GameState.EXPLORATION_3D)
-		if restore_control:
-			player.set_physics_process(true)
-			player.capture_mouse()
-		if on_finish.is_valid():
-			on_finish.call()
-	)
-	box.play_session(manager)
+	_open_dialogue(on_finish, restore_control).play_session(manager)
 
 
 func _build_hud() -> void:
@@ -1424,6 +1398,7 @@ func _add_character_sprite(character_id: String, ground_position: Vector3) -> vo
 	if character == null:
 		return
 	var sprite := Sprite3D.new()
+	_billboards[character_id] = sprite
 	sprite.texture = character.sprite_texture if character.sprite_texture != null else _make_char_texture(character.sprite_color)
 	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	sprite.pixel_size = character.sprite_pixel_size

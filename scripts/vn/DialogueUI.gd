@@ -7,17 +7,13 @@ signal meta_clicked(url_id: String)
 signal line_shown(line: DialogueLine)
 
 const CHARS_PER_SEC := 45.0
-const LINK_DEFAULT_COLOR := "#e6d6bf"
-const LINK_HOVER_COLOR := "#f2feff"
-const LINK_DEFAULT_OUTLINE := "#3a2a1c"
-const LINK_HOVER_OUTLINE := "#38bdf8"
-const LINK_USED_COLOR := "#7c8087"
 
 @export var interrogation_mode := false
 @export var dialogue_path := ""
 @export var auto_start_interrogation := true
 
 var _manager: BaseDialogueSession
+var interrupted := false
 var _mode := "idle"
 var _manager_mode := false
 var _queue: Array[DialogueLine] = []
@@ -48,7 +44,8 @@ var _text_label: RichTextLabel
 var _choice_container: VBoxContainer
 var _hint: Label
 var _portrait_panel := preload("res://scripts/ui/DialoguePortrait.gd").new()
-var _portrait_state: Dictionary = {}
+var _stage := preload("res://scripts/ui/DialogueStage.gd").new()
+var _indicator: Label
 var _tactic_panel: PanelContainer
 var _tactic_title: Label
 var _tactic_container: VBoxContainer
@@ -75,7 +72,7 @@ func _ready() -> void:
 		_connect_game()
 		if auto_start_interrogation:
 			_start_interrogation()
-		LocalizationManager.locale_changed.connect(_on_locale_changed)
+	LocalizationManager.locale_changed.connect(_on_locale_changed)
 
 
 func start_interrogation(path: String = "") -> void:
@@ -92,15 +89,13 @@ func _start_interrogation() -> void:
 		DialogueStateManager.clear_ink_state()
 	var manager := InkStorySession.new()
 	if not manager.load_script(path):
-		_mode = "error"
-		_refresh_status()
-		_log(tr("SCRIPT_ERROR"))
+		_on_dialogue_failed()
 		return
 	_active_dialogue_path = path
 	_begin_manager(manager)
 	_refresh_status()
 	manager.start()
-	if not SaveManager.is_loading():
+	if not SaveManager.is_loading() and _mode != "error":
 		SaveManager.autosave_checkpoint()
 
 
@@ -124,6 +119,7 @@ func _begin_manager(manager: BaseDialogueSession) -> void:
 	_manager.energy_depleted.connect(_on_energy_depleted)
 	_manager.milestone_reached.connect(_on_milestone_reached)
 	_manager.dialogue_ended.connect(_on_manager_ended)
+	_manager.dialogue_failed.connect(_on_dialogue_failed)
 
 
 func play(lines: Array) -> void:
@@ -133,6 +129,9 @@ func play(lines: Array) -> void:
 	_active_dialogue_path = ""
 	_queue.clear()
 	for line in lines:
+		if not line is DialogueLine:
+			_on_dialogue_failed()
+			return
 		_queue.append(line)
 	_current = null
 	_mode = "idle"
@@ -148,10 +147,42 @@ func play(lines: Array) -> void:
 
 func play_session(manager: BaseDialogueSession) -> void:
 	if manager == null:
-		finished.emit()
+		_on_dialogue_failed()
 		return
 	_begin_manager(manager)
 	manager.start()
+
+
+func bind_billboards(sprites: Dictionary) -> void:
+	_stage.billboards = sprites
+
+
+func _on_dialogue_failed() -> void:
+	if not interrogation_mode:
+		interrupt()
+		return
+	_mode = "error"
+	_reset_portrait()
+	_clear_meta_feedback()
+	_clear_choices()
+	_typing = false
+	_waiting_choice = false
+	_manager = null
+	_refresh_status()
+	_log(tr("SCRIPT_ERROR"))
+
+
+func interrupt() -> void:
+	if _mode == "ended":
+		return
+	interrupted = true
+	_mode = "ended"
+	_typing = false
+	_waiting_choice = false
+	_clear_meta_feedback()
+	_reset_portrait()
+	hide()
+	finished.emit()
 
 
 func refresh() -> void:
@@ -171,6 +202,16 @@ func _next() -> void:
 		finished.emit()
 		return
 	_current = _queue.pop_front()
+	var tags := _current.direction.duplicate()
+	tags.emotion = _current.portrait_emotion
+	tags.cinematic = _current.cinematic
+	if _current.internal_thought and _current.speaker != "anna":
+		_current = _current.duplicate()
+		_current.speaker = "anna"
+	_present(DialogueLine.stage_state(_stage.state, _current.speaker, tags), tags)
+	if _current.text.is_empty() and str(tags.get("beat", false)).to_lower() == "true":
+		_silent_beat()
+		return
 	if _current.choices.size() > 0:
 		_show_array_choices()
 		return
@@ -185,12 +226,7 @@ func _display_line(line: DialogueLine) -> void:
 	_text_label.visible = true
 	_clear_choices()
 	_hide_back()
-	_nameplate.text = _display_name(line.speaker)
-	if line.internal_thought:
-		_nameplate.text = _display_name(line.speaker) + " " + tr("INTERNAL_SUFFIX")
-	_nameplate.modulate = _speaker_color(line.speaker)
-	_update_portrait(DialogueLine.portrait_state(_portrait_state, line.speaker, line.portrait_emotion, line.cinematic))
-	_text_label.add_theme_color_override("default_color", Color(0.72, 0.82, 1.0) if line.internal_thought else Color(0.92, 0.9, 0.86))
+	_format_header(line.speaker, line.internal_thought)
 	_line_source_text = ""
 	_line_plain_text = ""
 	_line_id = ""
@@ -214,18 +250,16 @@ func _on_manager_line(speaker: String, text: String, metadata: Dictionary) -> vo
 	_hide_back()
 	if interrogation_mode:
 		_update_chapter(String(metadata.get("chapter", "")))
-	var internal := bool(metadata.get("internal", false))
-	var emotion := String(metadata.get("emotion", metadata.get("portrait", "")))
-	_nameplate.text = _display_name(speaker)
+	var internal := DialogueLine.is_thought(metadata)
 	if internal:
-		_nameplate.text = _display_name(speaker) + " " + tr("INTERNAL_SUFFIX")
-	_nameplate.modulate = _speaker_color(speaker)
+		speaker = "anna"
+	var emotion := String(metadata.get("emotion", metadata.get("portrait", "")))
 	var cue := String(metadata.get("cinematic", ""))
-	if metadata.has("portrait_state"):
-		_update_portrait(metadata.portrait_state)
-	else:
-		_update_portrait(DialogueLine.portrait_state(_portrait_state, speaker, emotion, cue))
-	_text_label.add_theme_color_override("default_color", Color(0.72, 0.82, 1.0) if internal else Color(0.92, 0.9, 0.86))
+	_present(metadata.stage if metadata.has("stage") else DialogueLine.stage_state(_stage.state, speaker, metadata), metadata)
+	if text.strip_edges().is_empty() and str(metadata.get("beat", false)).to_lower() == "true":
+		_silent_beat()
+		return
+	_format_header(speaker, internal)
 	_line_source_text = text
 	_line_id = String(metadata.get("id", ""))
 	_line_meta_locked = GameManager.is_meta_line_locked(_line_id)
@@ -255,9 +289,9 @@ func _on_manager_choices(available_choices: Array) -> void:
 	_text_label.text = ""
 	_text_label.visible = false
 	_nameplate.text = ""
-	if _manager != null and _manager.get_current_node().has("portrait_state"):
-		_update_portrait(_manager.get_current_node().portrait_state)
-	_portrait_panel.visible = _portrait_state.has("shot")
+	_indicator.text = ""
+	if _manager != null and _manager.get_current_node().has("stage"):
+		_present(_manager.get_current_node().stage)
 	_clear_choices()
 	_hint.text = ""
 	if interrogation_mode and _manager != null:
@@ -294,7 +328,7 @@ func _show_array_choices() -> void:
 	_text_label.text = ""
 	_text_label.visible = false
 	_nameplate.text = ""
-	_portrait_panel.visible = _portrait_state.has("shot")
+	_indicator.text = ""
 	_clear_choices()
 	_hint.text = ""
 	_hide_back()
@@ -437,11 +471,11 @@ func _format_interactive_text(text: String) -> String:
 		output += _line_plain_text.substr(cursor, start - cursor)
 		var inner := _line_plain_text.substr(start, end - start + 1)
 		if _meta_is_used(meta_id):
-			output += "[color=%s]%s[/color]" % [LINK_USED_COLOR, inner]
+			output += "[color=%s]%s[/color]" % [UIPalette.LINK_USED_COLOR, inner]
 		else:
 			var hovered := meta_id == _hovered_meta
-			var color := LINK_HOVER_COLOR if hovered else LINK_DEFAULT_COLOR
-			var outline := LINK_HOVER_OUTLINE if hovered else LINK_DEFAULT_OUTLINE
+			var color := UIPalette.LINK_HOVER_COLOR if hovered else UIPalette.LINK_DEFAULT_COLOR
+			var outline := UIPalette.LINK_HOVER_OUTLINE if hovered else UIPalette.LINK_DEFAULT_OUTLINE
 			var outline_size := 3 if hovered else 1
 			output += "[url=%s][outline_color=%s][outline_size=%d][color=%s]%s[/color][/outline_size][/outline_color][/url]" % [meta_id, outline, outline_size, color, inner]
 		cursor = end + 1
@@ -700,12 +734,12 @@ func _spawn_shards(rect: Rect2) -> void:
 	var center := rect.get_center() if rect.size != Vector2.ZERO else get_global_mouse_position()
 	var burst := ClueShardBurst.new()
 	add_child(burst)
-	burst.spawn(center - global_position, Color(0.35, 0.9, 1.0))
+	burst.spawn(center - global_position, UIPalette.CLUE_BURST)
 
 
 func _micro_impulse() -> void:
 	if _flash != null:
-		_flash.color = Color(0.6, 0.95, 1.0, 0.28)
+		_flash.color = UIPalette.CLUE_FLASH
 		var tween := create_tween()
 		tween.tween_property(_flash, "color:a", 0.0, 0.35)
 	if _text_label != null:
@@ -822,13 +856,40 @@ func _clear_container(container: Node) -> void:
 
 
 func _reset_portrait() -> void:
-	_portrait_state = {}
+	_stage.clear()
+	_indicator.text = ""
 	_portrait_panel.hide()
 
 
-func _update_portrait(state: Dictionary) -> void:
-	_portrait_state = state
-	_portrait_panel.display(state.subject, state.emotion, state.get("shot", ""))
+func _present(state: Dictionary, cues: Dictionary = {}) -> void:
+	_stage.present(state, clampf(str(cues.get("npc_fade", 0)).to_float(), 0.0, 3.0))
+	if state.anna.is_empty() or (state.anna.get("hidden", false) and not state.anna.has("shot")):
+		_portrait_panel.hide()
+	else:
+		_portrait_panel.display("anna", state.anna.get("emotion", ""), state.anna.get("shot", ""))
+
+
+func _silent_beat() -> void:
+	_clear_meta_feedback()
+	_mode = "beat"
+	_waiting_choice = false
+	_typing = false
+	_line_source_text = ""
+	_text_label.text = ""
+	_nameplate.text = ""
+	_indicator.text = ""
+	_hint.text = tr("ADVANCE_HINT")
+
+
+func _format_header(speaker: String, thought: bool) -> void:
+	# An automatic portrait belongs to this spoken line, not the persistent stage.
+	if _stage.state.anna.is_empty() and speaker == "anna" and not thought:
+		_portrait_panel.display("anna", "neutral")
+	_nameplate.text = CharacterDatabase.get_full_name("anna") if thought else _display_name(speaker)
+	_nameplate.modulate = _speaker_color(speaker)
+	_indicator.text = tr("DIALOGUE_THOUGHTS" if thought else "DIALOGUE_SPEAKING")
+	_indicator.add_theme_color_override("font_color", UIPalette.THOUGHT_LABEL if thought else UIPalette.SPEECH_LABEL)
+	_text_label.add_theme_color_override("default_color", UIPalette.THOUGHT if thought else UIPalette.SPEECH)
 
 
 func _display_name(speaker: String) -> String:
@@ -842,7 +903,7 @@ func _display_name(speaker: String) -> String:
 
 func _speaker_color(speaker: String) -> Color:
 	if speaker == "":
-		return Color(0.3, 0.3, 0.32)
+		return UIPalette.DIALOGUE_UNNAMED
 	return CharacterDatabase.get_name_color(speaker)
 
 
@@ -905,8 +966,10 @@ func _on_milestone_reached(milestone_index: int) -> void:
 
 
 func _on_locale_changed(_locale: String) -> void:
-	if interrogation_mode and _manager != null and _active_dialogue_path != "" and _mode != "ended" and _mode != "error":
+	if _manager != null and _mode not in ["ended", "error", "beat"]:
 		_manager.reload_for_locale(_active_dialogue_path)
+	elif _current != null and _mode == "line":
+		_format_header(_current.speaker, _current.internal_thought)
 	if _back_button != null:
 		_back_button.text = tr("COMMON_BACK")
 	_refresh_status()
@@ -915,7 +978,7 @@ func _on_locale_changed(_locale: String) -> void:
 func _golden_pulse() -> void:
 	if _flash == null:
 		return
-	_flash.color = Color(0.95, 0.78, 0.25, 0.5)
+	_flash.color = UIPalette.MILESTONE_FLASH
 	var tween := create_tween()
 	tween.tween_property(_flash, "color:a", 0.0, 0.6)
 
@@ -934,9 +997,10 @@ func _log(text: String) -> void:
 
 func _build_ui() -> void:
 	var frame := ThemeManager.add_frame(self)
+	frame.add_child(_stage)
 	if interrogation_mode:
 		var background := ColorRect.new()
-		background.color = Color(0.04, 0.04, 0.055)
+		background.color = UIPalette.INTERROGATION_BG
 		background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(background)
@@ -946,7 +1010,7 @@ func _build_ui() -> void:
 		status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_set_rect(status_panel, 0, 0, 1, 0, 0, 0, 0, 54)
 		var status_style := StyleBoxFlat.new()
-		status_style.bg_color = Color(0.08, 0.08, 0.1, 0.95)
+		status_style.bg_color = UIPalette.STATUS_BG
 		status_style.content_margin_left = 24
 		status_style.content_margin_right = 24
 		status_style.content_margin_top = 8
@@ -964,7 +1028,7 @@ func _build_ui() -> void:
 		_chapter_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_chapter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_chapter_label.theme_type_variation = UITheme.CHAPTER
-		_chapter_label.modulate = Color(0.85, 0.75, 0.5)
+		_chapter_label.modulate = UIPalette.CHAPTER
 		_chapter_label.visible = false
 		_set_rect(_chapter_label, 0.5, 0, 1, 0, 0, 64, -24, 92)
 		frame.add_child(_chapter_label)
@@ -981,7 +1045,7 @@ func _build_ui() -> void:
 		_log_label = Label.new()
 		_log_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_log_label.theme_type_variation = UITheme.LOG
-		_log_label.modulate = Color(0.95, 0.85, 0.5, 0.0)
+		_log_label.modulate = UIPalette.LOG_FADED
 		_log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_set_rect(_log_label, 0, 0, 1, 0, 0, 112, 0, 142)
 		frame.add_child(_log_label)
@@ -993,8 +1057,8 @@ func _build_ui() -> void:
 	dialogue_panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	_set_rect(dialogue_panel, 0, 1, 1, 1, UITheme.DIALOGUE_SIDE, -270, -UITheme.DIALOGUE_SIDE, -30)
 	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color(0.05, 0.05, 0.07, 0.9)
-	panel_style.border_color = Color(0.3, 0.28, 0.25, 0.8)
+	panel_style.bg_color = UIPalette.DIALOGUE_BG
+	panel_style.border_color = UIPalette.DIALOGUE_EDGE
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(6)
 	panel_style.set_content_margin_all(UITheme.DIALOGUE_PADDING)
@@ -1006,10 +1070,19 @@ func _build_ui() -> void:
 	vbox.add_theme_constant_override("separation", 8)
 	dialogue_panel.add_child(vbox)
 
+	var header := HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(header)
 	_nameplate = Label.new()
 	_nameplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_nameplate.theme_type_variation = UITheme.NAME
-	vbox.add_child(_nameplate)
+	_nameplate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_nameplate.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	header.add_child(_nameplate)
+	_indicator = Label.new()
+	_indicator.theme_type_variation = UITheme.SMALL
+	_indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(_indicator)
 
 	_text_label = RichTextLabel.new()
 	_text_label.bbcode_enabled = true
@@ -1036,7 +1109,7 @@ func _build_ui() -> void:
 
 	_hint = Label.new()
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.modulate = Color(0.7, 0.7, 0.7, 0.85)
+	_hint.modulate = UIPalette.DIALOGUE_HINT
 	_hint.theme_type_variation = UITheme.HINT
 	vbox.add_child(_hint)
 
@@ -1045,8 +1118,8 @@ func _build_ui() -> void:
 	_tactic_panel.visible = false
 	_set_rect(_tactic_panel, 1, 0, 1, 0, -360, 120, -40, 120)
 	var tactic_style := StyleBoxFlat.new()
-	tactic_style.bg_color = Color(0.06, 0.06, 0.09, 0.92)
-	tactic_style.border_color = Color(0.55, 0.45, 0.2, 0.9)
+	tactic_style.bg_color = UIPalette.TACTIC_BG
+	tactic_style.border_color = UIPalette.TACTIC_EDGE
 	tactic_style.set_border_width_all(2)
 	tactic_style.set_corner_radius_all(6)
 	tactic_style.set_content_margin_all(14)
@@ -1061,7 +1134,7 @@ func _build_ui() -> void:
 	_tactic_title = Label.new()
 	_tactic_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tactic_title.theme_type_variation = UITheme.TACTIC_TITLE
-	_tactic_title.modulate = Color(0.9, 0.78, 0.45)
+	_tactic_title.modulate = UIPalette.TACTIC_TEXT
 	tactic_vbox.add_child(_tactic_title)
 
 	_tactic_container = VBoxContainer.new()
@@ -1071,7 +1144,7 @@ func _build_ui() -> void:
 
 	if interrogation_mode:
 		_flash = ColorRect.new()
-		_flash.color = Color(0.95, 0.78, 0.25, 0.0)
+		_flash.color = UIPalette.with_alpha(UIPalette.MILESTONE_FLASH, 0.0)
 		_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(_flash)

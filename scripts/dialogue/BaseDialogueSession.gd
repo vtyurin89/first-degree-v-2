@@ -10,6 +10,7 @@ signal clue_registered(clue_id: String, remaining_energy: int)
 signal energy_depleted()
 signal milestone_reached(milestone_index: int)
 signal dialogue_ended()
+signal dialogue_failed()
 
 
 func load_script(_path: String) -> bool:

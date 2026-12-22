@@ -13,3 +13,4 @@ sprite_texture = ExtResource("2_neutral")
 sprite_portrait_region = Rect2(332, 0, 320, 384)
 sprite_pixel_size = 0.0012368421
 sprite_ground_offset = 0.9387632
+dialogue_height = 1.68

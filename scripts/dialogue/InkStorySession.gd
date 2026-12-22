@@ -23,6 +23,7 @@ var _current_meta: Dictionary = {}
 var _current_text := ""
 var _current_tags: Array = []
 var _showing_choices := false
+var _failed := false
 
 
 func load_script(path: String) -> bool:
@@ -38,19 +39,30 @@ func load_script(path: String) -> bool:
 	if json.is_empty():
 		push_error("[InkStorySession] Empty file: %s" % path)
 		return false
+	var compiled: Variant = JSON.parse_string(json.trim_prefix("\ufeff"))
+	if not compiled is Dictionary or not compiled.get("root") is Array or not compiled.has("inkVersion"):
+		push_warning("[InkStorySession] Invalid story: " + path)
+		return false
 	_story = InkStory.new(json)
 	if _story == null:
 		push_error("[InkStorySession] Failed to create story: %s" % path)
 		return false
+	_story.on_error.connect(_on_story_error)
 	_bind_externals()
 	_unlock_initial_tactics()
 	_loaded = true
 	return true
 
 
+func _on_story_error(message: String, kind: int) -> void:
+	push_warning("[InkStorySession] %s: %s" % [_path, message])
+	if kind == Ink.ErrorType.ERROR:
+		_failed = true
+
+
 func start() -> void:
 	if not _loaded or _story == null:
-		dialogue_ended.emit()
+		dialogue_failed.emit()
 		return
 	_ink_ended = false
 	_current_meta = {}
@@ -91,7 +103,7 @@ func get_current_node() -> Dictionary:
 func reload_for_locale(_path: String) -> bool:
 	if _story == null:
 		return false
-	if _story.current_choices.size() > 0:
+	if _showing_choices and _story.current_choices.size() > 0:
 		_emit_ink_choices()
 	elif _current_text != "":
 		_emit_ink_line(true)
@@ -103,11 +115,22 @@ func _advance_ink() -> void:
 		return
 	while _story.can_continue:
 		_story.continue_story()
+		if _failed:
+			_ink_ended = true
+			DialogueStateManager.dialogue_active = false
+			dialogue_failed.emit()
+			return
 		_current_text = String(_story.current_text)
 		_current_tags = _story.current_tags if _story.current_tags != null else []
 		if _current_text.strip_edges() != "":
 			_emit_ink_line()
 			return
+		var tags := _parse_tags(_current_tags)
+		if str(tags.get("beat", false)).to_lower() == "true":
+			_emit_ink_line()
+			return
+		if not tags.is_empty():
+			_current_meta.stage = DialogueLine.stage_state(_current_meta.get("stage", {}), "", tags)
 	if _story.current_choices.size() > 0:
 		_emit_ink_choices()
 		return
@@ -118,14 +141,15 @@ func _emit_ink_line(replay := false) -> void:
 	var meta := _parse_tags(_current_tags)
 	var line_id := String(meta.get("id", ""))
 	var text := _localized(line_id, _current_text)
-	var speaker := String(meta.get("speaker", ""))
-	# ink_current_meta is already saved, including when the story awaits a choice.
-	var previous: Dictionary = _current_meta.get("portrait_state", {})
-	if replay and not previous.is_empty():
-		meta["portrait_state"] = previous
-	else:
-		meta["portrait_state"] = DialogueLine.portrait_state(previous, speaker,
-			meta.get("emotion", meta.get("portrait", "")), meta.get("cinematic", ""))
+	var thought := DialogueLine.is_thought(meta)
+	var speaker := "anna" if thought else String(meta.get("speaker", ""))
+	meta.type = "Thought" if thought else "Speech"
+	meta.speaker = speaker
+	meta.internal = thought
+	var previous: Dictionary = _current_meta.get("stage", {})
+	meta.stage = previous if replay and not previous.is_empty() else DialogueLine.stage_state(previous, speaker, meta)
+	if replay:
+		meta.erase("npc_fade")
 	meta["id"] = line_id
 	if meta.has("chapter"):
 		meta["chapter"] = tr(String(meta["chapter"]))
@@ -134,10 +158,8 @@ func _emit_ink_line(replay := false) -> void:
 		meta["milestone_name"] = tr(String(meta["milestone_name"]))
 	if meta.has("milestone"):
 		meta["milestone"] = int(meta["milestone"])
-	if meta.has("internal"):
-		meta["internal"] = String(meta["internal"]).to_lower() == "true"
 	_current_meta = meta
-	if meta.has("event"):
+	if not replay and meta.has("event"):
 		DiscoveryEventManager.trigger_event(String(meta["event"]))
 	_showing_choices = false
 	_sync_ink_state()
@@ -293,10 +315,16 @@ func _restore_ink_position() -> void:
 	_current_tags = DialogueStateManager.ink_current_tags.duplicate()
 	_current_text = DialogueStateManager.ink_current_text
 	_current_meta = DialogueStateManager.ink_current_meta.duplicate(true)
+	if not _current_meta.has("stage"):
+		var old: Dictionary = _current_meta.get("portrait_state", {})
+		var state := DialogueLine.stage_state({}, str(_current_meta.get("speaker", "")), _current_meta)
+		if old.get("subject") == "anna":
+			state.anna = old
+		_current_meta.stage = state
 	_showing_choices = DialogueStateManager.ink_showing_choices
 	if _showing_choices and _story.current_choices.size() > 0:
 		_emit_ink_choices()
-	elif _current_text.strip_edges() != "":
+	elif _current_text.strip_edges() != "" or _current_meta.has("beat"):
 		_emit_ink_line(true)
 	elif _story.current_choices.size() > 0:
 		_emit_ink_choices()
@@ -321,9 +349,9 @@ func _finish() -> void:
 	if _ink_ended:
 		return
 	_ink_ended = true
-	_current_meta.erase("portrait_state")
+	_current_meta.erase("stage")
 	if DialogueStateManager.ink_path == _path:
-		DialogueStateManager.ink_current_meta.erase("portrait_state")
+		DialogueStateManager.ink_current_meta.erase("stage")
 	DialogueStateManager.dialogue_active = false
 	dialogue_ended.emit()
 
