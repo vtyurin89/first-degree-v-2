@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://62pj2k8i0sem"
-path="res://.godot/imported/anna_neutral.png-cd9e6daa97828f22241f7668cd3bb20c.ctex"
+uid="uid://b0dqe67mc3bct"
+path="res://.godot/imported/anna.svg-cc024df78db7a4e125eb3b25fdd06db2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/anna_neutral.png"
-dest_files=["res://.godot/imported/anna_neutral.png-cd9e6daa97828f22241f7668cd3bb20c.ctex"]
+source_file="res://assets/sprites/anna/anna.svg"
+dest_files=["res://.godot/imported/anna.svg-cc024df78db7a4e125eb3b25fdd06db2.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -37,4 +37,7 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfiwcsnprakj5"
-path="res://.godot/imported/mendoza_neutral.svg-2985832185d557f3e4a0565545a2fcab.ctex"
+uid="uid://b5ilov4hlhcsy"
+path="res://.godot/imported/anna_serious.svg-4a372a17a2a32ebfa84643f2f0c48634.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/portraits/mendoza_neutral.svg"
-dest_files=["res://.godot/imported/mendoza_neutral.svg-2985832185d557f3e4a0565545a2fcab.ctex"]
+source_file="res://assets/portraits/anna/anna_serious.svg"
+dest_files=["res://.godot/imported/anna_serious.svg-4a372a17a2a32ebfa84643f2f0c48634.ctex"]
 
 [params]
 

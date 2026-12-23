@@ -1,7 +1,7 @@
 [gd_resource type="Resource" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/CharacterData.gd" id="1_data"]
-[ext_resource type="Texture2D" path="res://assets/sprites/anna_neutral.png" id="2_neutral"]
+[ext_resource type="Texture2D" path="res://assets/sprites/anna/anna_neutral.png" id="2_neutral"]
 
 [resource]
 script = ExtResource("1_data")
@@ -12,8 +12,8 @@ role_key = "CHARACTER_ANNA_ROLE"
 name_color = Color(0.52, 0.32, 0.48, 1)
 sprite_texture = ExtResource("2_neutral")
 cinematic_portraits = {
-"predatory_excitement": "res://assets/sprites/anna_predatory_excitement.png",
-"predatory_triumph": "res://assets/sprites/anna_predatory_triumph.png"
+"predatory_excitement": "res://assets/sprites/anna/anna_predatory_excitement.png",
+"predatory_triumph": "res://assets/sprites/anna/anna_predatory_triumph.png"
 }
 sprite_portrait_region = Rect2(352, 0, 300, 360)
 sprite_color = Color(0.52, 0.32, 0.48, 1)

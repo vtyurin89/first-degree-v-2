@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8jxdonywn16n"
-path="res://.godot/imported/weller_serious.svg-ff19275bd1ea285183088907ae93eb3d.ctex"
+uid="uid://e7jwk6e2rlsm"
+path="res://.godot/imported/anna_neutral.svg-6f3ea2190e70930413502fbeb2390906.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/portraits/weller_serious.svg"
-dest_files=["res://.godot/imported/weller_serious.svg-ff19275bd1ea285183088907ae93eb3d.ctex"]
+source_file="res://assets/portraits/anna/anna_neutral.svg"
+dest_files=["res://.godot/imported/anna_neutral.svg-6f3ea2190e70930413502fbeb2390906.ctex"]
 
 [params]
 

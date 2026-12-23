@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0dqe67mc3bct"
-path="res://.godot/imported/anna.svg-933ea91915efae7d273ab0ce36d896d8.ctex"
+uid="uid://dajii13pdkmwd"
+path="res://.godot/imported/greenway_neutral.svg-5b692ecca1b827e0da933d85b033682d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/anna.svg"
-dest_files=["res://.godot/imported/anna.svg-933ea91915efae7d273ab0ce36d896d8.ctex"]
+source_file="res://assets/portraits/greenway/greenway_neutral.svg"
+dest_files=["res://.godot/imported/greenway_neutral.svg-5b692ecca1b827e0da933d85b033682d.ctex"]
 
 [params]
 

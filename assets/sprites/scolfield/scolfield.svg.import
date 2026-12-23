@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cabr5x85nj51d"
-path="res://.godot/imported/greenway_serious.svg-6aed10fcc513d0e0872c6b9bd6d7834f.ctex"
+uid="uid://cnlbisvux51sa"
+path="res://.godot/imported/scolfield.svg-1ec0006c89f9d81b79ac4e52535bc891.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/portraits/greenway_serious.svg"
-dest_files=["res://.godot/imported/greenway_serious.svg-6aed10fcc513d0e0872c6b9bd6d7834f.ctex"]
+source_file="res://assets/sprites/scolfield/scolfield.svg"
+dest_files=["res://.godot/imported/scolfield.svg-1ec0006c89f9d81b79ac4e52535bc891.ctex"]
 
 [params]
 

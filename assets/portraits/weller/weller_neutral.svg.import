@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxu0gbhs4r3id"
-path="res://.godot/imported/anna_predatory_triumph.png-e75e0a654af8f59ad1cf3cfc4293a340.ctex"
+uid="uid://brrmd42puvocn"
+path="res://.godot/imported/weller_neutral.svg-bd446cca8fd6a833c376636b489d7185.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/anna_predatory_triumph.png"
-dest_files=["res://.godot/imported/anna_predatory_triumph.png-e75e0a654af8f59ad1cf3cfc4293a340.ctex"]
+source_file="res://assets/portraits/weller/weller_neutral.svg"
+dest_files=["res://.godot/imported/weller_neutral.svg-bd446cca8fd6a833c376636b489d7185.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

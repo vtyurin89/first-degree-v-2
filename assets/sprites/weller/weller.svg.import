@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dajii13pdkmwd"
-path="res://.godot/imported/greenway_neutral.svg-1578f94e131f9ca64802e722e38627ed.ctex"
+uid="uid://biw1j2y2pe5a6"
+path="res://.godot/imported/weller.svg-b33aed6429677808b6b6aacc6e1b7736.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/portraits/greenway_neutral.svg"
-dest_files=["res://.godot/imported/greenway_neutral.svg-1578f94e131f9ca64802e722e38627ed.ctex"]
+source_file="res://assets/sprites/weller/weller.svg"
+dest_files=["res://.godot/imported/weller.svg-b33aed6429677808b6b6aacc6e1b7736.ctex"]
 
 [params]
 

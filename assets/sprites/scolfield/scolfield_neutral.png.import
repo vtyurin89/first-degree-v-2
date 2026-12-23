@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dj3m7ylkbxfkt"
-path="res://.godot/imported/anna_predatory_excitement.png-f4424ca4e53e41335a696225b08ff548.ctex"
+uid="uid://7o4fx3y45yr1"
+path="res://.godot/imported/scolfield_neutral.png-a57bfea2e21b92be808537be40b16fbf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/anna_predatory_excitement.png"
-dest_files=["res://.godot/imported/anna_predatory_excitement.png-f4424ca4e53e41335a696225b08ff548.ctex"]
+source_file="res://assets/sprites/scolfield/scolfield_neutral.png"
+dest_files=["res://.godot/imported/scolfield_neutral.png-a57bfea2e21b92be808537be40b16fbf.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

@@ -606,6 +606,7 @@ func _build_interrogation_one() -> void:
 			_make_box(Vector3(0.07, 0.72, 0.07), Vector3(2.0 + sx, 0.36, 6.5 + sz), _mat_metal_dark)
 	_add_chair(Vector3(2.0, 0.0, 5.5), PI)
 	_add_chair(Vector3(2.0, 0.0, 7.5), 0.0)
+	_add_character_sprite("scolfield", Vector3(.42, 0, 7.12))
 	_add_tape_recorder(Vector3(1.65, 0.8075, 6.5), 0.0)
 	_add_case_folder(Vector3(2.36, 0.8075, 6.36), 0.12)
 	_add_mug(Vector3(2.42, 0.8075, 6.72))

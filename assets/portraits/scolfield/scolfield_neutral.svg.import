@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bn2hdvhoxvl7h"
-path="res://.godot/imported/mendoza_serious.svg-41be31f06d2df9ba94bf516b68a46435.ctex"
+uid="uid://cx4v22gryyuja"
+path="res://.godot/imported/scolfield_neutral.svg-0c526105e1514614299baf544328459c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/portraits/mendoza_serious.svg"
-dest_files=["res://.godot/imported/mendoza_serious.svg-41be31f06d2df9ba94bf516b68a46435.ctex"]
+source_file="res://assets/portraits/scolfield/scolfield_neutral.svg"
+dest_files=["res://.godot/imported/scolfield_neutral.svg-0c526105e1514614299baf544328459c.ctex"]
 
 [params]
 

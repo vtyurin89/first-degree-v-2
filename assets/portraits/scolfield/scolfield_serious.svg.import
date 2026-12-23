@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://e7jwk6e2rlsm"
-path="res://.godot/imported/anna_neutral.svg-efc4564e2b7fc3e9f2a33319534c6bb5.ctex"
+uid="uid://foyvwrs0axd"
+path="res://.godot/imported/scolfield_serious.svg-07a9e10f3c74d94b3be9a1f29c83ce3d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/portraits/anna_neutral.svg"
-dest_files=["res://.godot/imported/anna_neutral.svg-efc4564e2b7fc3e9f2a33319534c6bb5.ctex"]
+source_file="res://assets/portraits/scolfield/scolfield_serious.svg"
+dest_files=["res://.godot/imported/scolfield_serious.svg-07a9e10f3c74d94b3be9a1f29c83ce3d.ctex"]
 
 [params]
 

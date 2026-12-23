@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b25r3on1hb8p5"
-path="res://.godot/imported/weller_neutral.png-539cac2168d4ebb8918ee3591db65399.ctex"
+uid="uid://c8jxdonywn16n"
+path="res://.godot/imported/weller_serious.svg-f3ed75670330e25bfd9137600021e3ff.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/weller_neutral.png"
-dest_files=["res://.godot/imported/weller_neutral.png-539cac2168d4ebb8918ee3591db65399.ctex"]
+source_file="res://assets/portraits/weller/weller_serious.svg"
+dest_files=["res://.godot/imported/weller_serious.svg-f3ed75670330e25bfd9137600021e3ff.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -37,4 +37,7 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false
