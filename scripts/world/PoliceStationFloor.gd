@@ -404,12 +404,11 @@ func _build_props() -> void:
 func _build_anna_office() -> void:
 	_make_box(Vector3(5.45, .03, 2.8), Vector3(-9.075, .015, 3), _mat_carpet)
 	_make_box(Vector3(8.45, .03, 5), Vector3(-10.575, .015, 6.9), _mat_carpet)
-	_add_detective_desk(ANNA_DESK, "A. CROWFORD", .86, -.14)
+	_add_anna_workstation()
 	_add_paper_stack(ANNA_DESK + Vector3(.54, 0, .12), 3, false, -.28)
 	_add_case_folder(ANNA_DESK + Vector3(-.75, 0, -.12), .15, _mat_binders[1])
 	_add_case_folder(ANNA_DESK + Vector3(-.71, .034, -.1), -.12)
 	_add_ashtray(ANNA_DESK + Vector3(.84, 0, .29))
-	_add_desk_lamp(ANNA_DESK + Vector3(.78, 0, -.18))
 	_add_trash_bin(Vector3(-6.7, .03, 7.8))
 
 	_add_detective_desk(WELLER_DESK, "M. WELLER", .78, .06)
@@ -448,6 +447,44 @@ func _build_anna_office() -> void:
 	_add_coat_rack(Vector3(-6.87, .03, 2.06))
 
 
+func _add_anna_workstation() -> void:
+	# GLB material slots use the same names as the station's shared finishes.
+	var finishes := {
+		"wood": _mat_wood, "wood_light": _mat_wood_light, "wood_dark": _mat_wood_dark,
+		"metal": _mat_metal, "metal_dark": _mat_metal_dark, "metal_light": _mat_metal_light,
+		"plastic_dark": _mat_plastic_dark, "plastic_beige": _mat_plastic_beige,
+		"plastic_beige_dark": _mat_plastic_beige_dark, "fabric_cushion": _mat_fabric_cushion,
+		"paper_aged": _mat_paper_aged, "ceramic": _mat_ceramic, "black": _mat_black,
+		"led_red": _mat_led_red, "led_green": _mat_led_green, "screen_on": _mat_screen_on,
+		"bulb_warm": _mat_bulb_warm,
+	}
+	var root := _make_holder(ANNA_DESK)
+	root.name = "AnnaWorkstation"
+	var desk := _office_model(root, preload("res://assets/models/office/pedestal_desk.glb"), finishes, Vector3.ZERO)
+	_add_collision_box(desk, Vector3(2, .77, 1), Vector3(0, -.385, 0))
+	var chair := _office_model(root, preload("res://assets/models/office/swivel_chair.glb"), finishes, Vector3(-.12, -.77, .86), -.14)
+	_add_collision_box(chair, Vector3(.46, .95, .5), Vector3(0, .475, .01))
+	_office_model(root, preload("res://assets/models/office/crt.glb"), finishes, Vector3(-.12, 0, -.12))
+	_office_model(root, preload("res://assets/models/office/keyboard.glb"), finishes, Vector3(-.12, 0, .29))
+	_office_model(root, preload("res://assets/models/office/mouse.glb"), finishes, Vector3(.19, 0, .29))
+	_office_model(root, preload("res://assets/models/office/desk_phone.glb"), finishes, Vector3(-.47, 0, .17), -.14)
+	_office_model(root, preload("res://assets/models/office/coffee_mug.glb"), finishes, Vector3(.32, 0, -.19))
+	_office_model(root, preload("res://assets/models/office/task_lamp.glb"), finishes, Vector3(.78, 0, -.18), -.56)
+	_add_desk_stationery(root, ANNA_DESK, "A. CROWFORD")
+
+
+func _office_model(parent: Node3D, scene: PackedScene, finishes: Dictionary, pos: Vector3, yaw := 0.0) -> Node3D:
+	var model := scene.instantiate() as Node3D
+	model.position = pos
+	model.rotation.y = yaw
+	parent.add_child(model)
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D"):
+		for i in part.mesh.get_surface_count():
+			var slot := part.mesh.surface_get_material(i).resource_name
+			part.set_surface_override_material(i, finishes[slot])
+	return model
+
+
 func _add_office_table(top: Vector3, footprint: Vector2) -> void:
 	var root := _make_holder(top)
 	_add_collision_box(root, Vector3(footprint.x, .77, footprint.y), Vector3(0, -.385, 0))
@@ -479,6 +516,10 @@ func _add_detective_desk(top: Vector3, plaque: String, setback: float, angle: fl
 	_add_mug(top + Vector3(.32, 0, -.19))
 	if powered:
 		_add_cyl_to(root, .033, .002, Vector3(.32, .091, -.19), _mat_wood_dark, false)
+	_add_desk_stationery(root, top, plaque)
+
+
+func _add_desk_stationery(root: Node3D, top: Vector3, plaque: String) -> void:
 	_add_cyl_to(root, .04, .09, Vector3(-.47, .045, -.19), _mat_metal_dark, false)
 	for i in 3:
 		_add_box_to(root, Vector3(.009, .15 + .02 * i, .009), Vector3(-.49 + i * .02, .08 + .01 * i, -.19), _mat_binders[i % 2], false)
@@ -1052,7 +1093,7 @@ func _build_lights() -> void:
 	for tube: Vector3 in [Vector3(-9.35, 2.98, 3.24), Vector3(-8.55, 2.98, 6.95), Vector3(-12.45, 2.98, 6.95)]:
 		_add_troffer(tube, Vector2(1.2, .6), 0, true)
 		_add_omni(tube - Vector3.UP * .28, cold_dim, .86, 4.55, true)
-	_add_spot(ANNA_DESK + Vector3(.78, .31, -.18), ANNA_DESK + Vector3(.46, 0, .13), WorldPalette.LIGHT_DESK, .68, 1.3, 54, false)
+	_add_spot(ANNA_DESK + Vector3(.7, .28, -.05), ANNA_DESK + Vector3(.5, 0, .15), WorldPalette.LIGHT_DESK, .47, 1.3, 54, false)
 	for passage: Vector3 in [Vector3(0.3, 2.98, 3.1), Vector3(10.05, 2.98, 5.25)]:
 		_add_troffer(passage, Vector2(1.05, 0.36), PI * 0.5)
 		_add_spot(passage - Vector3.UP * 0.1, passage - Vector3.UP * 2.8, cold, 2.4, 4.2, 56, true)

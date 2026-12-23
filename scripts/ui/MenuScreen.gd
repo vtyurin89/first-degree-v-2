@@ -56,8 +56,8 @@ func _ready() -> void:
 	_letters.add_child(_title)
 	_items.mouse_filter = Control.MOUSE_FILTER_PASS
 	_letters.add_child(_items)
-	_switch.stream = AudioManager.menu_stream("switch")
-	_switch.volume_db = -27
+	_switch.stream = AudioManager.menu_stream("res://assets/audio/ui/menu_A.wav")
+	_switch.volume_db = -18
 	add_child(_switch)
 	_build_items()
 	frame.resized.connect(_layout_menu)
