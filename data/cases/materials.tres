@@ -1,0 +1,25 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/cases/CaseMaterialLibrary.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cases = {
+"4417-C": {"title":"OS_NOLAN", "unit":"OS_SID", "materials":{
+"A":{"section":"files", "kind":"timeline", "title":"OS_TIMELINE", "study_on_read":true, "rows":[
+{"label":"OS_AROUND_0915", "body":"OS_DEPARTURE"},
+{"label":"09:30 – 09:50", "body":"OS_INTERVAL"},
+{"label":"09:47", "body":"OS_GARAGE_EVENT"},
+{"label":"10:09", "body":"OS_STORE_EVENT"},
+{"label":"11:44", "body":"OS_CALL"}]},
+"B":{"section":"physical", "title":"OS_WITNESSES"},
+"C":{"section":"physical", "title":"OS_EXTRACT"},
+"D":{"section":"media", "kind":"frame", "title":"OS_GARAGE", "metadata":{"OS_TIME":"09:47"}},
+"E":{"section":"media", "kind":"frame", "title":"OS_STORE", "metadata":{"OS_TIME":"10:09"}},
+"F":{"section":"physical", "title":"OS_AUTOPSY"},
+"G":{"section":"media", "kind":"photos", "title":"OS_SCENE", "images":[]},
+"H":{"section":"files", "kind":"messages", "title":"OS_PHONE", "rows":[]},
+"I":{"section":"physical", "title":"OS_SCRATCHES"},
+"J":{"section":"physical", "title":"OS_SCHOOL"}
+}}
+}

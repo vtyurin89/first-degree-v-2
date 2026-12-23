@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://coyhggnp4xyfx"
+
+[deps]
+
+files=["res://data/translations/rpd.en.translation", "res://data/translations/rpd.ru.translation"]
+
+source_file="res://data/translations/rpd.csv"
+dest_files=["res://data/translations/rpd.en.translation", "res://data/translations/rpd.ru.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

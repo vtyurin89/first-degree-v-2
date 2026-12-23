@@ -7,6 +7,7 @@ class_name WorldDocument
 @export var kind: String = "note"
 @export var author_key: String = ""
 @export var date: String = ""
+@export var required_flag: String = ""
 
 
 func get_title() -> String:

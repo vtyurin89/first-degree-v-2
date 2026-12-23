@@ -1,0 +1,32 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/rpd/RpdDirectory.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/rpd/DatabaseRecord.gd" id="2"]
+
+[sub_resource type="Resource" id="anna"]
+script = ExtResource("2")
+id = "anna"
+names = {"en": ["Anna", "Crowford"], "ru": ["Анна", "Кроуфорд"]}
+status_key = "OS_ACTIVE"
+sections = Array[Dictionary]([{"id":"service", "title":"OS_SERVICE", "fields":{"OS_EMPLOYER":"OS_RPD", "OS_UNIT":"OS_SID"}}, {"id":"general", "title":"OS_GENERAL", "fields":{"OS_MARITAL":"OS_WIDOW"}}])
+
+[sub_resource type="Resource" id="alex"]
+script = ExtResource("2")
+id = "alex"
+names = {"en": ["Alex", "Crowford"], "ru": ["Алекс", "Кроуфорд"]}
+status_key = "OS_DECEASED"
+sections = Array[Dictionary]([{"id":"service", "title":"OS_SERVICE", "fields":{"OS_EMPLOYER":"OS_RPD", "OS_RECORD_STATUS":"OS_ARCHIVED"}}])
+
+[sub_resource type="Resource" id="scolfield"]
+script = ExtResource("2")
+id = "scolfield"
+names = {"en": ["Edward", "James", "Schofield"], "ru": ["Эдвард", "Джеймс", "Сколфилд"]}
+aliases = PackedStringArray("Scolfield")
+status_key = "OS_INVOLVED"
+age = 43
+sections = Array[Dictionary]([{"id":"criminal", "title":"OS_CRIMINAL", "body":"OS_CLEAN"}, {"id":"military", "title":"OS_MILITARY", "restricted":true}])
+related_cases = PackedStringArray("4417-C")
+
+[resource]
+script = ExtResource("1")
+records = Array[ExtResource("2")]([SubResource("anna"), SubResource("alex"), SubResource("scolfield")])

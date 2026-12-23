@@ -1,6 +1,21 @@
 extends RefCounted
 class_name UIPalette
 
+const OS_FRAME := Color("252a2b")
+const OS_BAR := Color("303c46")
+const OS_TAB := Color("546370")
+const OS_DESK := Color("aab8c1")
+const OS_PAPER := Color("c9d3d8")
+const OS_HOVER := Color("dee5e5")
+const OS_LINE := Color("778994")
+const OS_INK := Color("23313c")
+const OS_MUTED := Color("435564")
+const OS_LIGHT := Color("e1e6e7")
+const OS_ALERT := Color("75484e")
+const OS_POWER := Color("b3d4af")
+const OS_FOLDER := Color("d1bf99")
+const OS_EDGE := Color("756b54")
+
 const BG_DEEP := Color(0.031, 0.031, 0.039)
 const BG_PANEL := Color(0.071, 0.071, 0.078)
 const BG_BAR := Color(0.102, 0.102, 0.114)
