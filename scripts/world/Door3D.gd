@@ -15,6 +15,8 @@ class_name Door3D
 @export var sign_text := ""
 @export var double_leaf := false
 
+var leaf_visual: Node3D
+
 var _hinge: Node3D
 var _trigger: TriggerInteractable3D
 var _anim: AnimationPlayer
@@ -64,6 +66,28 @@ func _build_panel() -> void:
 	_hinge.position = Vector3(-width if double_leaf else -width * 0.5, 0, 0)
 	add_child(_hinge)
 
+	if leaf_visual != null:
+		# The model pivots around its hinge at floor level.
+		leaf_visual.scale = Vector3(width, height / 2.15, thickness / .06)
+		_hinge.add_child(leaf_visual)
+	else:
+		_build_default_leaf()
+	if sign_text != "":
+		_build_sign_plate(1.0)
+		_build_sign_plate(-1.0)
+
+	var body := AnimatableBody3D.new()
+	body.sync_to_physics = false
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(width, height, thickness)
+	shape.shape = box
+	shape.position = Vector3(width * 0.5, height * 0.5, 0)
+	body.add_child(shape)
+	_hinge.add_child(body)
+
+
+func _build_default_leaf() -> void:
 	var panel := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(width, height, thickness)
@@ -130,20 +154,6 @@ func _build_panel() -> void:
 	handle_back.material_override = handle_material
 	handle_back.position = Vector3(width * 0.9, height * 0.5, -thickness * 0.6)
 	_hinge.add_child(handle_back)
-
-	if sign_text != "":
-		_build_sign_plate(1.0)
-		_build_sign_plate(-1.0)
-
-	var body := AnimatableBody3D.new()
-	body.sync_to_physics = false
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(width, height, thickness)
-	shape.shape = box
-	shape.position = Vector3(width * 0.5, height * 0.5, 0)
-	body.add_child(shape)
-	_hinge.add_child(body)
 
 
 func _make_trim(size: Vector3) -> MeshInstance3D:

@@ -131,6 +131,7 @@ func _handle_interact(_player: Node, id: String, prompt_key: String) -> void:
 			if _locker_open and GameManager.drink_locker_brandy():
 				_brandy_liquid.hide()
 				_update_brandy_action()
+				_play_brandy_effect()
 				_locker_thought("locker_brandy_after")
 		"coffee":
 			if not GameManager.can_drink_coffee():
@@ -441,7 +442,8 @@ func _build_anna_office() -> void:
 	_add_cardboard_box(Vector3(-13.64, 1.383, 4.74), Vector3(.44, .29, .4), -.07)
 	_make_box(Vector3(.82, .68, .62), Vector3(-12.25, .37, 4.75), _mat_metal_dark)
 	_add_copier(Vector3(-12.25, .71, 4.75))
-	_add_bookcase(Vector3(-13.83, .03, 9.17), PI, 1.45, 1.75)
+	var bookcase := _office_model(preload("res://assets/models/office/records_bookcase.glb"), Vector3(-13.83, .03, 9.17), PI)
+	_add_collision_box(bookcase, Vector3(1.45, 1.75, .34), Vector3.UP * .875)
 	_add_cork_board(Vector3(-10.45, 1.65, 9.4), PI, Vector2(3.6, 2), 16, 6)
 	_add_poster(Vector3(-6.36, 1.73, 5.25), -PI * .5, Vector2(.55, .72), "STAFF NOTICE", "SHIFT ROSTER\nPOSTED WEEKLY\n\nCHECK WITH DUTY DESK", _mat_plate)
 	_add_calendar(Vector3(-14.79, 1.7, 6.48), PI * .5)
@@ -464,16 +466,32 @@ func _bind_model_finishes() -> void:
 		"bulb_warm": _mat_bulb_warm, "sofa": _mat_fabric_sofa,
 		"red": _mat_red, "water": _mat_water_bottle,
 		"vending": _mat_vending_body, "glass": _mat_glass,
+		"cardboard": _mat_cardboard, "reflector": _mat_tube_off, "tube": _mat_tube_on,
+		"door": _make_world_material(WorldPalette.DOOR_WOOD, _mat_wood.albedo_texture, .9, .78),
+		"door_glass": _make_material(WorldPalette.DOOR_GLASS, null, 1, .32, .08),
+		"cold_glass": _make_material(WorldPalette.COLD_GREY, null, 1, .32, .08),
+		"chrome": _make_material(WorldPalette.CHROME, null, 1, .34, .65),
+		"wine": _make_material(WorldPalette.BURGUNDY.darkened(.24)),
+		"foil": _make_material(WorldPalette.PAPER_AGED.lightened(.25), null, 1, .36, .4),
+		"flint": _make_material(WorldPalette.COLD_WHITE, null, 1, .21, .1, WorldPalette.EMISSION_NONE, 0, .22),
+		"amber": _make_material(WorldPalette.BRANDY, null, 1, .38),
 	}
+	for i in _mat_binders.size():
+		_finishes["binder%d" % i] = _mat_binders[i]
 	for i in _mat_products.size():
 		_finishes["snack%d" % i] = _mat_products[i]
 
 
 func _office_model(scene: PackedScene, pos: Vector3, yaw := 0.0, overrides := {}, parent: Node3D = self) -> Node3D:
-	var model := scene.instantiate() as Node3D
+	var model := _furnished_model(scene, overrides)
 	model.position = pos
 	model.rotation.y = yaw
 	parent.add_child(model)
+	return model
+
+
+func _furnished_model(scene: PackedScene, overrides := {}) -> Node3D:
+	var model := scene.instantiate() as Node3D
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D"):
 		for i in part.mesh.get_surface_count():
 			var slot := part.mesh.surface_get_material(i).resource_name
@@ -756,85 +774,65 @@ func _build_locker_room() -> void:
 		_add_baseboard_z(x, -6.45, -1.7, -side)
 		_add_rail_z(x, -6.45, -1.7, -side)
 		_add_bench(Vector3(7.2 + side * 1.55, 0, -4.05), 0.0, 1.7, false)
-		_add_locker_bank(Vector3(7.2 + side * 1.8, 0, -5.93), 0)
-		_add_locker_bank(Vector3(7.2 + side * 2, 0, -2.22), PI, .67)
+	_add_locker_bank(Vector3(7.2, 0, -5.93), 0, 9)
+	_add_locker_bank(Vector3(5.28, 0, -2.22), PI, 3)
+	_add_locker_bank(Vector3(8.76, 0, -2.22), PI, 2)
 	_add_ceiling_vent(7.2, -2.85)
 	_build_personal_locker()
 	_make_interactable3d("lockers", "PROMPT_LOCKERS", Interactable3D.InteractionType.TRIGGER, Vector3(5.4, 1, -5.9), Vector3(2.8, 1.8, .12))
 
 
 func _build_personal_locker() -> void:
-	var origin := Vector3(7.2, 0, -5.93)
-	var shell := _make_holder(origin, 0)
+	var shell := _make_holder(Vector3(9.84, 0, -2.22), PI)
 	_add_collision_box(shell, Vector3(.72, 1.8, .5), Vector3(0,.9,-.25))
 	_add_box_to(shell, Vector3(.72,1.8,.025), Vector3(0,.9,-.49), _mat_metal_dark, false)
 	for x in [-.35, .35]:
 		_add_box_to(shell, Vector3(.02,1.8,.5), Vector3(x,.9,-.25), _mat_metal, false)
 	for y in [.06, .76, 1.18, 1.79]:
 		_add_box_to(shell, Vector3(.69,.022,.47), Vector3(0,y,-.25), _mat_metal, false)
-	_locker_hinge = _make_holder(origin + Vector3(-.36,0,.015), 0)
-	_office_model(preload("res://assets/models/office/locker_door.glb"), Vector3(.36, 0, 0), 0, {}, _locker_hinge)
-	var tag := _add_wall_sign(origin + Vector3(0,1.68,.03), 0, "A. CROWFORD", Vector2(.38,.072), 40,.0011, _mat_paper_aged, WorldPalette.INK)
+	_locker_hinge = _make_holder_child(shell, Vector3(-.36,0,.015), 0)
+	var door := _office_model(preload("res://assets/models/office/locker_door.glb"), Vector3(.36, 0, 0), 0, {}, _locker_hinge)
+	var tag := _add_wall_sign(shell.to_global(Vector3(0,1.68,.03)), PI, "A. CROWFORD", Vector2(.38,.072), 40,.0011, _mat_paper_aged, WorldPalette.INK)
 	tag.reparent(_locker_hinge)
-	_locker_action = _make_interactable3d("anna_locker", "PROMPT_LOCKER_OPEN", Interactable3D.InteractionType.TRIGGER, origin + Vector3(0,1,.015), Vector3(.71,1.68,.09))
+	_locker_action = _make_interactable3d("anna_locker", "PROMPT_LOCKER_OPEN", Interactable3D.InteractionType.TRIGGER, shell.to_global(Vector3(0,.9,.015)), Vector3(.71,1.78,.08))
 	_locker_action.reparent(_locker_hinge)
-	_add_locker_clothes(shell)
-	var bottle := origin + Vector3(.19,1.192,-.085)
+	_locker_action.rotation = Vector3.ZERO
+	_locker_action.highlight_root = door
+	_locker_action.highlight_enabled = true
+	_office_model(preload("res://assets/models/office/personal_kit.glb"), Vector3.ZERO, 0, {}, shell)
+	var bottle := _office_model(preload("res://assets/models/office/lowmill.glb"), Vector3(.19,1.192,-.073), -.1, {}, shell)
 	_build_brandy_bottle(bottle)
-	_brandy_action = _make_interactable3d("locker_brandy", "PROMPT_BRANDY", Interactable3D.InteractionType.TRIGGER, bottle + Vector3.UP * .105, Vector3(.185,.245,.15))
+	_brandy_action = _make_interactable3d("locker_brandy", "PROMPT_BRANDY", Interactable3D.InteractionType.TRIGGER, bottle.global_position + Vector3.UP * .08, Vector3(.13,.18,.105))
 	_update_brandy_action()
 
 
-func _add_locker_clothes(root: Node3D) -> void:
-	# Folded shirt, loose collar and tie over the shelf edge.
-	for i in 3:
-		_add_box_to(root, Vector3(.38,.047,.32), Vector3(-.06,.796+i*.044,-.21), _mat_paper, false).rotation.y = .09 - i*.085
-	for side: float in [-1, 1]:
-		_add_box_to(root, Vector3(.09,.045,.08), Vector3(-.06+side*.052,.926,-.29), _mat_ceramic, false).rotation.z = side*.32
-	var tie := _make_material(WorldPalette.BURGUNDY.darkened(.34))
-	_add_box_to(root, Vector3(.063,.014,.31), Vector3(.046,.917,-.16), tie, false).rotation.y = .25
-	_add_box_to(root, Vector3(.066,.28,.013), Vector3(.1,.78,-.009), tie, false).rotation.z = .1
-	_add_box_to(root, Vector3(.047,.047,.013), Vector3(.114,.64,-.009), tie, false).rotation.z = .785
-	# Plastic hanger on the rear hook.
-	_add_box_to(root, Vector3(.018,.09,.018), Vector3(0,1.656,-.418), _mat_plastic_beige, false)
-	_add_box_to(root, Vector3(.04,.014,.07), Vector3(.01,1.70,-.446), _mat_plastic_beige, false)
-	for side: float in [-1,1]:
-		_add_box_to(root, Vector3(.252,.018,.018), Vector3(.115*side,1.57,-.418), _mat_plastic_beige, false).rotation.z = -.39*side
-	_add_box_to(root, Vector3(.47,.015,.016), Vector3(0,1.52,-.418), _mat_plastic_beige, false)
-	for i in 2:
-		_add_box_to(root, Vector3(.19,.046,.24), Vector3(-.18,1.215+i*.046,-.29), _mat_fabric_cushion, false).rotation.y = -.11*i
-	_add_cyl_to(root,.031,.145,Vector3(-.275,1.264,-.1),_mat_plastic_beige)
-	_add_cyl_to(root,.032,.043,Vector3(-.275,1.358,-.1),_mat_plastic_dark)
-	for i in 4:
-		_add_box_to(root, Vector3(.034,.04,.076), Vector3(-.174+i*.029,1.212,-.093), _mat_ceramic, false).rotation.z = .21 if i%2 else -.16
-		_add_box_to(root, Vector3(.067,.002,.145), Vector3(.016+i*.015,1.193+i*.002,-.14), _mat_paper_aged if i%2 else _mat_paper, false).rotation.y = i*.66
-
-
-func _build_brandy_bottle(pos: Vector3) -> void:
-	var root := _make_holder(pos, 0)
-	var glass := _make_material(WorldPalette.COLD_WHITE, null, 1, .21, .1, WorldPalette.EMISSION_NONE, 0, .17)
-	glass.cull_mode = BaseMaterial3D.CULL_BACK
-	_add_box_to(root, Vector3(.103,.129,.047), Vector3(0,.065,0), glass, false)
-	_add_cone_to(root,.018,.051,.032,Vector3(0,.145,0),glass).scale.z = .48
-	_add_cyl_to(root,.016,.035,Vector3(0,.173,0),glass)
-	_add_cyl_to(root,.018,.022,Vector3(0,.194,0),_mat_metal_dark)
-	_add_cyl_to(root,.0185,.004,Vector3(0,.187,0),_mat_cardboard)
-	_brandy_liquid = _add_box_to(root, Vector3(.097,.071,.041), Vector3(0,.04,0), _make_material(WorldPalette.BRANDY, null, 1, .38), false)
+func _build_brandy_bottle(root: Node3D) -> void:
+	_brandy_liquid = _office_model(preload("res://assets/models/office/lowmill_fill.glb"), Vector3.ZERO, 0, {}, root)
 	_brandy_liquid.visible = not GameManager.has_flag(GameManager.LOCKER_BRANDY_CONSUMED)
-	_add_box_to(root, Vector3(.081,.054,.002), Vector3(0,.095,.024), _mat_paper_aged, false)
-	var label := Label3D.new()
-	label.text = "LOWMILL\nBRANDY\n200 ml"
-	label.pixel_size = .00032
-	label.font_size = 39
-	label.outline_size = 0
-	label.modulate = WorldPalette.INK
-	label.position = Vector3(0,.095,.026)
-	root.add_child(label)
+	for brand: bool in [true, false]:
+		var label := Label3D.new()
+		label.text = "LOWMILL" if brand else "B R A N D Y"
+		label.pixel_size = .0002
+		label.font_size = 52 if brand else 33
+		label.outline_size = 0
+		label.modulate = WorldPalette.INK if brand else WorldPalette.PAPER
+		label.position = Vector3(0,.062 if brand else .04,.024)
+		root.add_child(label)
 
 
 func _toggle_locker() -> void:
+	_locker_action.is_active = false
 	_locker_open = not _locker_open
-	_locker_hinge.rotation.y = -2.25 if _locker_open else 0.0
+	_update_brandy_action()
+	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Stop short of the wall rail, then settle back slightly on the hinge.
+	if _locker_open:
+		tween.tween_property(_locker_hinge, "rotation:y", deg_to_rad(-109), .62)
+		tween.tween_property(_locker_hinge, "rotation:y", deg_to_rad(-107), .14)
+	else:
+		tween.tween_property(_locker_hinge, "rotation:y", 0.0, .55)
+	await tween.finished
+	_locker_action.is_active = true
 	_locker_action.prompt_key = "PROMPT_LOCKER_CLOSE" if _locker_open else "PROMPT_LOCKER_OPEN"
 	_update_brandy_action()
 	if _locker_open:
@@ -842,7 +840,7 @@ func _toggle_locker() -> void:
 
 
 func _update_brandy_action() -> void:
-	_brandy_action.is_active = _locker_open and _brandy_liquid.visible
+	_brandy_action.is_active = _locker_open and _locker_action.is_active and _brandy_liquid.visible
 	_brandy_action._volume.collision_layer = InteractionVolume.INTERACTION_LAYER if _brandy_action.is_active else 0
 
 
@@ -1220,20 +1218,35 @@ func _show_toast(text: String) -> void:
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.8)
 
 
-func _build_hangover() -> void:
+func _play_brandy_effect() -> void:
+	var sip := AudioStreamPlayer.new()
+	sip.stream = preload("res://assets/audio/sfx/brandy.wav")
+	sip.volume_db = -9.0
+	add_child(sip)
+	sip.finished.connect(sip.queue_free)
+	sip.play()
+	_build_hangover(.38, .65, 2.9)
+
+
+func _build_hangover(peak := 1.0, onset := 0.0, recovery := 5.0) -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 40
 	add_child(layer)
 	var overlay := ColorRect.new()
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/hangover.gdshader")
-	material.set_shader_parameter("intensity", 1.0)
+	material.set_shader_parameter("intensity", 0.0 if onset > 0 else peak)
 	overlay.material = material
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var tween := create_tween()
-	tween.tween_method(func(value: float): material.set_shader_parameter("intensity", value), 1.0, 0.0, 5.0)
+	var set_intensity := func(value: float): material.set_shader_parameter("intensity", value)
+	if onset > 0:
+		layer.layer = 0
+		tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_method(set_intensity, 0.0, peak, onset)
+	tween.tween_method(set_intensity, peak, 0.0, recovery)
 	# A zero-intensity screen shader still copies and samples the entire frame.
 	tween.tween_callback(layer.queue_free)
 
@@ -1306,6 +1319,8 @@ func _add_door(interact_id: String, pos: Vector3, rotation_y: float, sign_text :
 		door.name = "GreenwayDoor"
 	door.width = DOOR_W
 	door.double_leaf = interact_id == "door:entrance"
+	var leaf := preload("res://assets/models/office/entrance_leaf.glb") if door.double_leaf else preload("res://assets/models/office/office_leaf.glb")
+	door.leaf_visual = _furnished_model(leaf)
 	door.height = 2.15
 	door.sign_text = sign_text
 	door.position = pos
@@ -1822,17 +1837,14 @@ func _add_rail_z(x: float, z1: float, z2: float, face_dir: float) -> void:
 
 
 func _add_ceiling_vent(x: float, z: float, rot_y := 0.0) -> void:
-	var root := _make_holder(Vector3(x, ROOM_H - 0.02, z), rot_y)
-	_add_box_to(root, Vector3(0.72, 0.025, 0.42), Vector3.ZERO, _mat_metal_dark, false)
-	_add_box_to(root, Vector3(0.62, 0.015, 0.32), Vector3(0, -0.02, 0), _mat_black, false)
-	for i in 4:
-		_add_box_to(root, Vector3(0.58, 0.012, 0.035), Vector3(0, -0.031, -0.105 + i * 0.07), _mat_metal, false)
+	var grille := _office_model(preload("res://assets/models/office/grille.glb"), Vector3(x, ROOM_H, z), rot_y)
+	grille.rotate_object_local(Vector3.RIGHT, PI * .5)
+	grille.scale = Vector3(.72 / .66, .42 / .36, 1)
 
 
 func _add_troffer(pos: Vector3, size: Vector2, rot_y: float, on := true) -> void:
-	var root := _make_holder(pos, rot_y)
-	_add_box_to(root, Vector3(size.x + 0.16, 0.04, size.y + 0.16), Vector3.ZERO, _mat_metal_dark, false)
-	_add_box_to(root, Vector3(size.x, 0.018, size.y), Vector3(0, -0.028, 0), _mat_tube_on if on else _mat_tube_off, false)
+	var fixture := _office_model(preload("res://assets/models/office/troffer.glb"), pos, rot_y, {"tube": _mat_tube_on if on else _mat_tube_off})
+	fixture.scale = Vector3((size.x + .16) / 1.36, 1, (size.y + .16) / .76)
 
 
 func _make_holder(pos: Vector3, rot_y := 0.0) -> Node3D:
@@ -1964,12 +1976,8 @@ func _add_calendar(pos: Vector3, rot_y: float, width := 0.42, height := 0.56) ->
 
 
 func _add_vent(pos: Vector3, rot_y: float, width := 0.6, height := 0.3) -> void:
-	var root := _make_holder(pos, rot_y)
-	_add_box_to(root, Vector3(width + 0.06, height + 0.06, 0.035), Vector3(0, 0, 0.0175), _mat_metal_dark, false)
-	_add_box_to(root, Vector3(width, height, 0.02), Vector3(0, 0, 0.04), _mat_black, false)
-	for i in 5:
-		var sy := -height * 0.5 + height * (float(i) + 0.5) / 5.0
-		_add_box_to(root, Vector3(width - 0.06, 0.022, 0.02), Vector3(0, sy, 0.052), _mat_metal, false)
+	var grille := _office_model(preload("res://assets/models/office/grille.glb"), pos, rot_y)
+	grille.scale = Vector3((width + .06) / .66, (height + .06) / .36, 1)
 
 
 func _add_fire_extinguisher(pos: Vector3, rot_y: float) -> void:
@@ -2080,31 +2088,6 @@ func _add_cardboard_box(pos: Vector3, size: Vector3, rot_y := 0.0) -> void:
 	_add_box_to(root, Vector3(size.x * 0.34, size.y * 0.22, 0.006), Vector3(0, size.y * 0.55, size.z * 0.5 + 0.004), _mat_paper, false)
 
 
-func _add_bookcase(pos: Vector3, rot_y: float, width := 1.1, height := 1.75) -> void:
-	var root := _make_holder(pos, rot_y)
-	var depth := 0.34
-	_add_box_to(root, Vector3(width, height, 0.04), Vector3(0, height * 0.5, -depth * 0.5 + 0.02), _mat_wood_dark, false)
-	_add_box_to(root, Vector3(width, 0.05, depth), Vector3(0, height - 0.025, 0), _mat_wood, false)
-	_add_box_to(root, Vector3(width, 0.06, depth), Vector3(0, 0.03, 0), _mat_wood_dark, false)
-	for sx in [-width * 0.5 + 0.025, width * 0.5 - 0.025]:
-		_add_box_to(root, Vector3(0.05, height, depth), Vector3(sx, height * 0.5, 0), _mat_wood, false)
-	_add_collision_box(root, Vector3(width, height, depth), Vector3(0, height * 0.5, 0))
-	var shelf_ys := [0.06, 0.48, 0.9, 1.32]
-	for i in shelf_ys.size():
-		var sy: float = shelf_ys[i]
-		if sy > height - 0.15:
-			continue
-		_add_box_to(root, Vector3(width - 0.1, 0.03, depth - 0.04), Vector3(0, sy, 0.01), _mat_wood, false)
-		if i == 3:
-			continue
-		for b in 7:
-			var bx := -width * 0.5 + 0.11 + b * ((width - 0.22) / 7.0)
-			var bh := 0.26 + 0.04 * float((b + i) % 3)
-			var bw := 0.045 + 0.012 * float((b * 2 + i) % 3)
-			var mat: Material = _mat_binders[(b + i * 2) % _mat_binders.size()]
-			_add_box_to(root, Vector3(bw, bh, 0.2), Vector3(bx + sin(float(b * 3 + i)) * 0.01, sy + 0.015 + bh * 0.5, 0.02), mat, false)
-
-
 func _add_cork_board(pos: Vector3, rot_y: float, board_size: Vector2, papers := 6, cols := 3) -> void:
 	var root := _make_holder(pos, rot_y)
 	var thickness := 0.05
@@ -2145,13 +2128,13 @@ func _add_bench(pos: Vector3, rot_y := 0.0, width := 2.0, with_back := true) -> 
 	_add_collision_box(_make_holder(pos, rot_y), Vector3(width, .45, .5), Vector3(0, .225, 0))
 
 
-func _add_locker_bank(pos: Vector3, angle: float, pitch := .72) -> void:
+func _add_locker_bank(pos: Vector3, angle: float, count: int) -> void:
+	const PITCH := .72
 	var bank := _make_holder(pos, angle)
-	_add_box_to(bank, Vector3(4 * pitch, 1.8, .5), Vector3(0, .9, -.25), _mat_metal)
-	for i in 4:
-		var center := Vector3((i - 1.5) * pitch, 0, .013)
-		var door := _office_model(preload("res://assets/models/office/locker_door.glb"), center, 0, {}, bank)
-		door.scale.x = pitch / .72
+	_add_box_to(bank, Vector3(count * PITCH, 1.8, .5), Vector3(0, .9, -.25), _mat_metal)
+	for i in count:
+		var center := Vector3((i - (count - 1) * .5) * PITCH, 0, .013)
+		_office_model(preload("res://assets/models/office/locker_door.glb"), center, 0, {}, bank)
 
 
 func _add_coat_rack(pos: Vector3) -> void:
