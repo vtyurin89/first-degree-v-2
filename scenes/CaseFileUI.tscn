@@ -1,7 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/CaseDocumentViewer.gd" id="1"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/paper-slide.wav" id="2_turn"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/folder-open.wav" id="3_open"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/folder-close.wav" id="4_close"]
 
 [node name="CaseFileUI" type="Control"]
 layout_mode = 3
@@ -11,4 +13,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
+open_sound = ExtResource("3_open")
 turn_sound = ExtResource("2_turn")
+close_sound = ExtResource("4_close")

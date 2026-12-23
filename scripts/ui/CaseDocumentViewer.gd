@@ -16,6 +16,7 @@ const TEXT_WIDTH := 374
 const TABS_PER_BANK := 6
 
 @export var current_document: DocumentData
+@export var open_sound: AudioStream
 @export var turn_sound: AudioStream
 @export var close_sound: AudioStream
 var current_page_index := 0
@@ -55,6 +56,8 @@ func open_document(doc: DocumentData) -> void:
 	var mark: Vector2i = _bookmarks.get(_key(), Vector2i.ZERO)
 	current_page_index = clampi(mark.x, 0, doc.pages.size() - 1)
 	spread = mark.y
+	if not visible:
+		_sound(open_sound)
 	show()
 	_refresh()
 
@@ -78,7 +81,8 @@ func _sound(stream: AudioStream) -> void:
 	player.stream = stream
 	player.process_mode = PROCESS_MODE_ALWAYS
 	player.finished.connect(player.queue_free)
-	add_child(player)
+	# Let the cover finish even if the inventory is dismissed immediately.
+	get_tree().root.add_child(player)
 	player.play()
 
 
