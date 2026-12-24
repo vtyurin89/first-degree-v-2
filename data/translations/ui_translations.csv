@@ -75,6 +75,7 @@
 "SETTINGS_SKIP_PROLOGUE","Skip prologue","Пропустить пролог"
 "SETTINGS_SKIP_HINT","New games will start in the office without the intro.","Новая игра начнётся сразу в отделе, без вступления."
 "CONTROLS_MOVE","Move","Движение"
+"CONTROLS_SPRINT","Run (hold)","Бег (удерживать)"
 "CONTROLS_LOOK","Look around","Обзор"
 "CONTROLS_INTERACT","Interact","Взаимодействие"
 "CONTROLS_ADVANCE","Continue dialogue","Продолжить диалог"

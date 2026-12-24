@@ -9,12 +9,13 @@ const FOOTSTEP_STREAMS := [
 ]
 
 @export var speed := 4.0
+@export var sprint_speed := 6.0
 # Radians per unscaled mouse unit, calibrated to the original Full HD turn rate.
 @export var mouse_sensitivity := 0.0015
 @export var gravity := 18.0
 @export var interact_range := 3.2
 @export var step_distance := 1.55
-@export var footstep_volume_db := -3.0
+@export var footstep_volume_db := -12.0
 
 var _look_enabled := true
 var _footstep_audio: AudioStreamPlayer
@@ -69,13 +70,15 @@ func _physics_process(delta: float) -> void:
 	var start_position := global_position
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
-	velocity.x = direction.x * speed
-	velocity.z = direction.z * speed
+	var sprinting := Input.is_action_pressed("sprint") and not direction.is_zero_approx()
+	var movement_speed := sprint_speed if sprinting else speed
+	velocity.x = direction.x * movement_speed
+	velocity.z = direction.z * movement_speed
 	move_and_slide()
-	_update_footsteps(start_position)
+	_update_footsteps(start_position, sprinting)
 
 
-func _update_footsteps(start_position: Vector3) -> void:
+func _update_footsteps(start_position: Vector3, sprinting := false) -> void:
 	if GameManager.current_state != GameManager.GameState.EXPLORATION_3D:
 		_footstep_moving = false
 		_step_distance_walked = 0.0
@@ -87,13 +90,14 @@ func _update_footsteps(start_position: Vector3) -> void:
 		_footstep_moving = false
 		_step_distance_walked = 0.0
 		return
+	var stride := step_distance * (1.16 if sprinting else 1.0)
 	if not _footstep_moving:
 		# Start the first step after half a stride so it lands naturally.
-		_step_distance_walked = step_distance * 0.45
+		_step_distance_walked = stride * 0.45
 		_footstep_moving = true
 	_step_distance_walked += moved
-	while _step_distance_walked >= step_distance:
-		_step_distance_walked -= step_distance
+	while _step_distance_walked >= stride:
+		_step_distance_walked -= stride
 		_play_footstep()
 
 

@@ -211,6 +211,7 @@ func _build() -> void:
 	_pages.add_child(_controls_page)
 
 	_add_control_row("WASD / ARROWS", "CONTROLS_MOVE")
+	_add_control_row("SHIFT", "CONTROLS_SPRINT")
 	_add_control_row("MOUSE", "CONTROLS_LOOK")
 	_add_control_row("E", "CONTROLS_INTERACT")
 	_add_control_row("SPACE / ENTER", "CONTROLS_ADVANCE")
