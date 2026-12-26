@@ -1,0 +1,140 @@
+extends Node3D
+
+const P := preload("res://scripts/world/WorldPalette.gd")
+const HALF := PI * .5
+const DOOR_W := 1.18
+const DOOR_H := 2.15
+var _materials := {}
+var _batches := {}
+var _cube := BoxMesh.new()
+
+
+# A module owns a compound collider and its own batches, so it can be moved as a unit.
+func zone(id: String, origin := Vector3.ZERO, yaw := 0.0, parent: Node3D = self) -> StaticBody3D:
+	var root := StaticBody3D.new()
+	root.name = id
+	root.position = origin
+	root.rotation.y = yaw
+	parent.add_child(root)
+	return root
+
+
+func material(color: Color, glow := false) -> StandardMaterial3D:
+	var key := color.to_html() + str(glow)
+	if not _materials.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = .86
+		if glow:
+			mat.emission_enabled = true
+			mat.emission = color
+			mat.emission_energy_multiplier = 1.4
+		if color.a < 1:
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_materials[key] = mat
+	return _materials[key]
+
+
+func solid(root: StaticBody3D, pos: Vector3, size: Vector3, rotation := Vector3.ZERO) -> void:
+	var shape := CollisionShape3D.new()
+	var bounds := BoxShape3D.new()
+	bounds.size = size
+	shape.shape = bounds
+	shape.position = pos
+	shape.rotation = rotation
+	root.add_child(shape)
+
+
+func box(root: StaticBody3D, pos: Vector3, size: Vector3, color: Color, collide := false, rotation := Vector3.ZERO, glow := false) -> void:
+	if collide:
+		solid(root, pos, size, rotation)
+	var mat := material(color, glow)
+	if not _batches.has(root):
+		_batches[root] = {}
+	if not _batches[root].has(mat):
+		_batches[root][mat] = []
+	_batches[root][mat].append(Transform3D(Basis.from_euler(rotation) * Basis.from_scale(size), pos))
+
+
+func bake() -> void:
+	for root in _batches:
+		for mat in _batches[root]:
+			var instances: Array = _batches[root][mat]
+			var mesh := MultiMesh.new()
+			mesh.mesh = _cube
+			mesh.transform_format = MultiMesh.TRANSFORM_3D
+			mesh.instance_count = instances.size()
+			for i in instances.size():
+				mesh.set_instance_transform(i, instances[i])
+			var group := MultiMeshInstance3D.new()
+			group.multimesh = mesh
+			group.material_override = mat
+			if mat.emission_enabled or mat.albedo_color.a < 1:
+				group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(group)
+	_batches.clear()
+
+
+func lamp(root: Node3D, pos: Vector3, color: Color, energy: float, reach: float, shadows := false) -> OmniLight3D:
+	var light := OmniLight3D.new()
+	light.position = pos
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = reach
+	light.omni_attenuation = 1.25
+	light.shadow_enabled = shadows
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 42
+	light.distance_fade_length = 18
+	root.add_child(light)
+	return light
+
+
+func sign_label(root: Node3D, pos: Vector3, title: String, height: float, color := P.COLD_WHITE, yaw := 0.0) -> void:
+	var label := Label3D.new()
+	label.position = pos
+	label.rotation.y = yaw
+	label.text = title
+	label.font = preload("res://assets/fonts/PTSans-Bold.ttf")
+	label.font_size = 96
+	label.pixel_size = height / 96
+	label.modulate = color
+	label.outline_size = 0
+	label.double_sided = false
+	root.add_child(label)
+
+
+func closed_door(root: StaticBody3D, pos: Vector3, yaw := 0.0, color := P.DOOR_WOOD) -> void:
+	var basis := Basis(Vector3.UP, yaw)
+	var rot := Vector3.UP * yaw
+	box(root, pos + basis * Vector3(0,1.08,.035), Vector3(1.12,2.16,.08), P.COAL, false, rot)
+	box(root, pos + basis * Vector3(0,1.04,.08), Vector3(.99,2.08,.04), color, false, rot)
+	box(root, pos + basis * Vector3(.37,1,.13), Vector3(.08,.12,.07), P.METAL_LIGHT, false, rot)
+
+
+func doorway(root: StaticBody3D, id: String, pos: Vector3, callback := Callable()) -> Door3D:
+	var door := Door3D.new()
+	door.interact_id = id
+	door.name = id.get_slice(":", 1).to_pascal_case()
+	door.position = pos
+	door.width = DOOR_W
+	door.follow_leaf = true
+	door.interaction = callback
+	if not callback.is_valid():
+		door.state_key = id
+		door.rotation.y = PI
+	else:
+		# Solid residential leaf rather than an office vision panel.
+		door.leaf_visual = Node3D.new()
+		for part in [[Vector3(.5,1.075,0),Vector3(1,2.15,.06),P.WOOD], [Vector3(.87,1,.07),Vector3(.09,.16,.08),P.CHROME], [Vector3(.5,1.5,.04),Vector3(.032,.032,.025),P.METAL_LIGHT]]:
+			var piece := MeshInstance3D.new()
+			piece.mesh = _cube
+			piece.position = part[0]
+			piece.scale = part[1]
+			piece.material_override = material(part[2])
+			door.leaf_visual.add_child(piece)
+	root.add_child(door)
+	for side in [-1,1]:
+		box(root, pos + Vector3(side * (DOOR_W / 2 + .04),1.1,0), Vector3(.08,2.2,.26), P.METAL_DARK)
+	box(root, pos + Vector3(0,2.19,0), Vector3(DOOR_W,.08,.26), P.METAL_DARK)
+	return door

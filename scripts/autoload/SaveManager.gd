@@ -226,6 +226,10 @@ func _restore_player(data: SaveData) -> void:
 	var player = get_tree().get_first_node_in_group("player")
 	if player is Node3D:
 		player.global_position = data.player_position
+		if player is PlayerController3D and data.game_state.has("block_look"):
+			var look: Vector2 = data.game_state.block_look
+			player.rotation.y = look.x
+			player.head.rotation.x = look.y
 
 
 func _build_save_data(slot_id: String, display_name: String) -> SaveData:
@@ -246,6 +250,8 @@ func _build_save_data(slot_id: String, display_name: String) -> SaveData:
 	if player is Node3D:
 		data.has_player_position = true
 		data.player_position = player.global_position
+		if data.last_scene_path == GameManager.SCENE_BLOCK and player is PlayerController3D:
+			data.game_state["block_look"] = Vector2(player.rotation.y, player.head.rotation.x)
 	return data
 
 
@@ -263,6 +269,8 @@ func _chapter_title(scene_path: String) -> String:
 		return tr("CHAPTER_INTERROGATION")
 	if scene_path == GameManager.SCENE_STATION:
 		return tr("CHAPTER_STATION")
+	if scene_path == GameManager.SCENE_BLOCK:
+		return tr("CHAPTER_BLOCK")
 	if scene_path == GameManager.SCENE_OFFICE:
 		return tr("CHAPTER_OFFICE")
 	if scene_path == GameManager.SCENE_PROLOGUE:

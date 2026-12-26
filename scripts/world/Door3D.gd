@@ -16,6 +16,9 @@ class_name Door3D
 @export var double_leaf := false
 
 var leaf_visual: Node3D
+var interaction: Callable
+var follow_leaf := false
+var state_key := ""
 
 var _hinge: Node3D
 var _trigger: TriggerInteractable3D
@@ -33,6 +36,11 @@ func _ready() -> void:
 		add_child(opposite)
 	_build_animation()
 	_build_interactable()
+	if state_key != "" and GameManager.world_state.get(state_key, false) and not locked:
+		_is_open = true
+		_anim.play("swing")
+		_anim.seek(.45, true)
+		_anim.pause()
 
 
 func toggle() -> void:
@@ -46,6 +54,8 @@ func open() -> void:
 	if locked or _is_open:
 		return
 	_is_open = true
+	if state_key != "":
+		GameManager.world_state[state_key] = true
 	_anim.play("swing")
 
 
@@ -53,6 +63,8 @@ func close() -> void:
 	if not _is_open:
 		return
 	_is_open = false
+	if state_key != "":
+		GameManager.world_state.erase(state_key)
 	_anim.play_backwards("swing")
 
 
@@ -242,10 +254,22 @@ func _build_interactable() -> void:
 	area.interaction_size = Vector3(width * 2.0 if double_leaf else maxf(width, 1.0), 2.2, 0.9)
 	area.highlight_root = self
 	area.position = Vector3(0, 1.1, 0)
-	add_child(area)
+	if follow_leaf:
+		area.interaction_size = Vector3(width, height, thickness + .055)
+		area.position = Vector3(width * .5, height * .5, 0)
+		area.highlight_root = _hinge
+		_hinge.add_child(area)
+	else:
+		add_child(area)
+	if interaction.is_valid() or follow_leaf:
+		area.highlight_enabled = true
+		area.allow_primary_click = true
 
 
 func _on_triggered(_player) -> void:
 	if locked:
+		return
+	if interaction.is_valid():
+		interaction.call(interact_id)
 		return
 	toggle()

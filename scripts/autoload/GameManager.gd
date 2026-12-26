@@ -14,7 +14,7 @@ signal resistance_changed(value: int)
 signal flags_changed(flag: String)
 signal cigarettes_changed(value: int)
 
-enum GameState { MAIN_MENU, EXPLORATION_3D, DIALOGUE_VN, INTERROGATION, INVENTORY, PAUSED, COMPUTER }
+enum GameState { MAIN_MENU, EXPLORATION_3D, DIALOGUE_VN, INTERROGATION, INVENTORY, PAUSED, COMPUTER, TRAVEL }
 
 const MAX_ENERGY := 10
 const DEFAULT_ENERGY := 4
@@ -26,6 +26,14 @@ const COFFEE_USES_PER_CHAPTER := 1
 const SCENE_PROLOGUE := "res://scenes/Prologue.tscn"
 const SCENE_OFFICE := "res://scenes/Office3D.tscn"
 const SCENE_STATION := "res://scenes/world/PoliceStationFloor.tscn"
+const SCENE_BLOCK := "res://scenes/world/ResidentialBlock.tscn"
+const LOCATIONS := {"station": SCENE_STATION, "anna_block": SCENE_BLOCK}
+const EXITS := {
+	"door:entrance": ["anna_block", "bus_stop"],
+	"dev:station": ["station", "reception"],
+}
+var arrival := ""
+var world_state: Dictionary = {}
 const SCENE_INTERROGATION := "res://scenes/Interrogation.tscn"
 const SCENE_EPILOGUE := "res://scenes/Epilogue.tscn"
 const SCENE_MAIN_MENU := "res://scenes/MainMenu.tscn"
@@ -82,6 +90,8 @@ func reset_run() -> void:
 	clicked_urls.clear()
 	locked_meta_lines.clear()
 	flags.clear()
+	world_state.clear()
+	arrival = ""
 	SuspectProfileManager.reset_all()
 	NotebookManager.reset_all()
 	DiscoveryEventManager.reset_all()
@@ -111,6 +121,7 @@ func capture_state() -> Dictionary:
 		"clicked_urls": clicked_urls.duplicate(true),
 		"locked_meta_lines": locked_meta_lines.duplicate(true),
 		"flags": flags.duplicate(true),
+		"world_state": world_state.duplicate(true),
 		"suspect_profiles": SuspectProfileManager.snapshot(),
 		"notebook_entries": NotebookManager.snapshot(),
 		"triggered_discoveries": DiscoveryEventManager.snapshot(),
@@ -150,6 +161,8 @@ func restore_state(data: Dictionary) -> void:
 	else:
 		locked_meta_lines = {}
 	var flags_data = data.get("flags", {})
+	world_state = data.get("world_state", {}).duplicate(true)
+	arrival = ""
 	if flags_data is Dictionary:
 		flags = flags_data.duplicate(true)
 	else:
@@ -166,7 +179,7 @@ func restore_state(data: Dictionary) -> void:
 	var triggered = data.get("triggered_discoveries", {})
 	DiscoveryEventManager.restore(triggered if triggered is Dictionary else {})
 	var restored_state := int(data.get("current_state", GameState.EXPLORATION_3D))
-	if restored_state in [GameState.PAUSED, GameState.MAIN_MENU, GameState.INVENTORY, GameState.COMPUTER]:
+	if restored_state in [GameState.PAUSED, GameState.MAIN_MENU, GameState.INVENTORY, GameState.COMPUTER, GameState.TRAVEL]:
 		restored_state = GameState.EXPLORATION_3D
 	set_state(restored_state)
 	energy_changed.emit(player_energy)
@@ -394,6 +407,20 @@ func apply_choice(choice) -> void:
 		adjust_trust(choice.weller_trust_delta)
 	if choice.unlock_trait != "":
 		unlock_trait(choice.unlock_trait)
+
+
+func travel(exit_id: String) -> void:
+	if _transitioning or get_tree().paused or current_state != GameState.EXPLORATION_3D or not EXITS.has(exit_id):
+		return
+	var route: Array = EXITS[exit_id]
+	arrival = route[1]
+	set_state(GameState.TRAVEL)
+	# Hold both controllers through the fade, including any held movement key.
+	get_tree().paused = true
+	await change_scene(LOCATIONS[route[0]], .45)
+	get_tree().paused = false
+	arrival = ""
+	set_state(GameState.EXPLORATION_3D)
 
 
 func change_scene(path: String, fade_time: float = 0.6) -> void:

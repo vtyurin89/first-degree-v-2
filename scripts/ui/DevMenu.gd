@@ -109,6 +109,15 @@ func _build() -> void:
 	_close_button.focus_mode = Control.FOCUS_ALL
 	_close_button.pressed.connect(func() -> void: closed.emit())
 	footer.add_child(_close_button)
+	if get_tree().current_scene.scene_file_path == GameManager.SCENE_BLOCK:
+		var back := Button.new()
+		back.name = "ReturnStation"
+		back.text = "DEV_RETURN_STATION"
+		back.theme_type_variation = UITheme.BUTTON
+		back.pressed.connect(func():
+			closed.emit()
+			GameManager.travel("dev:station"))
+		footer.add_child(back)
 
 
 func _build_portrait_preview(box: VBoxContainer) -> void:

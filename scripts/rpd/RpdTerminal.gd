@@ -50,6 +50,7 @@ func open(camera: Camera3D) -> void:
 	get_tree().paused = true
 	if not _screen:
 		_build()
+		_restore_navigation()
 	_closing = false
 	_screen.modulate.a = 0
 	show()
@@ -75,12 +76,42 @@ func close() -> void:
 	if not visible or _closing:
 		return
 	_closing = true
+	_store_navigation()
 	_sound("close")
 	_transition.kill()
 	_transition = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_transition.tween_property(_screen, "modulate:a", 0.0, .18)
 	_transition.tween_property(_camera, "fov", _fov, .36)
 	_transition.chain().tween_callback(_restore)
+
+
+func _store_navigation() -> void:
+	var state := {"active": active, "pages": {}}
+	for i in pages.size():
+		var page := pages[i]
+		var fields := {}
+		for key in ["selected", "query", "draft", "folder"]:
+			if key in page:
+				fields[key] = page.get(key)
+		if page is Archive:
+			fields["index"] = page._viewer.index
+			fields["zoom"] = page._viewer.zoom
+		state.pages[TABS[i]] = fields
+	GameManager.world_state["rpd"] = state
+
+
+func _restore_navigation() -> void:
+	var state: Dictionary = GameManager.world_state.get("rpd", {})
+	active = clampi(state.get("active", 0), 0, pages.size() - 1)
+	for i in pages.size():
+		var page := pages[i]
+		var fields: Dictionary = state.get("pages", {}).get(TABS[i], {})
+		for key in ["selected", "query", "draft", "folder"]:
+			if fields.has(key) and key in page:
+				page.set(key, fields[key])
+		if page is Archive:
+			page._viewer.index = fields.get("index", 0)
+			page._viewer.zoom = fields.get("zoom", 1.0)
 
 
 func _restore() -> void:

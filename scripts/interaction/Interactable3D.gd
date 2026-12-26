@@ -93,8 +93,9 @@ func _find_highlight_meshes() -> Array[MeshInstance3D]:
 	if _volume == null:
 		return result
 	var margin := Vector3(0.4, 0.4, 0.4)
-	var volume_min := _volume.global_position - interaction_size * 0.5 - margin
-	var volume_max := _volume.global_position + interaction_size * 0.5 + margin
+	var bounds := _volume.global_transform * AABB(-interaction_size * .5, interaction_size)
+	var volume_min := bounds.position - margin
+	var volume_max := bounds.end + margin
 	for node in highlight_root.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		if mesh == null or mesh == _proxy:

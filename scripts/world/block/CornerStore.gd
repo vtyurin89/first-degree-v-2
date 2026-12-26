@@ -1,0 +1,87 @@
+extends "res://scripts/world/block/BlockKit.gd"
+
+const TITLE := "MILLER'S FOOD & LIQUOR"
+const WIDTH := 7.6
+const DEPTH := 6.4
+const HEIGHT := 3.15
+const ENTRY := -1.6
+
+
+func _ready() -> void:
+	_front()
+	_sales_floor()
+	_fittings()
+	bake()
+
+
+func _front() -> void:
+	var front := zone("Storefront")
+	for side: float in [-1, 1]:
+		var edge := WIDTH * .5 * side
+		var jamb := ENTRY + side * DOOR_W * .5
+		var w := absf(edge - jamb)
+		var x := (edge + jamb) * .5
+		box(front, Vector3(x,.26,0), Vector3(w,.52,.18), P.GRIME_GREEN, true)
+		box(front, Vector3(x,1.48,0), Vector3(w,1.92,.035), Color(P.GLASS_TINT,.115), true)
+		for i in ceili(w / .4):
+			box(front, Vector3(jamb + side*i*.4,1.48,.04), Vector3(.022,1.92,.03), P.METAL_DARK)
+		box(front, Vector3(x,1.1,.05), Vector3(w,.04,.04), P.METAL_DARK)
+		box(front, Vector3(edge-side*.08,1.24,0), Vector3(.16,2.48,.24), P.METAL_DARK)
+	box(front, Vector3(ENTRY,2.3,0), Vector3(DOOR_W,.3,.12), P.METAL_DARK,true)
+	box(front, Vector3(0,(HEIGHT+2.44)*.5,0), Vector3(WIDTH,HEIGHT-2.44,.34), P.BURGUNDY,true)
+	box(front, Vector3(0,HEIGHT,.35), Vector3(WIDTH+.18,.13,1.2), P.METAL_DARK)
+	sign_label(front, Vector3(0,2.8,.181), TITLE, .49)
+	box(front, Vector3(.15,2,.09), Vector3(1.92,.39,.08), P.COAL)
+	sign_label(front,Vector3(.15,2,.14),"OPEN 24 HOURS",.2,P.SODIUM)
+	for i in 2:
+		box(front,Vector3(2.32+i*.73,1.31,.08), Vector3(.6,.86,.02), P.PAPER_AGED if i==0 else P.GRIME_GREEN)
+	box(front,Vector3(0,2.4,.72),Vector3(6.7,.072,.11),P.STORE_LIGHT,false,Vector3.ZERO,true)
+	lamp(front,Vector3(.4,2.23,.84),P.STORE_LIGHT,2.35,5.3)
+	# Swing out to the pavement to leave the cross-aisle clear at the checkout.
+	var door := doorway(front,"block:shop",Vector3(ENTRY,0,0))
+	door.rotation.y = 0
+
+
+func _sales_floor() -> void:
+	var hall := zone("SalesFloor")
+	box(hall,Vector3(0,-.12,-DEPTH*.5),Vector3(WIDTH,.24,DEPTH),P.COLD_GREY,true)
+	box(hall,Vector3(0,HEIGHT+.08,-DEPTH*.5),Vector3(WIDTH,.16,DEPTH),P.WALL_MAIN,true)
+	for side in [-1,1]:
+		box(hall,Vector3(side*(WIDTH*.5-.08),HEIGHT*.5,-DEPTH*.5),Vector3(.16,HEIGHT,DEPTH),P.WALL_LOWER,true)
+	box(hall,Vector3(0,HEIGHT*.5,-DEPTH),Vector3(WIDTH,HEIGHT,.2),P.WALL_MAIN,true)
+	var service := zone("Stockroom",Vector3(-WIDTH*.5,0,-DEPTH))
+	box(service,Vector3(1,1.5,1.5),Vector3(2,3,.15),P.WALL_DARK,true)
+	box(service,Vector3(2,1.5,.75),Vector3(.15,3,1.5),P.WALL_DARK,true)
+	closed_door(service,Vector3(1,0,1.58),0,P.METAL)
+	for x in [-1.9,1.9]:
+		for z in [-1.5,-4.75]:
+			box(hall, Vector3(x,HEIGHT-.09,z),Vector3(2.3,.1,.37),P.STORE_LIGHT,false,Vector3.ZERO,true)
+			lamp(hall,Vector3(x,HEIGHT-.34,z),P.STORE_LIGHT,2.35,5.2)
+
+
+func _fittings() -> void:
+	var fixtures := zone("Merchandise")
+	# Checkout, tobacco cabinet and security camera.
+	box(fixtures,Vector3(-2.42,.5,-2.35),Vector3(.6,1,2.4),P.WOOD,true)
+	box(fixtures,Vector3(-2.42,1.03,-2.35),Vector3(.68,.08,2.48),P.PAPER_AGED)
+	box(fixtures,Vector3(-2.4,1.2,-1.7),Vector3(.43,.26,.45),P.PLASTIC_BEIGE)
+	box(fixtures,Vector3(-3.57,1.6,-2.37),Vector3(.17,1.35,2.12),P.METAL)
+	for i in 6:
+		box(fixtures,Vector3(-3.47,1.07+i*.21,-2.37),Vector3(.06,.14,2),P.PAPER_SHADE)
+	box(fixtures,Vector3(3.36,2.86,-.42),Vector3(.21,.17,.41),P.COAL,false,Vector3(-.42,.8,0))
+	for x in [-.54,1.25]:
+		box(fixtures,Vector3(x,.63,-3.12),Vector3(.14,1.26,2.55),P.METAL_LIGHT)
+		solid(fixtures,Vector3(x,.63,-3.12),Vector3(.64,1.26,2.55))
+		for i in 4:
+			box(fixtures,Vector3(x,.13+i*.36,-3.12),Vector3(.64,.085,2.55),P.PLASTIC_BEIGE)
+	var back := -DEPTH+.39
+	box(fixtures,Vector3(.9,1.07,back),Vector3(4.8,2.14,.57),P.METAL_DARK,true)
+	for i in 4:
+		var x := -.9+i*1.2
+		box(fixtures,Vector3(x,1.1,back+.3),Vector3(1.1,1.78,.05),P.DOOR_GLASS)
+		box(fixtures,Vector3(x,1.95,back+.335),Vector3(1,.055,.025),P.STORE_LIGHT,false,Vector3.ZERO,true)
+		box(fixtures,Vector3(x-.45,1,back+.37),Vector3(.035,.64,.08),P.BLACK)
+	var shelf_x := WIDTH/2-.38
+	solid(fixtures,Vector3(shelf_x,1,-3.15),Vector3(.45,2,3.35))
+	for i in 6:
+		box(fixtures,Vector3(shelf_x,.16+i*.36,-3.15),Vector3(.45,.085,3.35),P.WOOD)

@@ -89,7 +89,8 @@ var _finishes: Dictionary
 
 
 func _ready() -> void:
-	GameManager.set_state(GameManager.GameState.EXPLORATION_3D)
+	if GameManager.arrival.is_empty():
+		GameManager.set_state(GameManager.GameState.EXPLORATION_3D)
 	player.position = OFFICE_START
 	player.rotation.y = atan2(OFFICE_START.x - WELLER_FEET.x, OFFICE_START.z - WELLER_FEET.z)
 	_build_materials()
@@ -103,7 +104,11 @@ func _ready() -> void:
 	_build_audio_zones()
 	_build_interactables()
 	_build_hud()
-	_build_hangover()
+	if GameManager.arrival == "reception":
+		player.position = Vector3(0, .04, -5.65)
+		player.rotation.y = PI
+	else:
+		_build_hangover()
 	LocalizationManager.locale_changed.connect(_on_locale_changed)
 	SaveManager.load_completed.connect(_check_office_spawn)
 	var interactor := player.get_node_or_null("Interactor")
@@ -1319,7 +1324,9 @@ func _wall_box(size: Vector3, pos: Vector3, material: Material) -> void:
 func _add_door(interact_id: String, pos: Vector3, rotation_y: float, sign_text := "") -> void:
 	var door := Door3D.new()
 	door.interact_id = interact_id
-	door.locked = interact_id in ["door:entrance", "door:outside_stairs", "door:personnel", "door:restroom"]
+	door.locked = interact_id in ["door:outside_stairs", "door:personnel", "door:restroom"]
+	if interact_id == "door:entrance":
+		door.interaction = GameManager.travel
 	if interact_id == "door:int3":
 		door.name = "Interview103Door"
 	elif interact_id == "door:greenway":
@@ -1333,6 +1340,8 @@ func _add_door(interact_id: String, pos: Vector3, rotation_y: float, sign_text :
 	door.position = pos
 	door.rotation.y = rotation_y
 	add_child(door)
+	if door.double_leaf:
+		door._trigger.prompt_key = "PROMPT_LEAVE_STATION"
 	var frame := _make_holder(pos, rotation_y)
 	var depth := T_INT if is_equal_approx(pos.z, 1.5) or interact_id == "door:int2" else T_THICK
 	# The inner lip covers the wall ends; the posts stop below the lintel.

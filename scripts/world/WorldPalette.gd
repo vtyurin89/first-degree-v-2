@@ -1,6 +1,18 @@
 extends RefCounted
 class_name WorldPalette
 
+# Residential block, permanent night.
+const NIGHT_SKY := Color("101621")
+const NIGHT_FILL := Color("889bb8")
+const NIGHT_HAZE := Color("44536a")
+const OLD_BRICK := Color("724d45")
+const DARK_BRICK := Color("583e3a")
+const ASPHALT := Color("383d43")
+const WINDOW_NIGHT := Color("19232d")
+const SODIUM := Color("ffc078")
+const STAIR_BULB := Color("e1c791")
+const STORE_LIGHT := Color("d0eae8")
+
 # Core art-direction palette from the First Degree style guide.
 const COAL := Color("#202225")
 const COLD_GREY := Color("#999B90")
