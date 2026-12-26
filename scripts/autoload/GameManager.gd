@@ -14,7 +14,7 @@ signal resistance_changed(value: int)
 signal flags_changed(flag: String)
 signal cigarettes_changed(value: int)
 
-enum GameState { MAIN_MENU, EXPLORATION_3D, DIALOGUE_VN, INTERROGATION, INVENTORY, PAUSED }
+enum GameState { MAIN_MENU, EXPLORATION_3D, DIALOGUE_VN, INTERROGATION, INVENTORY, PAUSED, COMPUTER }
 
 const MAX_ENERGY := 10
 const DEFAULT_ENERGY := 4
@@ -166,7 +166,7 @@ func restore_state(data: Dictionary) -> void:
 	var triggered = data.get("triggered_discoveries", {})
 	DiscoveryEventManager.restore(triggered if triggered is Dictionary else {})
 	var restored_state := int(data.get("current_state", GameState.EXPLORATION_3D))
-	if restored_state == GameState.PAUSED or restored_state == GameState.MAIN_MENU or restored_state == GameState.INVENTORY:
+	if restored_state in [GameState.PAUSED, GameState.MAIN_MENU, GameState.INVENTORY, GameState.COMPUTER]:
 		restored_state = GameState.EXPLORATION_3D
 	set_state(restored_state)
 	energy_changed.emit(player_energy)

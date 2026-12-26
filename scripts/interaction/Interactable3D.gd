@@ -11,6 +11,7 @@ enum InteractionType { PICKUP, INSPECT, TRIGGER }
 @export var interaction_offset := Vector3.ZERO
 @export var highlight_root: Node3D
 @export var highlight_enabled := false
+@export var allow_primary_click := false
 
 var is_focused := false
 

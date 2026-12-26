@@ -25,6 +25,7 @@ var _prompt_tween: Tween
 var _vnbox: VNBox
 var _billboards := {}
 var _interactor: PlayerInteractor
+var _computer: RpdTerminal
 var _locker_hinge: Node3D
 var _locker_open := false
 var _locker_action: Interactable3D
@@ -125,6 +126,8 @@ func _check_office_spawn(success: bool) -> void:
 
 func _handle_interact(_player: Node, id: String, prompt_key: String) -> void:
 	match id:
+		"anna_computer":
+			_computer.open(player.camera)
 		"anna_locker":
 			_toggle_locker()
 		"locker_brandy":
@@ -175,7 +178,7 @@ func _handle_interact(_player: Node, id: String, prompt_key: String) -> void:
 
 
 func _on_interact_focused(prompt_text: String, _screen_position: Vector2) -> void:
-	_prompt.text = "[E] " + prompt_text
+	_prompt.text = (tr("OS_MOUSE") if _interactor._focused.allow_primary_click else "[E]") + " " + prompt_text
 	_prompt.visible = true
 	if _prompt_tween != null and _prompt_tween.is_valid():
 		_prompt_tween.kill()
@@ -514,7 +517,11 @@ func _add_detective_desk(top: Vector3, plaque: String, setback: float, angle: fl
 	var root := _office_model(preload("res://assets/models/office/pedestal_desk.glb"), top)
 	_add_collision_box(root, Vector3(2, .77, 1), Vector3(0, -.385, 0))
 	_make_chair(top + Vector3(-.12, -.77, setback), angle)
-	_add_crt_monitor(top + Vector3(-.12, 0, -.12), 0, powered)
+	var crt_position := top + Vector3(-.12, 0, -.12)
+	if top == ANNA_DESK:
+		_add_terminal(crt_position)
+	else:
+		_add_crt_monitor(crt_position, 0, powered)
 	_add_keyboard(top + Vector3(-.12, 0, .29))
 	_office_model(preload("res://assets/models/office/mouse.glb"), top + Vector3(.19, 0, .29))
 	_add_desk_phone(top + Vector3(-.47, 0, .17), angle)
@@ -2039,6 +2046,27 @@ func _add_keyboard(pos: Vector3, rot_y := 0.0) -> void:
 
 func _add_desk_phone(pos: Vector3, rot_y := 0.0) -> void:
 	_office_model(preload("res://assets/models/office/desk_phone.glb"), pos, rot_y)
+
+
+func _add_terminal(pos: Vector3) -> void:
+	_computer = RpdTerminal.new()
+	add_child(_computer)
+	var screen := ShaderMaterial.new()
+	screen.shader = preload("res://shaders/rpd_crt.gdshader")
+	screen.set_shader_parameter("display", preload("res://assets/ui/rpd_crt.svg"))
+	screen.set_shader_parameter("tint", UIPalette.OS_DESK)
+	var monitor := _office_model(preload("res://assets/models/office/crt.glb"), pos, 0, {"screen_on": screen})
+	# Match the front housing and narrower rear tube, excluding the cable and desk.
+	var target := _make_interactable3d("anna_computer", "OS_USE", Interactable3D.InteractionType.TRIGGER, pos + Vector3(0,.243,.069), Vector3(.422,.348,.204))
+	var rear := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(.33,.26,.237)
+	rear.shape = box
+	rear.position.z = -.22
+	target._volume.add_child(rear)
+	target.highlight_enabled = true
+	target.highlight_root = monitor
+	target.allow_primary_click = true
 
 
 func _add_crt_monitor(pos: Vector3, rot_y := 0.0, powered := true) -> void:

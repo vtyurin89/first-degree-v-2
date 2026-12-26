@@ -7,11 +7,14 @@ var selected := ""
 
 
 func build() -> void:
-	heading(self, tr("OS_REGISTRY"))
-	var input := search_bar("OS_NAME_QUERY", draft, func(value): draft = value, _submit)
 	var record := repository.lookup(selected)
+	var title := row(self)
+	heading(title, tr("OS_REGISTRY"))
 	if record:
-		action(self, "‹   " + tr("OS_BACK"), _select.bind("")).size_flags_horizontal = SIZE_SHRINK_BEGIN
+		title.add_spacer(false)
+		action(title, "‹   " + tr("OS_BACK"), _select.bind(""))
+	var input := search_bar("OS_NAME_QUERY", draft, func(value): draft = value, _submit)
+	if record:
 		_show_record(list_body(), record)
 		return
 	selected = ""
@@ -46,11 +49,11 @@ func _select(id: String) -> void:
 
 
 func _show_record(body: Control, record: DatabaseRecord) -> void:
-	var header := row(panel(body, P.OS_PAPER, 14))
+	var header := row(panel(body, P.OS_PAPER, 11))
 	if record.portrait:
 		picture(header, record.portrait, Vector2(110, 140))
 	var info := column(header)
-	label(info, record.display_name(LocalizationManager.current_locale), 24, true)
+	label(info, record.display_name(LocalizationManager.current_locale), 24, true, P.OS_INK, true)
 	if record.status_key:
 		label(info, tr(record.status_key), 18, true, P.OS_MUTED)
 	field(info, "OS_DOB", record.birth_date)

@@ -59,8 +59,12 @@ func inspect(detail: String) -> void:
 
 
 func finish_reading() -> void:
-	if available() and viewed() and _data.get("study_on_read", false):
+	if available() and viewed() and can_finish_reading():
 		_complete()
+
+
+func can_finish_reading() -> bool:
+	return not studied() and _data.get("study_on_read", false) and not rows.is_empty()
 
 
 func _complete() -> void:

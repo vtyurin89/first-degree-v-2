@@ -3,7 +3,7 @@ class_name RpdPage
 
 signal cue(event: String)
 
-const P := UIPalette
+const P := preload("res://scripts/ui/UIPalette.gd")
 const BOLD := preload("res://assets/fonts/PTSans-Bold.ttf")
 const FILL := Control.SIZE_EXPAND_FILL
 const LIBRARY: CaseMaterialLibrary = preload("res://data/cases/materials.tres")
@@ -133,10 +133,14 @@ func search_bar(hint: String, draft: String, edit: Callable, submit: Callable) -
 	input.add_theme_font_size_override("font_size", 19)
 	bar.add_child(input)
 	input.text_changed.connect(edit)
-	input.text_submitted.connect(func(_text):
+	input.text_submitted.connect(func(text):
+		edit.call(text)
 		cue.emit("click")
 		submit.call())
-	action(bar, tr("OS_SEARCH"), submit).custom_minimum_size.x = 128
+	var search := action(bar, tr("OS_SEARCH"), func():
+		edit.call(input.text)
+		submit.call())
+	search.custom_minimum_size.x = 128
 	return input
 
 

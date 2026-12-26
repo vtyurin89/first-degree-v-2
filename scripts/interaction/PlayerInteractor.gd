@@ -93,12 +93,13 @@ func refresh_focus() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("interact"):
-		return
 	if GameManager.current_state != GameManager.GameState.EXPLORATION_3D:
 		return
 	var focused := _focused
 	if focused == null or not is_instance_valid(focused) or not focused.is_focused:
+		return
+	var click: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed
+	if not event.is_action_pressed("interact") and not (click and focused.allow_primary_click):
 		return
 	var target := _resolve_target(true)
 	if target != focused:
