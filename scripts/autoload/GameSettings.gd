@@ -14,6 +14,7 @@ var base_size: Vector2i
 
 var skip_prologue := false
 var dev_tools_enabled := true
+var controller := preload("res://scripts/exploration/ControllerSettings.gd").new()
 var menu_vhs := true
 var master_volume := 100
 var ambience_volume := 100
@@ -23,6 +24,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	base_size = get_window().content_scale_size
 	load_settings()
+	if dev_tools_enabled and OS.is_debug_build():
+		controller.load_local()
 
 
 func load_settings() -> void:

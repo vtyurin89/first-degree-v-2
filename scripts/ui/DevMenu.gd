@@ -101,6 +101,21 @@ func _build() -> void:
 	var footer := HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	box.add_child(footer)
+	var player := get_tree().get_first_node_in_group("player") as PlayerController3D
+	if player and OS.is_debug_build() and GameSettings.dev_tools_enabled:
+		var controller := Button.new()
+		controller.text = "CTRL_TITLE"
+		controller.theme_type_variation = UITheme.BUTTON
+		footer.add_child(controller)
+		controller.pressed.connect(func():
+			var page := preload("res://scripts/ui/DevController.gd").new()
+			page.player = player
+			box.hide()
+			panel.add_child(page)
+			page.back.connect(func():
+				page.queue_free()
+				box.show()
+				controller.grab_focus()))
 
 	_close_button = Button.new()
 	_close_button.text = tr("COMMON_CLOSE")

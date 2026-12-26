@@ -507,14 +507,30 @@ func _furnished_model(scene: PackedScene, overrides := {}) -> Node3D:
 	return model
 
 
-func _add_office_table(top: Vector3, footprint: Vector2, finish: Material = _mat_wood, floor_y := 0.0) -> void:
+func _add_office_table(top: Vector3, footprint: Vector2, finish: Material = _mat_wood, floor_y := 0.0, leg_extension := 0.0) -> void:
 	# Keep the collider independent of the visual scale and the top at the pickup plane.
 	var root := _make_holder(top)
 	var height := top.y - floor_y
 	_add_collision_box(root, Vector3(footprint.x, height, footprint.y), Vector3(0, -height / 2, 0))
 	var along_z := footprint.y > footprint.x
 	var table := _office_model(preload("res://assets/models/office/interview_table.glb"), top, PI * .5 if along_z else 0.0, {"wood": finish})
-	table.scale = Vector3(maxf(footprint.x, footprint.y) / 1.8, height / .8, minf(footprint.x, footprint.y) / .9)
+	var scale_y := (height - leg_extension) / .8
+	table.scale = Vector3(maxf(footprint.x, footprint.y) / 1.8, scale_y, minf(footprint.x, footprint.y) / .9)
+	if leg_extension > 0:
+		# The GLB origin is the work surface. Move only the lower ends of the
+		# straight legs and their feet, preserving the apron, bevels and top.
+		for part: MeshInstance3D in table.find_children("*", "MeshInstance3D"):
+			var extended := ArrayMesh.new()
+			for i in part.mesh.get_surface_count():
+				var arrays := part.mesh.surface_get_arrays(i)
+				var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				for j in vertices.size():
+					if vertices[j].y < -.4:
+						vertices[j].y -= leg_extension / scale_y
+				arrays[Mesh.ARRAY_VERTEX] = vertices
+				extended.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+				extended.surface_set_material(i, part.get_surface_override_material(i))
+			part.mesh = extended
 
 
 func _add_detective_desk(top: Vector3, plaque: String, setback: float, angle: float, powered := true) -> void:
@@ -642,13 +658,15 @@ func _build_interrogation_one() -> void:
 
 
 func _build_interrogation_two() -> void:
-	_make_box(Vector3(2.4, 0.03, 4.8), Vector3(7.5, 0.015, 4.5), _mat_carpet_dark, false)
-	_add_office_table(Vector3(6.9, .53, 3), Vector2(1.3, .8))
+	const CARPET := .03
+	const TOP := CARPET + .76
+	_make_box(Vector3(2.4, CARPET, 4.8), Vector3(7.5, CARPET / 2, 4.5), _mat_carpet_dark, false)
+	_add_office_table(Vector3(6.9, TOP, 3), Vector2(1.3, .8), _mat_wood, CARPET, .76 - .53)
 	_add_chair(Vector3(6.9, 0.0, 2.15), PI)
 	_add_chair(Vector3(6.9, 0.0, 3.85), 0.0)
-	_add_tape_recorder(Vector3(6.62, 0.53, 3.0), 0.0)
-	_add_case_folder(Vector3(7.1, 0.53, 3.12), 0.16)
-	_add_mug(Vector3(7.18, 0.53, 2.8))
+	_add_tape_recorder(Vector3(6.62, TOP, 3.0), 0.0)
+	_add_case_folder(Vector3(7.1, TOP, 3.12), 0.16)
+	_add_mug(Vector3(7.18, TOP, 2.8))
 
 	_add_floor_lamp(Vector3(8.45, 0.0, 6.55), 0.0)
 	_add_filing_cabinet(Vector3(8.50, 0.0, 5.65), -PI * 0.5, 4)

@@ -8,8 +8,11 @@ const FOOTSTEP_STREAMS := [
 	preload("res://assets/audio/footsteps/step_4.wav"),
 ]
 
-@export var speed := 4.0
-@export var sprint_speed := 6.0
+const Tuning := preload("res://scripts/exploration/ControllerSettings.gd")
+var speed: float:
+	get: return GameSettings.controller.current.z
+var sprint_speed: float:
+	get: return GameSettings.controller.current.w
 # Radians per unscaled mouse unit, calibrated to the original Full HD turn rate.
 @export var mouse_sensitivity := 0.0015
 @export var gravity := 18.0
@@ -26,13 +29,56 @@ var _step_rng := RandomNumberGenerator.new()
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
+@onready var collision: CollisionShape3D = $Collision
 
 
 func _ready() -> void:
+	var settings := GameSettings.controller
+	if not OS.is_debug_build() or not GameSettings.dev_tools_enabled:
+		settings.current = Tuning.ORIGINAL
+		settings.preset = "CTRL_ORIGINAL"
+	collision.position.y = Tuning.HEIGHT / 2
+	collision.shape = _capsule(settings.current.x)
+	head.position.y = Tuning.EYES
+	camera.fov = settings.current.y
 	add_to_group("player")
 	capture_mouse()
 	_step_rng.randomize()
 	_setup_footsteps()
+
+
+func _capsule(diameter_cm: float) -> CapsuleShape3D:
+	var shape := CapsuleShape3D.new()
+	shape.radius = diameter_cm / 200.0
+	shape.height = Tuning.HEIGHT
+	return shape
+
+
+# Called on a physics tick, including from the paused DEV panel. Commit all or none.
+func apply_controller(value: Vector4, preset := "CTRL_CUSTOM") -> bool:
+	var settings := GameSettings.controller
+	if not Engine.is_in_physics_frame() or not settings.valid(value):
+		return false
+	if value != Tuning.ORIGINAL and (not OS.is_debug_build() or not GameSettings.dev_tools_enabled):
+		return false
+	if value.x > settings.current.x:
+		var query := PhysicsShapeQueryParameters3D.new()
+		var probe := _capsule(value.x)
+		# Ignore resting contact at the floor, retaining the full lateral radius.
+		probe.height -= .002
+		query.shape = probe
+		query.transform = collision.global_transform
+		query.transform.origin.y += .001
+		query.collision_mask = collision_mask
+		query.exclude = [get_rid()]
+		if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			return false
+	if value.x != settings.current.x:
+		collision.shape = _capsule(value.x)
+	settings.current = value
+	settings.preset = preset
+	camera.fov = value.y
+	return true
 
 
 func _setup_footsteps() -> void:
@@ -62,6 +108,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not GameSettings.dev_tools_enabled and GameSettings.controller.current != Tuning.ORIGINAL:
+		apply_controller(Tuning.ORIGINAL, "CTRL_ORIGINAL")
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	else:
