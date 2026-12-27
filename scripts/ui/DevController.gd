@@ -15,6 +15,8 @@ var pending := false
 var refreshing := false
 var requested: Vector4
 var selected: String
+var after_apply: Callable
+var revision := 0
 
 
 func _ready() -> void:
@@ -29,9 +31,7 @@ func _ready() -> void:
 	_label(presets, "CTRL_PRESET")
 	chooser.size_flags_horizontal = SIZE_EXPAND_FILL
 	presets.add_child(chooser)
-	for key in Config.PRESETS:
-		chooser.add_item(tr(key))
-	chooser.add_item(tr("CTRL_CUSTOM"))
+	chooser.item_count = Config.PRESETS.size() + 1
 	chooser.set_item_disabled(Config.PRESETS.size(), true)
 	chooser.item_selected.connect(func(index: int): _preset(Config.PRESETS.keys()[index]))
 	for i in FIELDS.size():
@@ -42,7 +42,6 @@ func _ready() -> void:
 		slider.size_flags_vertical = SIZE_SHRINK_CENTER
 		var number := SpinBox.new()
 		number.custom_minimum_size.x = 120
-		number.suffix = [tr("CTRL_CM"), "°", tr("CTRL_MS"), tr("CTRL_MS")][i]
 		for field: Range in [slider, number]:
 			field.min_value = Config.MINIMUM[i]
 			field.max_value = Config.MAXIMUM[i]
@@ -53,6 +52,8 @@ func _ready() -> void:
 		sliders.append(slider)
 		numbers.append(number)
 		details.append(_label(self, "", UIPalette.TEXT_DIM))
+		if i == 0:
+			_label(self, "CTRL_CLEAR_HINT", UIPalette.TEXT_DIM).theme_type_variation = UITheme.SMALL
 	var line := ColorRect.new()
 	line.color = UIPalette.GREY_LINE
 	line.custom_minimum_size.y = 1
@@ -60,14 +61,29 @@ func _ready() -> void:
 	details.append(_label(self, "", UIPalette.TEXT_DIM))
 	var actions := _row()
 	_button(actions, "CTRL_RESET", func(): _preset("CTRL_ORIGINAL"))
-	_button(actions, "CTRL_COPY", _copy)
+	_button(actions, "CTRL_COPY", _when_applied.bind(_copy))
 	var storage := _row()
-	_button(storage, "CTRL_SAVE", func(): _message("CTRL_SAVED" if settings.save_local() else "CTRL_ERROR"))
+	_button(storage, "CTRL_SAVE", _when_applied.bind(_save))
 	_button(storage, "CTRL_DELETE", func(): _message("CTRL_DELETED" if settings.delete_local() else "CTRL_ERROR"))
 	add_child(status)
-	get_viewport().size_changed.connect(_describe)
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	player.camera.get_viewport().size_changed.connect(_describe)
+	LocalizationManager.locale_changed.connect(_translate)
+	_translate()
 	_refresh()
 	set_physics_process(false)
+
+
+func _translate(_locale := "") -> void:
+	var keys := Config.PRESETS.keys()
+	keys.append("CTRL_CUSTOM")
+	for i in keys.size():
+		chooser.set_item_text(i, tr(keys[i]))
+	numbers[0].suffix = tr("CTRL_CM")
+	numbers[1].suffix = "°"
+	for i in [2, 3]:
+		numbers[i].suffix = tr("CTRL_MS")
+	_describe()
 
 
 func _row() -> HBoxContainer:
@@ -110,6 +126,8 @@ func _preset(key: String) -> void:
 
 
 func _queue(key: String) -> void:
+	revision += 1
+	after_apply = Callable()
 	selected = key
 	pending = true
 	set_physics_process(true)
@@ -118,11 +136,28 @@ func _queue(key: String) -> void:
 func _physics_process(_delta: float) -> void:
 	set_physics_process(false)
 	pending = false
-	_message("" if player.apply_controller(requested, selected) else "CTRL_BLOCKED")
+	var applied := player.apply_controller(requested, selected)
+	_message("" if applied else "CTRL_BLOCKED")
 	_refresh()
+	if applied and after_apply.is_valid():
+		after_apply.call()
+	after_apply = Callable()
+
+
+# Clicking an action may commit a SpinBox edit on the same input event.
+func _when_applied(action: Callable) -> void:
+	if pending:
+		after_apply = action
+	else:
+		action.call()
+
+
+func _save() -> void:
+	_message("CTRL_SAVED" if settings.save_local() else "CTRL_ERROR")
 
 
 func _message(key: String) -> void:
+	revision += 1
 	status.text = key
 	status.add_theme_color_override("font_color", UIPalette.RED_BRIGHT if key in ["CTRL_ERROR", "CTRL_BLOCKED"] else UIPalette.TEXT)
 
@@ -158,8 +193,11 @@ func _copy() -> void:
 		lines.append("%s: %s %s" % [tr(FIELDS[i]), amount, numbers[i].suffix])
 	for detail in details:
 		lines.append(detail.text)
+	lines.append(tr("CTRL_CLEAR_HINT"))
 	var text := "\n".join(lines)
+	var copied_revision := revision
 	DisplayServer.clipboard_set(text)
 	# Windows can keep the clipboard locked briefly while publishing the text.
 	await get_tree().create_timer(.12).timeout
-	_message("CTRL_COPIED" if DisplayServer.clipboard_get().replace("\r\n", "\n") == text else "CTRL_ERROR")
+	if copied_revision == revision:
+		_message("CTRL_COPIED" if DisplayServer.clipboard_get().replace("\r\n", "\n") == text else "CTRL_ERROR")

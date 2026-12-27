@@ -5,6 +5,9 @@ const T_INT := 0.2
 const T_THICK := 0.4
 const DOOR_W := 1.0
 const DOOR_H := 2.2
+const CARPET_102 := .03
+const TABLE_102 := Vector3(6.9, CARPET_102 + .76, 3)
+const FOOTPRINT_102 := Vector2(1.3, .8)
 const ANNA_DESK := Vector3(-7.78, .8, 6.95)
 const WELLER_DESK := Vector3(-12.7, .8, 6.62)
 const WELLER_FEET := Vector3(-10.98, .03, 6.48)
@@ -511,12 +514,24 @@ func _add_office_table(top: Vector3, footprint: Vector2, finish: Material = _mat
 	# Keep the collider independent of the visual scale and the top at the pickup plane.
 	var root := _make_holder(top)
 	var height := top.y - floor_y
-	_add_collision_box(root, Vector3(footprint.x, height, footprint.y), Vector3(0, -height / 2, 0))
 	var along_z := footprint.y > footprint.x
 	var table := _office_model(preload("res://assets/models/office/interview_table.glb"), top, PI * .5 if along_z else 0.0, {"wood": finish})
 	var scale_y := (height - leg_extension) / .8
 	table.scale = Vector3(maxf(footprint.x, footprint.y) / 1.8, scale_y, minf(footprint.x, footprint.y) / .9)
-	if leg_extension > 0:
+	if leg_extension <= 0:
+		_add_collision_box(root, Vector3(footprint.x, height, footprint.y), Vector3(0, -height / 2, 0))
+	else:
+		# Room 102: use the GLB's top, apron and foot dimensions in model space.
+		# Keep the collision bodies unscaled and leave the knee space open.
+		root.rotation.y = table.rotation.y
+		var top_depth := .054 * scale_y
+		var apron_depth := .142 * scale_y
+		_add_collision_box(root, Vector3(1.8, .054, .9) * table.scale, Vector3.DOWN * top_depth / 2)
+		_add_collision_box(root, Vector3(1.76, .088, .86) * table.scale, Vector3.DOWN * (top_depth + apron_depth) / 2)
+		for x: float in [-.78, .78]:
+			for z: float in [-.35, .35]:
+				var leg := Vector3(.068 * table.scale.x, height - top_depth, .068 * table.scale.z)
+				_add_collision_box(root, leg, Vector3(x * table.scale.x, -height + leg.y / 2, z * table.scale.z))
 		# The GLB origin is the work surface. Move only the lower ends of the
 		# straight legs and their feet, preserving the apron, bevels and top.
 		for part: MeshInstance3D in table.find_children("*", "MeshInstance3D"):
@@ -658,15 +673,13 @@ func _build_interrogation_one() -> void:
 
 
 func _build_interrogation_two() -> void:
-	const CARPET := .03
-	const TOP := CARPET + .76
-	_make_box(Vector3(2.4, CARPET, 4.8), Vector3(7.5, CARPET / 2, 4.5), _mat_carpet_dark, false)
-	_add_office_table(Vector3(6.9, TOP, 3), Vector2(1.3, .8), _mat_wood, CARPET, .76 - .53)
+	_make_box(Vector3(2.4, CARPET_102, 4.8), Vector3(7.5, CARPET_102 / 2, 4.5), _mat_carpet_dark, false)
+	_add_office_table(TABLE_102, FOOTPRINT_102, _mat_wood, CARPET_102, TABLE_102.y - CARPET_102 - .53)
 	_add_chair(Vector3(6.9, 0.0, 2.15), PI)
 	_add_chair(Vector3(6.9, 0.0, 3.85), 0.0)
-	_add_tape_recorder(Vector3(6.62, TOP, 3.0), 0.0)
-	_add_case_folder(Vector3(7.1, TOP, 3.12), 0.16)
-	_add_mug(Vector3(7.18, TOP, 2.8))
+	_add_tape_recorder(TABLE_102 + Vector3(-.28, 0, 0))
+	_add_case_folder(TABLE_102 + Vector3(.2, 0, .12), .16)
+	_add_mug(TABLE_102 + Vector3(.28, 0, -.2))
 
 	_add_floor_lamp(Vector3(8.45, 0.0, 6.55), 0.0)
 	_add_filing_cabinet(Vector3(8.50, 0.0, 5.65), -PI * 0.5, 4)
@@ -1121,7 +1134,7 @@ func _build_interactables() -> void:
 	var weller := _make_interactable3d("weller", "PROMPT_WELLER", Interactable3D.InteractionType.INSPECT, WELLER_FEET + Vector3.UP, Vector3(1, 2, .76))
 	weller.highlight_root = null
 	_make_interactable3d("int1_table", "PROMPT_INT1_TABLE", Interactable3D.InteractionType.TRIGGER, Vector3(2.0, 0.9, 6.5), Vector3(1.8, 1.0, 0.9))
-	_make_interactable3d("int2_table", "PROMPT_INT2_TABLE", Interactable3D.InteractionType.TRIGGER, Vector3(6.9, 0.8, 3.0), Vector3(1.3, 1.0, 0.8))
+	_make_interactable3d("int2_table", "PROMPT_INT2_TABLE", Interactable3D.InteractionType.TRIGGER, TABLE_102, Vector3(FOOTPRINT_102.x, 1, FOOTPRINT_102.y))
 	_make_interactable3d("water", "PROMPT_WATER", Interactable3D.InteractionType.TRIGGER, Vector3(-3.4, 0.8, -1.05), Vector3(0.8, 1.4, 0.8))
 	_make_interactable3d("notice", "PROMPT_NOTICE", Interactable3D.InteractionType.TRIGGER, Vector3(-8.0, 1.8, -1.2), Vector3(2.4, 1.4, 0.6))
 	_make_interactable3d("duty", "PROMPT_DUTY", Interactable3D.InteractionType.TRIGGER, Vector3(-1.42, 1, -4.7), Vector3(.75, 1.3, 2.4))

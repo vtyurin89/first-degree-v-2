@@ -20,6 +20,11 @@ const PRESETS := {
 
 var current := ORIGINAL
 var preset := "CTRL_ORIGINAL"
+var _path: String
+
+
+func _init(path := FILE) -> void:
+	_path = path
 
 
 func valid(value: Vector4) -> bool:
@@ -28,7 +33,7 @@ func valid(value: Vector4) -> bool:
 
 func load_local() -> void:
 	var file := ConfigFile.new()
-	if file.load(FILE) != OK:
+	if file.load(_path) != OK:
 		return
 	var value: Variant = file.get_value("controller", "values", ORIGINAL)
 	if value is Vector4 and valid(value):
@@ -42,8 +47,8 @@ func save_local() -> bool:
 	var file := ConfigFile.new()
 	file.set_value("controller", "values", current)
 	file.set_value("controller", "preset", preset)
-	return file.save(FILE) == OK
+	return file.save(_path) == OK
 
 
 func delete_local() -> bool:
-	return not FileAccess.file_exists(FILE) or DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE)) == OK
+	return not FileAccess.file_exists(_path) or DirAccess.remove_absolute(ProjectSettings.globalize_path(_path)) == OK
