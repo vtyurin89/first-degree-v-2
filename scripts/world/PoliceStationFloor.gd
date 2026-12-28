@@ -409,7 +409,7 @@ func _build_shell() -> void:
 	_add_door("door:int1", Vector3(-0.25, 0.0, 4.5), 0.0, "INTERROGATION 101")
 	_add_door("door:int2", Vector3(8.9, 0.0, 4.5), PI * 0.5, "INTERROGATION 102")
 	_add_door("door:fire", Vector3(11.3, 0.0, 0.0), PI * 0.5, "FIRE EXIT")
-	_add_door("door:outside_stairs", Vector3(14, 0, -0.15), PI * 0.5, "FIRE ESCAPE")
+	_add_door("door:outside_stairs", Vector3(14, 0, -0.15), PI * 0.5)
 	_add_door("door:entrance", Vector3(-20.5, 0, 0), -PI * .5)
 	_add_door("door:locker_room", Vector3(7.2, 0, -1.5), PI, "PERSONNEL")
 
@@ -1000,15 +1000,15 @@ func _build_fire_escape() -> void:
 	_make_box(Vector3(0.03, 0.008, 0.007), Vector3(12.34, 0.386, 3.86), _mat_paper, false)
 	_make_box(Vector3(0.03, 0.008, 0.007), Vector3(12.47, 0.386, 3.95), _mat_paper, false)
 
-	# Pipes, electrical box, extinguisher and caged wall lamp.
-	_add_cyl_to(self, 0.045, 2.4, Vector3(11.57, 1.2, 3.55), _mat_metal_dark, false)
-	_add_cyl_to(self, 0.035, 2.2, Vector3(11.54, 2.55, 2.1), _mat_metal_dark, false, Vector3(PI * 0.5, 0, 0))
+	_add_no_smoking_sign()
+
 	_make_box(Vector3(0.5, 0.7, 0.14), Vector3(13.15, 1.45, 4.21), _mat_metal_dark, false)
 	_make_box(Vector3(0.4, 0.58, 0.02), Vector3(13.15, 1.45, 4.13), _mat_metal, false)
 	_make_box(Vector3(0.16, 0.12, 0.01), Vector3(13.15, 1.56, 4.115), _mat_paper_aged, false)
 	_make_box(Vector3(0.035, 0.035, 0.015), Vector3(13.14, 1.28, 4.115), _mat_led_red, false)
 	_add_fire_extinguisher(Vector3(11.5, 0.98, 3.15), PI * 0.5)
-	var wall_light := _make_holder(Vector3(11.53, 2.8, 1.2), PI * 0.5)
+	var wall_light := _make_holder(Vector3(11.5, 2.8, 1.2), PI * 0.5)
+	_add_surface_switch(wall_light)
 	_add_box_to(wall_light, Vector3(0.22, 0.14, 0.08), Vector3(0, 0, 0.04), _mat_metal_dark, false)
 	_add_box_to(wall_light, Vector3(0.15, 0.08, 0.02), Vector3(0, 0, 0.09), _mat_tube_on, false)
 
@@ -1019,9 +1019,57 @@ func _build_fire_escape() -> void:
 
 	_add_wall_sign(Vector3(12.55, 2.1, 4.28), PI, "FIRE ESCAPE\nAUTHORIZED PERSONNEL ONLY", Vector2(1.4, 0.34), 22, 0.0030, _mat_plate, WorldPalette.SIGN_TEXT)
 	_add_exit_sign(Vector3(11.08, 2.45, 0.0), -PI * 0.5)
-	_add_exit_sign(Vector3(11.52, 2.45, 0.0), PI * 0.5)
+	_add_exit_sign(Vector3(13.8, 2.45, -0.15), -PI * 0.5)
 
 	_build_exterior_stairs()
+
+
+func _add_surface_switch(lamp: Node3D) -> void:
+	# Local +X runs toward the corridor door. Both conduit ends enter a housing.
+	var face := Vector3(PI * .5, 0, 0)
+	_add_cyl_to(lamp, .012, .25, Vector3(.23, 0, .029), _mat_metal, false, Vector3(0, 0, PI * .5))
+	_add_cyl_to(lamp, .012, 1.395, Vector3(.39, -.736, .029), _mat_metal)
+	_add_box_to(lamp, Vector3(.092, .092, .055), Vector3(.39, 0, .028), _mat_metal_dark, false)
+	_add_cyl_to(lamp, .04, .012, Vector3(.39, 0, .058), _mat_metal, false, face)
+	for y: float in [-.17, -.75, -1.29]:
+		_add_box_to(lamp, Vector3(.062, .019, .007), Vector3(.39, y, .004), _mat_metal, false)
+		_add_cyl_to(lamp, .016, .02, Vector3(.39, y, .029), _mat_metal_light)
+		for x: float in [.366, .414]:
+			_add_cyl_to(lamp, .004, .006, Vector3(x, y, .01), _mat_metal_dark, false, face)
+	var housing := _make_holder_child(lamp, Vector3(.39, -1.5, 0))
+	_add_box_to(housing, Vector3(.095, .15, .057), Vector3(0, 0, .029), _mat_metal_dark, false)
+	_add_cyl_to(housing, .018, .027, Vector3(0, .084, .029), _mat_metal)
+	_add_box_to(housing, Vector3(.088, .143, .009), Vector3(0, 0, .061), _mat_plastic_beige, false)
+	_add_box_to(housing, Vector3(.025, .05, .006), Vector3(0, 0, .068), _mat_plastic_dark, false)
+	_add_box_to(housing, Vector3(.015, .021, .032), Vector3(0, .007, .079), _mat_paper, false).rotation.x = -.5
+	for y: float in [-.053, .053]:
+		_add_cyl_to(housing, .004, .003, Vector3(0, y, .066), _mat_metal, false, face)
+
+
+func _add_no_smoking_sign() -> void:
+	var sign_root := _add_wall_sign(Vector3(12.4, 1.49, 4.298), PI, "SIGN_NO_SMOKING", Vector2(.4, .49), 44, .00136, _mat_paper, WorldPalette.ACCENT_RED)
+	var label := sign_root.get_child(-1) as Label3D
+	label.position.y = -.168
+	var symbol := _make_holder_child(sign_root, Vector3(0, .045, .034))
+	var ring := MeshInstance3D.new()
+	var circle := TorusMesh.new()
+	circle.inner_radius = .128
+	circle.outer_radius = .152
+	circle.rings = 48
+	circle.ring_segments = 8
+	ring.mesh = circle
+	ring.rotation.x = PI * .5
+	ring.scale.y = .24
+	ring.material_override = _mat_red_bright
+	symbol.add_child(ring)
+	_add_box_to(symbol, Vector3(.157, .021, .002), Vector3(-.014, -.031, 0), _mat_black, false)
+	_add_box_to(symbol, Vector3(.018, .021, .002), Vector3(.082, -.031, 0), _mat_black, false)
+	for x: float in [.066, .088]:
+		_add_box_to(symbol, Vector3(.009, .043, .002), Vector3(x, .012, 0), _mat_black, false).rotation.z = .38
+		_add_box_to(symbol, Vector3(.009, .042, .002), Vector3(x, .05, 0), _mat_black, false).rotation.z = -.38
+	_add_box_to(symbol, Vector3(.28, .025, .003), Vector3(0, 0, .004), _mat_red_bright, false).rotation.z = -PI * .25
+	for y: float in [-.228, .228]:
+		_add_cyl_to(sign_root, .005, .004, Vector3(0, y, .032), _mat_metal, false, Vector3(PI * .5, 0, 0))
 
 
 func _build_service_yard() -> void:
@@ -1673,8 +1721,12 @@ func _add_door(interact_id: String, pos: Vector3, rotation_y: float, sign_text :
 		door.name = "GreenwayDoor"
 	door.width = DOOR_W
 	door.double_leaf = interact_id == "door:entrance"
-	var leaf := preload("res://assets/models/office/entrance_leaf.glb") if door.double_leaf else preload("res://assets/models/office/office_leaf.glb")
-	door.leaf_visual = _furnished_model(leaf)
+	if interact_id == "door:outside_stairs":
+		door.name = "ExteriorStairDoor"
+		door.leaf_visual = _escape_door_leaf()
+	else:
+		var leaf := preload("res://assets/models/office/entrance_leaf.glb") if door.double_leaf else preload("res://assets/models/office/office_leaf.glb")
+		door.leaf_visual = _furnished_model(leaf)
 	door.height = 2.15
 	door.sign_text = sign_text
 	door.position = pos
@@ -1692,6 +1744,107 @@ func _add_door(interact_id: String, pos: Vector3, rotation_y: float, sign_text :
 	for side: float in [-1, 1]:
 		_add_box_to(frame, Vector3(post, post_height, frame_depth), Vector3(side * ((span + post) * .5 - .008), post_height * .5, 0), _mat_metal_dark, false)
 	_add_box_to(frame, Vector3(span + 2 * post - .016, .06, frame_depth), Vector3(0, post_height + .03, 0), _mat_metal_dark, false)
+	if interact_id == "door:outside_stairs":
+		_add_box_to(frame, Vector3(.984, .026, .43), Vector3(0, .013, 0), _mat_metal, false)
+		for x: float in [-.485, .485]:
+			_add_box_to(frame, Vector3(.027, 2.15, .055), Vector3(x, 1.075, -.061), _mat_metal, false)
+		_add_box_to(frame, Vector3(.975, .036, .055), Vector3(0, 2.136, -.061), _mat_metal, false)
+
+
+func _escape_door_leaf() -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = "SteelLeaf"
+	# Interior faces local -Z. Keep the pivot at the hinge for Door3D.
+	var leaf := _make_holder_child(pivot, Vector3(.5, 0, 0))
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/escape_door.gdshader")
+	paint.set_shader_parameter("grain", _mat_concrete.albedo_texture)
+	paint.set_shader_parameter("enamel", WorldPalette.GRIME_GREEN)
+	paint.set_shader_parameter("oxide", WorldPalette.DARK_BRICK)
+	paint.set_shader_parameter("exposed", WorldPalette.METAL_LIGHT)
+	var plate := paint.duplicate() as ShaderMaterial
+	plate.set_shader_parameter("kick_plate", true)
+	_add_box_to(leaf, Vector3(1, 2.15, .06), Vector3(0, 1.075, 0), paint, false)
+	_add_box_to(leaf, Vector3(.908, .25, .006), Vector3(0, .18, -.033), plate, false)
+	var face := Vector3(PI * .5, 0, 0)
+	for x: float in [-.43, 0, .43]:
+		for y: float in [.078, .282]:
+			_add_cyl_to(leaf, .006, .004, Vector3(x, y, -.037), _mat_metal_dark, false, face)
+
+	# Rim panic device with a recessed rail, a satin push pad and latch case.
+	_add_box_to(leaf, Vector3(.83, .108, .065), Vector3(0, 1.015, -.061), _mat_metal_dark, false)
+	_add_box_to(leaf, Vector3(.78, .083, .045), Vector3(0, 1.015, -.094), _mat_metal, false)
+	_add_box_to(leaf, Vector3(.55, .074, .043), Vector3(.08, 1.015, -.129), plate, false)
+	_add_box_to(leaf, Vector3(.546, .009, .036), Vector3(.08, 1.054, -.128), _mat_metal_light, false)
+	for x: float in [-.415, .412]:
+		_add_box_to(leaf, Vector3(.092, .176, .102), Vector3(x, 1.015, -.081), _mat_metal, false)
+		for y: float in [.951, 1.079]:
+			_add_cyl_to(leaf, .006, .005, Vector3(x, y, -.134), _mat_metal_dark, false, face)
+
+	_add_escape_closer(leaf)
+
+	# Exterior lever, keyway and exposed hinge barrels.
+	_add_box_to(leaf, Vector3(.092, .27, .018), Vector3(.39, 1.041, .039), _mat_metal, false)
+	_add_cyl_to(leaf, .023, .017, Vector3(.39, 1.118, .055), _mat_metal_light, false, face)
+	_add_box_to(leaf, Vector3(.005, .022, .004), Vector3(.39, 1.118, .064), _mat_black, false)
+	_add_cyl_to(leaf, .024, .063, Vector3(.39, .99, .077), _mat_metal, false, face)
+	_add_box_to(leaf, Vector3(.15, .027, .028), Vector3(.33, .99, .108), _mat_metal_light, false)
+	for y: float in [.25, 1.075, 1.91]:
+		_add_box_to(leaf, Vector3(.066, .136, .008), Vector3(-.456, y, .034), _mat_metal, false)
+		_add_cyl_to(leaf, .014, .15, Vector3(-.483, y, .049), _mat_metal_light)
+	return pivot
+
+
+func _add_escape_closer(leaf: Node3D) -> void:
+	var closer := _make_holder_child(leaf, Vector3(-.267, 2.004, -.09))
+	closer.name = "HydraulicCloser"
+	var cast := _make_world_material(WorldPalette.METAL, _mat_concrete.albedo_texture, 5.0, .52, .38)
+	var horizontal := Vector3(0, 0, PI * .5)
+	var face := Vector3(PI * .5, 0, 0)
+	# Backplate and countersunk mounting screws.
+	_add_box_to(closer, Vector3(.328, .091, .012), Vector3(0, 0, .054), _mat_metal_dark, false)
+	_add_box_to(closer, Vector3(.284, .066, .041), Vector3(0, 0, .029), cast, false)
+	for x: float in [-.151, .151]:
+		for y: float in [-.031, .031]:
+			_add_cyl_to(closer, .006, .004, Vector3(x, y, .047), _mat_metal_light, false, face)
+			_add_box_to(closer, Vector3(.008, .0016, .001), Vector3(x, y, .0448), _mat_black, false).rotation.z = x * 5
+	# Cast hydraulic barrel, stepped end plugs and exposed pinion boss.
+	_add_cyl_to(closer, .036, .286, Vector3.ZERO, cast, false, horizontal)
+	for side: float in [-1, 1]:
+		_add_cyl_to(closer, .038, .01, Vector3(side * .138, 0, 0), _mat_metal, false, horizontal)
+		_add_cyl_to(closer, .032, .006, Vector3(side * .146, 0, 0), _mat_metal_dark, false, horizontal)
+		_add_cyl_to(closer, .026, .009, Vector3(side * .152, 0, 0), cast, false, horizontal)
+	for x: float in [-.05, .109]:
+		_add_cyl_to(closer, .039, .008, Vector3(x, 0, 0), cast, false, horizontal)
+	_add_cyl_to(closer, .043, .092, Vector3(-.093, 0, 0), cast)
+	_add_cyl_to(closer, .033, .007, Vector3(-.093, -.049, 0), _mat_metal_dark)
+	_add_cyl_to(closer, .019, .006, Vector3(-.093, -.055, 0), _mat_metal)
+	_add_cyl_to(closer, .024, .013, Vector3(-.093, .051, 0), _mat_metal_dark)
+	_add_cyl_to(closer, .013, .024, Vector3(-.093, .066, 0), _mat_metal_light)
+	# Recessed sweep and latch speed valves.
+	for x: float in [.049, .081]:
+		_add_cyl_to(closer, .011, .009, Vector3(x, 0, -.036), _mat_metal_dark, false, face)
+		_add_cyl_to(closer, .007, .003, Vector3(x, 0, -.041), _mat_metal_light, false, face)
+		_add_box_to(closer, Vector3(.01, .002, .001), Vector3(x, 0, -.043), _mat_black, false).rotation.z = x * 19
+
+	# The flat main arm and adjustable return rod meet at a common pivot.
+	var shaft := Vector3(-.093, .082, 0)
+	var elbow := Vector3(.122, .082, -.11)
+	var shoe := Vector3(.297, .105, -.032)
+	var arm := _make_holder_child(closer, (shaft + elbow) * .5, atan2(.11, .215))
+	_add_box_to(arm, Vector3(shaft.distance_to(elbow), .014, .027), Vector3.ZERO, _mat_metal, false)
+	_add_box_to(arm, Vector3(.178, .004, .012), Vector3(0, -.008, 0), _mat_metal_dark, false)
+	_add_cyl_to(closer, .02, .021, shaft, _mat_metal)
+	_add_cyl_to(closer, .021, .02, elbow, _mat_metal)
+	_add_cyl_to(closer, .017, .02, elbow + Vector3.UP * .023, _mat_metal_dark)
+	_add_cyl_to(closer, .011, .006, elbow + Vector3.DOWN * .013, _mat_metal_light)
+	var rod := _make_holder_child(closer, elbow + Vector3.UP * .023, -atan2(.078, .175))
+	_add_cyl_to(rod, .008, .19, Vector3(.095, 0, 0), _mat_metal_light, false, horizontal)
+	_add_cyl_to(rod, .012, .092, Vector3(.054, 0, 0), _mat_metal, false, horizontal)
+	_add_cyl_to(rod, .015, .013, Vector3(.103, 0, 0), _mat_metal_dark, false, horizontal)
+	_add_cyl_to(closer, .015, .035, shoe, _mat_metal)
+	_add_box_to(closer, Vector3(.079, .036, .015), Vector3(.297, .129, -.004), _mat_metal_dark, false)
+	_add_box_to(closer, Vector3(.037, .012, .046), Vector3(.297, .123, -.024), _mat_metal, false)
 
 
 func _add_one_way_glass(pos: Vector3, size: Vector2, rotation_y: float) -> void:
