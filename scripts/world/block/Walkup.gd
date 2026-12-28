@@ -2,14 +2,20 @@ extends "res://scripts/world/block/BlockKit.gd"
 
 const STOREYS := 3
 const FLOOR := 3.12
-const VEST := 3.0
-const VEST_WIDTH := 2.6
-const HALL := 2.75
-const HALL_WIDTH := 6.8
-const FLIGHT := 1.45
+const VEST := 7.8
+const VEST_WIDTH := 3.8
+const HALL := 3.6
+# The apartment faces the yard. Its entrance is 3 m from the east wall.
+const APARTMENT_X := 3.1
+const NEIGHBOR_X := APARTMENT_X - 12.3
+const WEST := NEIGHBOR_X - 1.6
+const EAST := APARTMENT_X + 3.4
+const HALL_WIDTH := EAST - WEST
+const HALL_CENTER := (WEST + EAST) * .5
+const FLIGHT := 1.65
 const RUN := 2.8
 const STEPS := 9
-const LANDING := 1.85
+const LANDING := 2.15
 const GAP := .16
 const AXIS := (FLIGHT + GAP) / 2
 const HALF_WIDTH := FLIGHT + GAP / 2
@@ -17,7 +23,6 @@ const HEAD := VEST + HALL
 const TURN := HEAD + RUN
 const BACK := TURN + LANDING
 const APARTMENT := "block:anna_apartment"
-const APARTMENT_X := 1.55
 signal apartment_requested(id: String)
 
 
@@ -37,13 +42,22 @@ func _entrance() -> void:
 	for side in [-1,1]:
 		box(vestibule,Vector3(side*(DOOR_W+span)*.5,1.3,0),Vector3(span,2.6,.18),P.DARK_BRICK,true)
 		box(vestibule,Vector3(side*(VEST_WIDTH+.16)*.5,1.3,-VEST*.5),Vector3(.16,2.6,VEST),P.WALL_LOWER,true)
-		box(vestibule,Vector3(side*1.1,1.27,-VEST),Vector3(.4,2.54,.17),P.WALL_DARK,true)
+		box(vestibule,Vector3(side*1.55,1.27,-VEST),Vector3(.7,2.54,.17),P.WALL_DARK,true)
 	box(vestibule,Vector3(0,2.36,0),Vector3(DOOR_W,.42,.18),P.DARK_BRICK,true)
 	box(vestibule,Vector3(0,2.6,-VEST*.5),Vector3(VEST_WIDTH,.2,VEST),P.CONCRETE,true)
 	box(vestibule,Vector3(0,-.1,-VEST*.5),Vector3(VEST_WIDTH,.2,VEST),P.FLOOR_TILE,true)
-	box(vestibule,Vector3(0,2.34,-VEST),Vector3(1.8,.35,.18),P.WALL_TRIM,true)
-	box(vestibule,Vector3(0,2.44,-1.7),Vector3(.48,.07,.21),P.STAIR_BULB,false,Vector3.ZERO,true)
-	lamp(vestibule,Vector3(0,2.26,-1.7),P.STAIR_BULB,.57,2.8)
+	box(vestibule,Vector3(0,2.34,-VEST),Vector3(2.4,.35,.18),P.WALL_TRIM,true)
+	for z in [-1.9,-5.9]:
+		box(vestibule,Vector3(0,2.44,z),Vector3(.48,.07,.21),P.STAIR_BULB,false,Vector3.ZERO,true)
+		lamp(vestibule,Vector3(0,2.26,z),P.STAIR_BULB,.85,3.8)
+	# Mailboxes along the entry wall, clear of the inward door swing.
+	var bank := Vector3(-VEST_WIDTH*.5+.09,1.25,-4)
+	for i in 5:
+		for j in 3:
+			var pos := bank + Vector3(0,(j-1)*.28,(i-2)*.4)
+			box(vestibule,pos,Vector3(.18,.26,.38),P.METAL_LIGHT)
+			box(vestibule,pos+Vector3(.095,.04,0),Vector3(.02,.036,.27),P.METAL_DARK)
+	solid(vestibule,bank,Vector3(.18,1,2))
 	var entry := zone("Entry")
 	box(entry,Vector3(0,2.74,.47),Vector3(2.98,.18,1.18),P.CONCRETE)
 	box(entry,Vector3(0,2.58,.55),Vector3(.45,.13,.23),P.SODIUM,false,Vector3.ZERO,true)
@@ -54,39 +68,36 @@ func _entrance() -> void:
 func _hall(level: int) -> void:
 	var floor_root := zone("Floor%d" % (level+1), Vector3.UP*level*FLOOR)
 	var z := -VEST-HALL*.5
-	box(floor_root,Vector3(0,-.1,z),Vector3(HALL_WIDTH,.2,HALL),P.FLOOR_TILE,true)
-	var side_width := HALL_WIDTH*.5-HALF_WIDTH
-	for side in [-1,1]:
-		box(floor_root,Vector3(side*(HALL_WIDTH+.16)*.5,FLOOR*.5,z),Vector3(.16,FLOOR,HALL),P.WALL_MAIN,true)
-		box(floor_root,Vector3(side*(HALL_WIDTH-.015)*.5,.54,z),Vector3(.03,1.08,HALL),P.GRIME_GREEN)
-		box(floor_root,Vector3(side*(HALF_WIDTH+side_width*.5),FLOOR*.5,-HEAD-.08),Vector3(side_width,FLOOR,.16),P.WALL_LOWER,true)
-		closed_door(floor_root,Vector3(side*(HALF_WIDTH+side_width*.5),0,-HEAD))
+	box(floor_root,Vector3(HALL_CENTER,-.1,z),Vector3(HALL_WIDTH,.2,HALL),P.FLOOR_TILE,true)
+	for side: float in [-1,1]:
+		var end_x := WEST if side < 0 else EAST
+		box(floor_root,Vector3(end_x+side*.08,FLOOR*.5,z),Vector3(.16,FLOOR,HALL),P.WALL_MAIN,true)
+		box(floor_root,Vector3(end_x-side*.015,.54,z),Vector3(.03,1.08,HALL),P.GRIME_GREEN)
+		var width := absf(end_x)-HALF_WIDTH
+		var rear_x := side*(HALF_WIDTH+width*.5)
+		box(floor_root,Vector3(rear_x,FLOOR*.5,-HEAD-.08),Vector3(width,FLOOR,.16),P.WALL_LOWER,true)
+		closed_door(floor_root,Vector3(rear_x,0,-HEAD))
 		if level == 0:
-			var w := (HALL_WIDTH-VEST_WIDTH)*.5
+			var w := absf(end_x)-VEST_WIDTH*.5
 			box(floor_root,Vector3(side*(VEST_WIDTH+w)*.5,FLOOR*.5,-VEST+.08),Vector3(w,FLOOR,.16),P.WALL_MAIN,true)
-	if level == 0:
-		for i in 5:
-			for j in 3:
-				var pos := Vector3(-HALL_WIDTH*.5+.09,1+j*.28,z-.8+i*.4)
-				box(floor_root,pos,Vector3(.18,.26,.38),P.METAL_LIGHT)
-				box(floor_root,pos+Vector3(.095,.04,0),Vector3(.02,.036,.27),P.METAL_DARK)
-		solid(floor_root,Vector3(-HALL_WIDTH*.5+.09,1.25,z),Vector3(.18,1,2))
-	else:
-		box(floor_root,Vector3(0,FLOOR*.5,-VEST+.14),Vector3(HALL_WIDTH+.32,FLOOR,.28),P.WALL_MAIN,true)
-		closed_door(floor_root,Vector3(-1.5,0,-VEST+.06),PI)
+	if level > 0:
+		box(floor_root,Vector3(HALL_CENTER,FLOOR*.5,-VEST+.14),Vector3(HALL_WIDTH+.32,FLOOR,.28),P.WALL_MAIN,true)
+		closed_door(floor_root,Vector3(NEIGHBOR_X,0,-VEST),PI)
 		if level == STOREYS-1:
 			var apartment := zone("Apartment",Vector3(APARTMENT_X,0,-VEST),PI,floor_root)
 			var door := doorway(apartment,APARTMENT,Vector3.ZERO,apartment_requested.emit)
 			door._trigger.prompt_key = "PROMPT_APARTMENT"
 			_guard(floor_root,-AXIS,-HEAD,FLIGHT)
 		else:
-			closed_door(floor_root,Vector3(APARTMENT_X,0,-VEST+.06),PI)
+			closed_door(floor_root,Vector3(APARTMENT_X,0,-VEST),PI)
 	if level == STOREYS-1:
-		box(floor_root,Vector3(0,FLOOR-.1,z),Vector3(HALL_WIDTH,.2,HALL),P.CONCRETE,true)
-	var ceiling := Vector3(.4,FLOOR-.28,z)
-	box(floor_root,ceiling,Vector3(.32,.12,.32),P.STAIR_BULB,false,Vector3.ZERO,true)
-	lamp(floor_root,ceiling-Vector3.UP*.2,P.STAIR_BULB,1.05 if level!=1 else .72,4.25,true)
-	sign_label(floor_root,Vector3(1.73,1.62,-HEAD+.02),str(level+1),.34,P.FADED_BEIGE)
+		box(floor_root,Vector3(HALL_CENTER,FLOOR-.1,z),Vector3(HALL_WIDTH,.2,HALL),P.CONCRETE,true)
+	for x in [-8.8,-4.3,0.0,4.3]:
+		var ceiling := Vector3(x,FLOOR-.28,z)
+		box(floor_root,ceiling,Vector3(.32,.12,.32),P.STAIR_BULB,false,Vector3.ZERO,true)
+		lamp(floor_root,ceiling-Vector3.UP*.2,P.STAIR_BULB,1.05 if level!=1 else .82,4.75,x==0.0)
+	sign_label(floor_root,Vector3(HALF_WIDTH+.4,1.62,-HEAD+.02),str(level+1),.34,P.FADED_BEIGE)
+
 
 
 func _shaft() -> void:
@@ -116,7 +127,7 @@ func _stairs(level: int) -> void:
 	box(mid,Vector3(0,1.5,-LANDING*.5+.04),Vector3(1.2,1.5,.08),P.METAL_DARK)
 	for side in [-1,1]:
 		box(mid,Vector3(side*.274,1.5,-LANDING*.5+.09),Vector3(.49,1.34,.035),P.WINDOW_NIGHT)
-	box(mid,Vector3(-1.43,2.12,0),Vector3(.2,.27,.2),P.STAIR_BULB,false,Vector3.ZERO,true)
+	box(mid,Vector3(-HALF_WIDTH+.1,2.12,0),Vector3(.2,.27,.2),P.STAIR_BULB,false,Vector3.ZERO,true)
 	lamp(mid,Vector3(-1.1,2.07,0),P.STAIR_BULB,.94,3.9,true)
 	_flight(zone("Up%d" % level,Vector3(-AXIS,y,-HEAD)))
 	_flight(zone("Return%d" % level,Vector3(AXIS,y+FLOOR*.5,-TURN),PI))

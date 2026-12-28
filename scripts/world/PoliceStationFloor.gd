@@ -95,8 +95,8 @@ var _finishes: Dictionary
 func _ready() -> void:
 	if GameManager.arrival.is_empty():
 		GameManager.set_state(GameManager.GameState.EXPLORATION_3D)
-	player.position = OFFICE_START
-	player.rotation.y = atan2(OFFICE_START.x - WELLER_FEET.x, OFFICE_START.z - WELLER_FEET.z)
+	player.position = LOBBY_START
+	player.rotation.y = -PI * .5
 	_build_materials()
 	_bind_model_finishes()
 	_build_environment()
@@ -108,10 +108,7 @@ func _ready() -> void:
 	_build_audio_zones()
 	_build_interactables()
 	_build_hud()
-	if GameManager.arrival == "reception":
-		player.position = LOBBY_START
-		player.rotation.y = -PI * .5
-	else:
+	if GameManager.arrival.is_empty():
 		_build_hangover()
 	LocalizationManager.locale_changed.connect(_on_locale_changed)
 	SaveManager.load_completed.connect(_check_station_spawn)

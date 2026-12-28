@@ -124,7 +124,7 @@ func _build() -> void:
 	_close_button.focus_mode = Control.FOCUS_ALL
 	_close_button.pressed.connect(func() -> void: closed.emit())
 	footer.add_child(_close_button)
-	if get_tree().current_scene.scene_file_path == GameManager.SCENE_BLOCK:
+	if get_tree().current_scene.scene_file_path in [GameManager.SCENE_BLOCK, GameManager.SCENE_APARTMENT]:
 		var back := Button.new()
 		back.name = "ReturnStation"
 		back.text = "DEV_RETURN_STATION"

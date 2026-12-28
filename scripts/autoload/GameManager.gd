@@ -27,8 +27,11 @@ const SCENE_PROLOGUE := "res://scenes/Prologue.tscn"
 const SCENE_OFFICE := "res://scenes/Office3D.tscn"
 const SCENE_STATION := "res://scenes/world/PoliceStationFloor.tscn"
 const SCENE_BLOCK := "res://scenes/world/ResidentialBlock.tscn"
-const LOCATIONS := {"station": SCENE_STATION, "anna_block": SCENE_BLOCK}
+const SCENE_APARTMENT := "res://scenes/world/AnnaApartment.tscn"
+const LOCATIONS := {"station": SCENE_STATION, "anna_block": SCENE_BLOCK, "apartment": SCENE_APARTMENT}
 const EXITS := {
+	"block:anna_apartment": ["apartment", "entry"],
+	"apartment:exit": ["anna_block", "apartment"],
 	"door:entrance": ["anna_block", "bus_stop"],
 	"dev:station": ["station", "reception"],
 }
