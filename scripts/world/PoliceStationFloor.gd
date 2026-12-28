@@ -998,26 +998,90 @@ func _build_service_yard() -> void:
 		_make_box(Vector3(0.4, 10, 6), Vector3(14, y, 1.5), _mat_concrete, false)
 	for z: float in [-6.5, 9.5]:
 		_make_box(Vector3(0.4, 23, 10), Vector3(14, 1.5, z), _mat_concrete, false)
-	_make_box(Vector3(40, 0.2, 60), Vector3(22, -7, 0), _mat_concrete, false)
+	_make_box(Vector3(40, 0.2, 210), Vector3(22, -7, 0), _mat_concrete, false)
 	for i in 6:
 		_make_box(Vector3(4.5, 0.012, 0.09), Vector3(17, -6.895, -6 + 2.5 * i), _mat_paper_shade, false)
-	# Low factory rooflines, steel sash windows and distant stacks.
-	for i in 5:
-		var z := -16.0 + i * 8.0
-		var roof := 1.6 + (i * 3 % 5) * 0.85
-		var x := 28.0 + (i % 2) * 2.5
-		_make_box(Vector3(6, roof + 7, 8), Vector3(x, (roof - 7) * 0.5, z), _mat_concrete, false)
-		_make_box(Vector3(6.2, 0.22, 8), Vector3(x, roof, z), _mat_metal_dark, false)
-		for level in 2:
-			var y := roof - 1.6 - level * 3.1
-			_make_box(Vector3(0.1, 1.4, 6.8), Vector3(x - 3, y, z), _mat_metal_dark, false)
-			for pane in 4:
-				_make_box(Vector3(0.03, 1.15, 1.5), Vector3(x - 3.06, y, z - 2.55 + pane * 1.7), _mat_overcast if (pane + i + level) % 4 == 0 else _mat_metal, false)
-	for z: float in [-5.0, -2.7, 9.0]:
-		_add_cyl_to(self, 0.64, 15, Vector3(33, 5, z), _mat_metal)
-	for z: float in [-19.0, 19.0]:
-		_make_box(Vector3(14, 12, 4), Vector3(20, -1, z), _mat_concrete, false)
-		_make_box(Vector3(14, 0.28, 4.2), Vector3(20, 5, z), _mat_metal_dark, false)
+	# Window looks along +X. Increasing Z moves a building to the right.
+	var brick := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	brick.fill(Color("999999"))
+	for row in 16:
+		for col in range(-1, 8):
+			var x := col * 16 + (row % 2) * 8
+			var shade := 0.84 + ((col * 17 + row * 13 + 20) % 9) * 0.02
+			brick.fill_rect(Rect2i(x, row * 8, 15, 7).intersection(Rect2i(0, 0, 128, 128)), Color(shade, shade, shade))
+	brick.generate_mipmaps()
+	var texture := ImageTexture.create_from_image(brick)
+	var red := _make_world_material(WorldPalette.OLD_BRICK, texture, 0.4, 0.97)
+	var brown := _make_world_material(WorldPalette.DARK_BRICK, texture, 0.4, 0.97)
+	var distant := _make_world_material(WorldPalette.STEEL.lightened(0.22), texture, 0.4, 0.97)
+	var panes := [
+		_make_emissive(WorldPalette.WINDOW_NIGHT, 0.3),
+		_make_emissive(WorldPalette.STEEL, 0.45),
+		_make_emissive(WorldPalette.COLD_GREY, 0.17),
+		_make_emissive(WorldPalette.SODIUM, 0.65),
+	]
+	# The right flank hides part of the alley when seen from the window.
+	const FRONT := 26.0
+	_add_yard_house(FRONT, -6.15, 10, 4, red, panes)
+	_add_yard_house(FRONT, 19.8, 8, 4, brown, panes)
+	_add_yard_house(40.0, 11.0, 10, 5, distant, panes)
+	# Extend beyond the steepest sightline through the 0.4 m window recess.
+	for i in 3:
+		var offset := (i + 0.5) * 22.5
+		_add_yard_house(FRONT, -17.4 - offset, 10, 5 if i == 1 else 4, red if i == 1 else brown, panes, true)
+		_add_yard_house(FRONT, 28.8 + offset, 10, 4 if i == 1 else 5, brown if i == 1 else red, panes, true)
+
+
+func _add_yard_house(front: float, center: float, bays: int, floors: int, finish: Material, panes: Array, outer := false) -> void:
+	var house := _make_holder(Vector3(front, -6.9, center), -PI * 0.5)
+	var width := bays * 2.25
+	var height := floors * 3.15 + 1.1
+	_add_box_to(house, Vector3(width, height, 9), Vector3(0, height * 0.5, -4.5), finish, false)
+	_add_box_to(house, Vector3(width, 1, 9.1), Vector3(0, 0.5, -4.5), _mat_concrete, false)
+	_add_box_to(house, Vector3(width, 0.25, 9.3), Vector3(0, height, -4.5), _mat_concrete, false)
+	for side in [-1, 1]:
+		_add_box_to(house, Vector3(0.8, 0.65, 0.9), Vector3(side * width * 0.34, height, -2), finish, false)
+	if outer:
+		# Repeated window details share one draw call per material on each facade.
+		for part in 3:
+			var windows := MultiMesh.new()
+			windows.transform_format = MultiMesh.TRANSFORM_3D
+			var box := BoxMesh.new()
+			box.size = [Vector3(1.08, 1.95, 0.1), Vector3(0.92, 1.8, 0.03), Vector3(1.24, 0.14, 0.32)][part]
+			box.material = [_mat_metal_dark, panes[1], _mat_concrete][part]
+			windows.mesh = box
+			windows.instance_count = bays * floors
+			var offset: Vector3 = [Vector3(0, 0, 0.05), Vector3(0, 0, 0.12), Vector3(0, -0.98, 0.13)][part]
+			for col in bays:
+				for level in floors:
+					var pos := Vector3((col - (bays - 1) * 0.5) * 2.25, 2.55 + level * 3.15, 0)
+					windows.set_instance_transform(col * floors + level, Transform3D(Basis.IDENTITY, pos + offset))
+			var batch := MultiMeshInstance3D.new()
+			batch.multimesh = windows
+			house.add_child(batch)
+		return
+	_add_yard_windows(house, bays, floors, panes)
+	if front < 40.0:
+		var facing := 1.0 if center < 2.1 else -1.0
+		var flank := _make_holder_child(house, Vector3(facing * width * 0.5, 0, -4.5), facing * PI * 0.5)
+		_add_yard_windows(flank, 4, floors, panes)
+
+
+func _add_yard_windows(wall: Node3D, bays: int, floors: int, panes: Array) -> void:
+	for col in bays:
+		var x := (col - (bays - 1) * 0.5) * 2.25
+		_add_box_to(wall, Vector3(0.95, 0.5, 0.08), Vector3(x, 0.42, 0.06), _mat_metal_dark, false)
+		for level in floors:
+			var y := 2.55 + level * 3.15
+			var pattern := (col * 7 + level * 11 + bays) % 29
+			var lit := (bays == 10 and col == 2 and level == 2) or (bays == 8 and col == 0 and level == 1)
+			var pane: Material = panes[3 if lit else pattern % 3]
+			_add_box_to(wall, Vector3(1.08, 1.95, 0.1), Vector3(x, y, 0.05), _mat_metal_dark, false)
+			_add_box_to(wall, Vector3(0.92, 1.8, 0.03), Vector3(x, y, 0.12), pane, false)
+			_add_box_to(wall, Vector3(1, 0.065, 0.05), Vector3(x, y, 0.15), _mat_metal_dark, false)
+			_add_box_to(wall, Vector3(1.24, 0.14, 0.32), Vector3(x, y - 0.98, 0.13), _mat_concrete, false)
+			if pattern % 4 == 1 and not lit:
+				_add_box_to(wall, Vector3(0.92, 0.8, 0.04), Vector3(x, y + 0.49, 0.16), _mat_paper_shade, false)
 
 
 func _build_exterior_stairs() -> void:
