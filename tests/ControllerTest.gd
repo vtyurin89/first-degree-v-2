@@ -290,7 +290,8 @@ func _aisles(diameter: int) -> void:
 	var routes := {
 		"office": [Vector3(-9.6,.031,3), Vector3(-9.6,.031,6.4)],
 		"lockers": [Vector3(4.3,.001,-2.85), Vector3(4.3,.001,-5.25)],
-		"reception": [Vector3(-2.69,.001,-3), Vector3(-2.69,.001,-5.6)],
+		"entrance": [Vector3(-19.15,.001,0), Vector3(-13.15,.001,0)],
+		"reception": [Vector3(-16.5,.001,2.69), Vector3(-19.1,.001,2.69)],
 		"room102": [Vector3(8.1,.001,4.5), Vector3(8.1,.001,2.5)],
 	}
 	for name_id in routes:
@@ -334,7 +335,7 @@ func _grid(previous: Dictionary) -> Dictionary:
 		var cell := queue[i]
 		i += 1
 		var pos := Vector3(cell.x * .1, .94, cell.y * .1)
-		if pos.x < -19 or pos.x > 14 or pos.z < -7 or pos.z > 9.6:
+		if pos.x < -20.5 or pos.x > 14 or pos.z < -7 or pos.z > 9.6:
 			check(false, "exterior " + str(pos))
 			break
 		query.transform = Transform3D(Basis.IDENTITY, pos)
@@ -359,7 +360,7 @@ func _grid(previous: Dictionary) -> Dictionary:
 				queue.append(next)
 	for cell in [Vector2i(-135,25),Vector2i(-137,-25),Vector2i(145,0)]:
 		check(not reachable.has(cell), "locked area")
-	for cell in [Vector2i(-96,50),Vector2i(72,-40),Vector2i(0,-30),Vector2i(-101,-27),Vector2i(72,50),Vector2i(125,0),Vector2i(-31,30),Vector2i(5,55)]:
+	for cell in [Vector2i(-96,50),Vector2i(72,-40),Vector2i(-191,0),Vector2i(6,-40),Vector2i(-101,-27),Vector2i(72,50),Vector2i(125,0),Vector2i(-31,30),Vector2i(5,55)]:
 		check(reachable.has(cell), "route " + str(cell))
 	print("grid ", reachable.size(), " distant new centers (dm) ", far)
 	return reachable
@@ -405,7 +406,10 @@ func _ramps() -> void:
 
 
 func _save_load() -> void:
-	p.position = Vector3(1,.001,0)
+	p.position = Vector3(2.5,.001,-4)
+	station._check_station_spawn(true)
+	check(p.position == station.LOBBY_START, "old lobby save")
+	p.position = Vector3(-19.15,.001,0)
 	p.velocity = Vector3.ZERO
 	var slot := "controller_test_%s" % Time.get_ticks_usec()
 	if SaveManager.slot_exists(slot) or not SaveManager.save_game(slot, "Controller test"):
