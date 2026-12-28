@@ -17,6 +17,7 @@ const OFFICE_START := Vector3(-9.72, .06, 7.46)
 @export var use_ssao := false
 @export var use_volumetric_fog := false
 @export var use_glow := true
+@export var yard_evening := false
 
 @onready var player: PlayerController3D = $Player3D
 
@@ -284,7 +285,7 @@ func _build_environment() -> void:
 	var world_env := $WorldEnvironment as WorldEnvironment
 	var env := world_env.environment
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = WorldPalette.OVERCAST_SKY
+	env.background_color = WorldPalette.NIGHT_HAZE if yard_evening else WorldPalette.OVERCAST_SKY
 	env.ssao_enabled = use_ssao
 	env.ssao_radius = 0.55
 	env.ssao_intensity = 1.25
@@ -1002,24 +1003,20 @@ func _build_service_yard() -> void:
 	for i in 6:
 		_make_box(Vector3(4.5, 0.012, 0.09), Vector3(17, -6.895, -6 + 2.5 * i), _mat_paper_shade, false)
 	# Window looks along +X. Increasing Z moves a building to the right.
-	var brick := Image.create(128, 128, false, Image.FORMAT_RGB8)
-	brick.fill(Color("999999"))
-	for row in 16:
-		for col in range(-1, 8):
-			var x := col * 16 + (row % 2) * 8
-			var shade := 0.84 + ((col * 17 + row * 13 + 20) % 9) * 0.02
-			brick.fill_rect(Rect2i(x, row * 8, 15, 7).intersection(Rect2i(0, 0, 128, 128)), Color(shade, shade, shade))
-	brick.generate_mipmaps()
-	var texture := ImageTexture.create_from_image(brick)
-	var red := _make_world_material(WorldPalette.OLD_BRICK, texture, 0.4, 0.97)
-	var brown := _make_world_material(WorldPalette.DARK_BRICK, texture, 0.4, 0.97)
-	var distant := _make_world_material(WorldPalette.STEEL.lightened(0.22), texture, 0.4, 0.97)
-	var panes := [
-		_make_emissive(WorldPalette.WINDOW_NIGHT, 0.3),
-		_make_emissive(WorldPalette.STEEL, 0.45),
-		_make_emissive(WorldPalette.COLD_GREY, 0.17),
-		_make_emissive(WorldPalette.SODIUM, 0.65),
-	]
+	var red := _yard_brick(WorldPalette.OLD_BRICK)
+	var brown := _yard_brick(WorldPalette.DARK_BRICK)
+	var distant := _yard_brick(WorldPalette.STEEL.lightened(0.22))
+	var panes: Array[ShaderMaterial] = []
+	for i in 10:
+		var pane := ShaderMaterial.new()
+		pane.shader = preload("res://shaders/yard_window.gdshader")
+		pane.set_shader_parameter("style", i % 5)
+		pane.set_shader_parameter("lit", i >= 5)
+		pane.set_shader_parameter("evening", yard_evening)
+		pane.set_shader_parameter("glass", WorldPalette.OVERCAST_SKY if i % 5 else WorldPalette.STEEL)
+		pane.set_shader_parameter("fabric", WorldPalette.FADED_BEIGE if i % 5 == 3 else WorldPalette.COLD_GREY)
+		pane.set_shader_parameter("lamp", WorldPalette.SODIUM)
+		panes.append(pane)
 	# The right flank hides part of the alley when seen from the window.
 	const FRONT := 26.0
 	_add_yard_house(FRONT, -6.15, 10, 4, red, panes)
@@ -1030,6 +1027,15 @@ func _build_service_yard() -> void:
 		var offset := (i + 0.5) * 22.5
 		_add_yard_house(FRONT, -17.4 - offset, 10, 5 if i == 1 else 4, red if i == 1 else brown, panes, true)
 		_add_yard_house(FRONT, 28.8 + offset, 10, 4 if i == 1 else 5, brown if i == 1 else red, panes, true)
+
+
+func _yard_brick(color: Color) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/yard_brick.gdshader")
+	material.set_shader_parameter("brick", color)
+	material.set_shader_parameter("grain", _mat_concrete.albedo_texture)
+	material.set_shader_parameter("evening", yard_evening)
+	return material
 
 
 func _add_yard_house(front: float, center: float, bays: int, floors: int, finish: Material, panes: Array, outer := false) -> void:
@@ -1050,12 +1056,18 @@ func _add_yard_house(front: float, center: float, bays: int, floors: int, finish
 			box.size = [Vector3(1.08, 1.95, 0.1), Vector3(0.92, 1.8, 0.03), Vector3(1.24, 0.14, 0.32)][part]
 			box.material = [_mat_metal_dark, panes[1], _mat_concrete][part]
 			windows.mesh = box
+			windows.use_custom_data = part == 1
 			windows.instance_count = bays * floors
 			var offset: Vector3 = [Vector3(0, 0, 0.05), Vector3(0, 0, 0.12), Vector3(0, -0.98, 0.13)][part]
 			for col in bays:
 				for level in floors:
 					var pos := Vector3((col - (bays - 1) * 0.5) * 2.25, 2.55 + level * 3.15, 0)
-					windows.set_instance_transform(col * floors + level, Transform3D(Basis.IDENTITY, pos + offset))
+					var index := col * floors + level
+					windows.set_instance_transform(index, Transform3D(Basis.IDENTITY, pos + offset))
+					if part == 1:
+						var key := hash(Vector3i(roundi(center * 10), col, level))
+						var on := key % 100 < (34 if yard_evening else 4)
+						windows.set_instance_custom_data(index, Color(1.0, (key >> 8) % 5, float(on), 0))
 			var batch := MultiMeshInstance3D.new()
 			batch.multimesh = windows
 			house.add_child(batch)
@@ -1073,56 +1085,77 @@ func _add_yard_windows(wall: Node3D, bays: int, floors: int, panes: Array) -> vo
 		_add_box_to(wall, Vector3(0.95, 0.5, 0.08), Vector3(x, 0.42, 0.06), _mat_metal_dark, false)
 		for level in floors:
 			var y := 2.55 + level * 3.15
-			var pattern := (col * 7 + level * 11 + bays) % 29
-			var lit := (bays == 10 and col == 2 and level == 2) or (bays == 8 and col == 0 and level == 1)
-			var pane: Material = panes[3 if lit else pattern % 3]
+			var key := hash(Vector3i(roundi(wall.global_position.z * 10), col, level))
+			var lit := key % 100 < (34 if yard_evening else 4)
+			if wall.global_position.x == 26.0:
+				var day_light := (bays == 10 and col == 2 and level == 2) or (bays == 8 and col == 0 and level == 1)
+				lit = day_light or (yard_evening and lit)
+			var style := (key >> 8) % 5
+			var pane: Material = panes[style + (5 if lit else 0)]
 			_add_box_to(wall, Vector3(1.08, 1.95, 0.1), Vector3(x, y, 0.05), _mat_metal_dark, false)
 			_add_box_to(wall, Vector3(0.92, 1.8, 0.03), Vector3(x, y, 0.12), pane, false)
 			_add_box_to(wall, Vector3(1, 0.065, 0.05), Vector3(x, y, 0.15), _mat_metal_dark, false)
 			_add_box_to(wall, Vector3(1.24, 0.14, 0.32), Vector3(x, y - 0.98, 0.13), _mat_concrete, false)
-			if pattern % 4 == 1 and not lit:
-				_add_box_to(wall, Vector3(0.92, 0.8, 0.04), Vector3(x, y + 0.49, 0.16), _mat_paper_shade, false)
+			if (key >> 16) % 17 == 0:
+				var unit := Vector3(x, y - 0.61, 0.32)
+				_add_box_to(wall, Vector3(0.8, 0.56, 0.48), unit, _mat_metal, false)
+				for slat in 5:
+					_add_box_to(wall, Vector3(0.65, 0.045, 0.04), unit + Vector3(0, slat * 0.08 - 0.16, 0.25), _mat_metal_dark, false)
 
 
 func _build_exterior_stairs() -> void:
 	# Two parallel runs behind the locked door. The outer one passes the window.
-	var painted_steel := _make_world_material(WorldPalette.STEEL, _mat_concrete.albedo_texture, 0.6, 0.88, 0.12)
-	for level in 3:
-		var y := -1.6 * level
-		var turn := level == 1
+	var steel := ShaderMaterial.new()
+	steel.shader = preload("res://shaders/fire_escape.gdshader")
+	steel.set_shader_parameter("grain", _mat_concrete.albedo_texture)
+	steel.set_shader_parameter("paint", WorldPalette.STEEL)
+	steel.set_shader_parameter("rust", WorldPalette.OLD_BRICK)
+	steel.set_shader_parameter("bare", WorldPalette.METAL_LIGHT)
+	steel.set_shader_parameter("evening", yard_evening)
+	const DROP := 6.9 / 4.0
+	for level in 4:
+		var y := -DROP * level
+		var turn := level % 2 == 1
 		var z := 4.35 if turn else -0.15
 		var edge := z + (0.75 if turn else -0.75)
-		_make_box(Vector3(2.8, 0.16, 1.5), Vector3(15.6, y - 0.08, z), painted_steel, false)
+		_make_box(Vector3(2.8, 0.16, 1.5), Vector3(15.6, y - 0.08, z), steel, false)
 		for x: float in [14.25, 15.6, 16.95]:
-			_make_box(Vector3(0.05, 1.1, 0.05), Vector3(x, y + 0.52, edge), _mat_metal_dark, false)
+			_make_box(Vector3(0.05, 1.1, 0.05), Vector3(x, y + 0.52, edge), steel, false)
 		for h: float in [0.53, 1.06]:
-			_make_box(Vector3(2.75, 0.045, 0.045), Vector3(15.6, y + h, edge), _mat_metal_dark, false)
-			_make_box(Vector3(0.045, 0.045, 1.5), Vector3(16.95, y + h, z), _mat_metal_dark, false)
-			if not turn:
-				var guard_x := 14.9 if level == 0 else 16.3
-				_make_box(Vector3(1.3, 0.045, 0.045), Vector3(guard_x, y + h, 0.6), _mat_metal_dark, false)
+			_make_box(Vector3(2.75, 0.045, 0.045), Vector3(15.6, y + h, edge), steel, false)
+			_make_box(Vector3(0.045, 0.045, 1.5), Vector3(16.95, y + h, z), steel, false)
+			if level == 0:
+				var guard_x := 14.9
+				_make_box(Vector3(1.3, 0.045, 0.045), Vector3(guard_x, y + h, 0.6), steel, false)
 		for anchor: float in [z - 0.58, z + 0.58]:
-			_make_box(Vector3(2.65, 0.12, 0.1), Vector3(15.5, y - 0.22, anchor), _mat_metal_dark, false)
-			_make_box(Vector3(2.9, 0.1, 0.09), Vector3(15.45, y - 0.97, anchor), _mat_metal_dark, false, Vector3(0, 0, 0.52))
-	_build_stair_flight(Vector3(16.3, 0, 0.6), 1.0, painted_steel)
-	_build_stair_flight(Vector3(14.9, -1.6, 3.6), -1.0, painted_steel)
-	_add_omni(Vector3(16, 2.5, 2), WorldPalette.LIGHT_DAYLIGHT, 3.2, 7, false)
+			_make_box(Vector3(0.07, 0.45, 0.34), Vector3(14.23, y - 0.28, anchor), steel, false)
+			_make_box(Vector3(2.65, 0.12, 0.1), Vector3(15.5, y - 0.22, anchor), steel, false)
+			_make_box(Vector3(2.9, 0.1, 0.09), Vector3(15.45, y - 0.97, anchor), steel, false, Vector3(0, 0, 0.52))
+		var start := Vector3(14.9 if turn else 16.3, y, 3.6 if turn else 0.6)
+		_build_stair_flight(start, -1.0 if turn else 1.0, DROP, steel)
+	_add_omni(Vector3(16, 2.5, 2), WorldPalette.LIGHT_DAYLIGHT, 0.48 if yard_evening else 3.2, 7, false)
 
 
-func _build_stair_flight(start: Vector3, direction: float, steel: Material) -> void:
+func _build_stair_flight(start: Vector3, direction: float, drop: float, steel: Material) -> void:
 	const COUNT := 10
-	var span := Vector3(0, -1.6, direction * 3.0)
-	var angle := Vector3(atan2(1.6 * direction, 3.0), 0, 0)
+	var span := Vector3(0, -drop, direction * 3.0)
+	var angle := Vector3(atan2(drop * direction, 3.0), 0, 0)
 	for i in COUNT:
 		var tread := start + span * ((i + 0.5) / COUNT)
-		_make_box(Vector3(1.28, 0.055, 0.29), tread, steel, false)
+		_make_box(Vector3(1.28, 0.045, 0.28), tread, steel, false)
+		_make_box(Vector3(1.28, 0.08, 0.024), tread + Vector3(0, -0.02, direction * 0.14), steel, false)
+		_make_box(Vector3(1.22, 0.009, 0.038), tread + Vector3(0, 0.026, direction * 0.104), _mat_metal, false)
 	for side: float in [-0.65, 0.65]:
 		var base := start + Vector3.RIGHT * side
 		for h: float in [-0.09, 0.53, 1.06]:
-			var thickness := 0.2 if h < 0 else 0.045
-			_make_box(Vector3(0.05, thickness, span.length()), base + span * 0.5 + Vector3.UP * h, _mat_metal_dark, false, angle)
+			var thickness := 0.2 if h < 0 else (0.075 if h > 1.0 else 0.035)
+			_make_box(Vector3(0.075 if h > 1.0 else 0.05, thickness, span.length()), base + span * 0.5 + Vector3.UP * h, steel, false, angle)
 		for i in 4:
-			_make_box(Vector3(0.05, 1.2, 0.05), base + span * (i / 3.0) + Vector3.UP * 0.48, _mat_metal_dark, false)
+			var foot := base + span * (i / 3.0)
+			_make_box(Vector3(0.05, 1.2, 0.05), foot + Vector3.UP * 0.48, steel, false)
+			_make_box(Vector3(0.075, 0.22, 0.14), foot + Vector3.DOWN * 0.045, steel, false)
+			for height: float in [-0.1, 0.01]:
+				_make_box(Vector3(0.1, 0.035, 0.035), foot + Vector3.UP * height, _mat_metal, false)
 
 
 func _build_lights() -> void:
@@ -1182,8 +1215,8 @@ func _build_lights() -> void:
 	_add_omni(Vector3(-18.5, 1.4, 0), cold_dim, 0.35, 2.4, false)
 
 	# Fire escape: grey window daylight and a weak wall fixture.
-	_add_spot(Vector3(13.6, 2.2, 2.0), Vector3(11.8, 0.8, 2.0), WorldPalette.LIGHT_DAYLIGHT, 2.4, 8.0, 55.0, true)
-	_add_omni(Vector3(12.8, 2.0, 2.0), WorldPalette.LIGHT_DAYLIGHT, 0.6, 4.5, false)
+	_add_spot(Vector3(13.6, 2.2, 2.0), Vector3(11.8, 0.8, 2.0), WorldPalette.LIGHT_DAYLIGHT, 0.32 if yard_evening else 2.4, 8.0, 55.0, true)
+	_add_omni(Vector3(12.8, 2.0, 2.0), WorldPalette.LIGHT_DAYLIGHT, 0.09 if yard_evening else 0.6, 4.5, false)
 	_add_omni(Vector3(11.85, 2.72, 1.2), cold_dim, 0.45, 3.6, false)
 
 
