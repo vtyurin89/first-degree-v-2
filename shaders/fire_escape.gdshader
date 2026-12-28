@@ -1,9 +1,6 @@
 shader_type spatial;
 
-uniform sampler2D grain : source_color, repeat_enable;
-uniform vec3 paint : source_color;
-uniform vec3 rust : source_color;
-uniform vec3 bare : source_color;
+uniform vec3 steel : source_color;
 uniform bool evening;
 uniform bool checker_plate = false;
 varying vec3 world_pos;
@@ -13,12 +10,13 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 p = vec2(world_pos.x + world_pos.z, world_pos.y + world_pos.z * 0.37);
-	float wear = texture(grain, p * 1.8).r;
-	float fleck = texture(grain, p * 6.5).r;
-	float edge = min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y));
-	float exposed = (1.0 - smoothstep(0.0, 0.06, edge)) * smoothstep(0.63, 0.81, fleck);
-	vec3 coat = mix(paint, rust, smoothstep(0.72, 0.79, wear * 0.7 + fleck * 0.3));
+	// Upward-facing steel catches more diffuse skylight than the vertical webs.
+	float up = (mat3(INV_VIEW_MATRIX) * NORMAL).y;
+	float sky = smoothstep(-0.18, 0.95, up);
+	ALBEDO = steel * mix(0.42, 1.12, sky) * (evening ? 0.64 : 1.0);
+	AO = mix(0.58, 1.0, sky);
+	METALLIC = 0.5;
+	ROUGHNESS = 0.54;
 	if (checker_plate) {
 		vec2 tile = world_pos.xz * 22.0;
 		vec2 cell = fract(tile) - 0.5;
@@ -26,11 +24,8 @@ void fragment() {
 		vec2 stamp = vec2(cell.x + tilt * cell.y, cell.x - tilt * cell.y);
 		float d = length(stamp * vec2(1.8, 7.5));
 		float lod = 1.0 - smoothstep(0.1, 0.48, length(fwidth(tile)));
-		float relief = (1.0 - smoothstep(0.6, 1.0, d)) * lod;
+		float relief = (1.0 - smoothstep(0.6, 1.0, d)) * lod * sky;
 		NORMAL = normalize(NORMAL - 0.04 * vec3(dFdx(relief), dFdy(relief), 0.0));
-		exposed = max(exposed, relief * 0.55);
+		ROUGHNESS = 0.57 - relief * 0.1;
 	}
-	ALBEDO = mix(coat, bare, exposed * 0.58) * (evening ? 0.52 : 1.0);
-	METALLIC = 0.24 + exposed * 0.32;
-	ROUGHNESS = 0.8 - exposed * 0.33;
 }

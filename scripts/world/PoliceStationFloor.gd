@@ -1010,7 +1010,6 @@ func _build_service_yard() -> void:
 	road.shader = preload("res://shaders/yard_asphalt.gdshader")
 	road.set_shader_parameter("grain", _mat_concrete.albedo_texture)
 	road.set_shader_parameter("asphalt", WorldPalette.ASPHALT)
-	road.set_shader_parameter("sky", WorldPalette.NIGHT_HAZE if yard_evening else WorldPalette.OVERCAST_SKY)
 	road.set_shader_parameter("evening", yard_evening)
 	_make_box(Vector3(40, 0.2, 210), Vector3(22, -7, 0), road, false)
 	# Stop both curbs at the driveway.
@@ -1024,8 +1023,12 @@ func _build_service_yard() -> void:
 	details.position.y = -6.9
 	add_child(details)
 	details.build(_mat_metal_dark, yard_evening)
-	_add_parked_sedan(Vector3(21.95, -6.9, -0.65), WorldPalette.FLAG_NAVY, false)
-	_add_parked_sedan(Vector3(21.93, -6.9, 13.55), WorldPalette.BURGUNDY, true)
+	var blue := Vector3(21.95, -6.9, -0.65)
+	var maroon := Vector3(21.93, -6.9, 13.55)
+	_add_parked_sedan(blue, WorldPalette.FLAG_NAVY, false)
+	_add_parked_sedan(maroon, WorldPalette.BURGUNDY, true)
+	road.set_shader_parameter("blue_car", Vector2(blue.x, blue.z))
+	road.set_shader_parameter("maroon_car", Vector2(maroon.x, maroon.z))
 	_add_yard_bins()
 	var lens := _make_emissive(WorldPalette.SODIUM, 1.35) if yard_evening else _mat_metal
 	for z: float in [-19.5, -2.6, 12.2, 29.1]:
@@ -1237,10 +1240,7 @@ func _build_exterior_stairs() -> void:
 	# Two parallel runs behind the locked door. The outer one passes the window.
 	var steel := ShaderMaterial.new()
 	steel.shader = preload("res://shaders/fire_escape.gdshader")
-	steel.set_shader_parameter("grain", _mat_concrete.albedo_texture)
-	steel.set_shader_parameter("paint", WorldPalette.STEEL)
-	steel.set_shader_parameter("rust", WorldPalette.OLD_BRICK)
-	steel.set_shader_parameter("bare", WorldPalette.METAL_LIGHT)
+	steel.set_shader_parameter("steel", WorldPalette.METAL)
 	steel.set_shader_parameter("evening", yard_evening)
 	var tread_plate := steel.duplicate() as ShaderMaterial
 	tread_plate.set_shader_parameter("checker_plate", true)
@@ -1277,7 +1277,7 @@ func _build_stair_flight(start: Vector3, direction: float, drop: float, steel: M
 		var tread := start + span * ((i + 0.5) / COUNT)
 		_make_box(Vector3(1.28, 0.045, 0.28), tread, tread_plate, false)
 		_make_box(Vector3(1.28, 0.08, 0.024), tread + Vector3(0, -0.02, direction * 0.14), steel, false)
-		_make_box(Vector3(1.22, 0.009, 0.038), tread + Vector3(0, 0.026, direction * 0.104), _mat_metal, false)
+		_make_box(Vector3(1.22, 0.009, 0.049), tread + Vector3(0, 0.026, direction * 0.104), _mat_rubber_mat, false)
 	for side: float in [-0.65, 0.65]:
 		var base := start + Vector3.RIGHT * side
 		var mid := base + span * 0.5
