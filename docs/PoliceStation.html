@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First Degree — схема полицейского участка</title>
+<style>
+body{margin:0;background:#f5f3ed;font-family:Arial,sans-serif}
+svg{display:block;width:100%;max-width:1700px;margin:auto}
+text{font-size:21px;fill:#19354a;text-anchor:middle;font-weight:bold}
+.small{font-size:17px}.note{font-size:18px;font-weight:normal}
+.walls{stroke:#233e4e;stroke-width:6;fill:#fff}
+.npc{fill:#b53622;font-size:19px}
+.player{fill:#006875;font-size:18px}
+.left{text-anchor:start}
+@page{size:landscape;margin:6mm}
+</style>
+<svg viewBox="0 0 1580 990" xmlns="http://www.w3.org/2000/svg" aria-label="План участка. Главный вход сверху. Уэллер в кабинете детективов, Сколфилд в допросной 101.">
+<defs>
+  <pattern id="locked" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="12" height="12" fill="#e8ebed"/><path d="M0 0V12" stroke="#d5dcdf" stroke-width="4"/>
+  </pattern>
+  <g id="door"><path d="M-22 0H22" stroke="white" stroke-width="9"/><path d="M-22 0H22" stroke="#008e83" stroke-width="5" stroke-dasharray="8 4"/></g>
+  <g id="lock"><rect x="-12" y="-5" width="24" height="18" rx="3" fill="#455564"/><path d="M-7 -5V-9A7 7 0 0 1 7 -9V-5" stroke="#455564" stroke-width="4" fill="none"/></g>
+  <g id="person"><circle r="15" fill="#bd412b"/><circle cy="-4" r="4" fill="white"/><path d="M-8 8C-8 -2 8 -2 8 8Z" fill="white"/></g>
+  <path id="start" d="M0 -13L12 11L0 6L-12 11Z" fill="#007781"/>
+  <circle id="seat" r="8" stroke="#637b8a" stroke-width="3" fill="white"/>
+</defs>
+<text x="64" y="48" class="left small" style="letter-spacing:4px">FIRST DEGREE  /  RPD</text>
+<text x="64" y="96" class="left" style="font-size:37px">Полицейский участок</text>
+<text x="1516" y="88" style="text-anchor:end" class="note">Вид сверху · Упрощённый план этажа</text>
+<text x="900" y="110">Главный вход</text>
+<path d="M900 119V141M891 132L900 141L909 132" stroke="#008e83" stroke-width="4" fill="none"/>
+<!-- Координаты сцены: X вправо, Z вниз; начало (900,460), 44 ед./м. -->
+<g class="walls">
+  <path fill="#e0f0ee" d="M240 394H759V152H1041V394H1397V790H1292V526H966V658H856V526H240Z"/>
+  <path fill="url(#locked)" d="M240 284H350V394H240Z M240 526H372V645H240Z"/>
+  <path d="M350 178H566V394H350Z M1063 167H1371V394H1063Z"/>
+  <path d="M64 381H240V539H64Z M372 526H625V882H240V645H372Z"/>
+  <path d="M625 526H856V790H625Z M966 526H1164V658H966Z"/>
+  <path fill="#fff6e5" d="M856 658H1098V834H856Z M1164 526H1292V790H1164Z"/>
+  <path d="M1397 394H1516V658H1397Z"/>
+  <path d="M1098 658H1164V790H1098Z" fill="#f5f3ed"/>
+</g>
+<path d="M975 658H1080M1164 548V636" stroke="#79b2d5" stroke-width="7"/>
+<use href="#door" transform="translate(900 152) scale(2 1)"/>
+<use href="#door" x="456" y="394"/><use href="#door" x="1217" y="394"/>
+<use href="#door" x="504" y="526"/><use href="#door" x="680" y="526"/>
+<use href="#door" x="1032" y="526"/><use href="#door" x="889" y="658"/>
+<use href="#door" transform="translate(240 460) rotate(90)"/>
+<use href="#door" transform="translate(1292 658) rotate(90)"/>
+<use href="#door" transform="translate(1397 460) rotate(90)"/>
+<use href="#lock" x="297" y="394"/><use href="#lock" x="306" y="526"/><use href="#lock" x="1516" y="453"/>
+<text x="295" y="334" class="small">Служебная</text><text x="295" y="356" class="small">комната</text>
+<text x="306" y="591" class="small">Санузел</text>
+<text x="458" y="291">Кабинет</text><text x="458" y="318">Гринуэя</text>
+<use href="#seat" x="458" y="226"/>
+<text x="900" y="339">Вестибюль</text>
+<use href="#seat" x="806" y="253"/><text x="825" y="259" class="left small">Стойка приёма</text>
+<text x="1217" y="272">Раздевалка</text><text x="1217" y="300" class="note">Шкафчик Анны</text>
+<text x="815" y="469" style="letter-spacing:5px">ГЛАВНЫЙ КОРИДОР</text>
+<text x="152" y="427">Допросная</text><text x="152" y="454">103</text>
+<use href="#seat" x="99" y="492"/><use href="#seat" x="174" y="492"/>
+<text x="497" y="590">Кабинет</text><text x="497" y="618">детективов</text>
+<use href="#person" x="417" y="745"/><text x="440" y="751" class="left npc">Мартин Уэллер</text>
+<use href="#start" transform="translate(472 788) rotate(-52)"/><text x="492" y="795" class="left player">Старт Анны</text>
+<text x="740" y="645">Комната</text><text x="740" y="672">отдыха</text>
+<text x="1065" y="587" style="font-size:19px">Наблюдательная</text><text x="1065" y="613" class="note">Обзор 101 и 102</text>
+<text x="977" y="711">Допросная 101</text>
+<use href="#person" x="918" y="773"/><text x="977" y="812" class="npc">Эдвард Сколфилд</text>
+<text x="1228" y="615" style="font-size:19px">Допросная</text><text x="1228" y="642">102</text>
+<text x="1344" y="655" transform="rotate(-90 1344 655)" class="small">Боковой проход</text>
+<text x="1456" y="516" class="small">Пожарный</text><text x="1456" y="538" class="small">выход</text>
+<text x="1456" y="599" class="note">Курилка</text>
+<text x="1516" y="367" style="text-anchor:end" class="small">К наружной лестнице</text>
+<path d="M64 910H1516" stroke="#a4b3b8" stroke-width="2"/>
+<g class="left">
+  <use href="#person" x="80" y="950"/><text x="104" y="957" class="left note">NPC на этаже</text>
+  <use href="#start" x="282" y="950"/><text x="305" y="957" class="left note">Игрок</text>
+  <use href="#seat" x="424" y="950"/><text x="445" y="957" class="left note">Место для NPC, пока пустое</text>
+  <use href="#door" x="764" y="950"/><text x="800" y="957" class="left note">Дверь</text>
+  <use href="#lock" x="925" y="950"/><text x="950" y="957" class="left note">Заперто</text>
+  <path d="M1105 950H1150" stroke="#79b2d5" stroke-width="7"/><text x="1166" y="957" class="left note">Одностороннее стекло</text>
+</g>
+</svg>
+</html>
