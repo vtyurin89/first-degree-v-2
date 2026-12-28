@@ -39,6 +39,8 @@ func legacy_walkup_position(saved: Vector3) -> Vector3:
 
 
 func _ready() -> void:
+	if GameManager.arrival == "bus_stop":
+		GameManager.time_of_day = GameManager.TimeOfDay.NIGHT
 	if GameManager.arrival.is_empty():
 		GameManager.set_state(GameManager.GameState.EXPLORATION_3D)
 	_night()

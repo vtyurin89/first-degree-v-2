@@ -1,15 +1,22 @@
 extends Node3D
 
+var _bark := StandardMaterial3D.new()
+var _dry := StandardMaterial3D.new()
+
+
+func set_evening(evening: bool) -> void:
+	_bark.albedo_color = WorldPalette.DARK_BROWN.lerp(WorldPalette.COAL, 0.68 if evening else 0.32)
+	_dry.albedo_color = Color.WHITE.darkened(0.38) if evening else Color.WHITE
+
+
 # Positions are relative to the pavement at the foot of the station.
-func build(steel: Material, evening: bool) -> void:
-	var bark := StandardMaterial3D.new()
-	bark.albedo_color = WorldPalette.DARK_BROWN.lerp(WorldPalette.COAL, 0.68 if evening else 0.32)
-	bark.roughness = 1.0
-	_tree(Vector3(23.95, 0.13, -5.7), 11.6, 24, bark)
-	_tree(Vector3(37.45, 0, 8.7), 10.8, 51, bark)
-	_tree(Vector3(23.95, 0.13, 14.4), 9.4, 73, bark)
-	_tree(Vector3(23.95, 0.13, -15.0), 9.8, 14, bark)
-	_tree(Vector3(23.95, 0.13, 24.8), 11.2, 86, bark)
+func build(steel: Material) -> void:
+	_bark.roughness = 1.0
+	_tree(Vector3(23.95, 0.13, -5.7), 11.6, 24, _bark)
+	_tree(Vector3(37.45, 0, 8.7), 10.8, 51, _bark)
+	_tree(Vector3(23.95, 0.13, 14.4), 9.4, 73, _bark)
+	_tree(Vector3(23.95, 0.13, -15.0), 9.8, 14, _bark)
+	_tree(Vector3(23.95, 0.13, 24.8), 11.2, 86, _bark)
 
 	var wires: Array[Transform3D] = []
 	for i in 2:
@@ -23,7 +30,7 @@ func build(steel: Material, evening: bool) -> void:
 			last = point
 	_batch(wires, steel, 1.0)
 	_fence(steel)
-	_autumn_ground(bark, evening)
+	_autumn_ground()
 
 
 func _fence(steel: Material) -> void:
@@ -48,7 +55,7 @@ func _fence(steel: Material) -> void:
 	add_child(net)
 
 
-func _autumn_ground(bark: Material, evening: bool) -> void:
+func _autumn_ground() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4417
 	var stems: Array[Transform3D] = []
@@ -66,16 +73,16 @@ func _autumn_ground(bark: Material, evening: bool) -> void:
 			var scale_factor := rng.randf_range(0.7, 1.35)
 			var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled_local(Vector3(0.054, 0.009, 0.095) * scale_factor)
 			leaves.append(Transform3D(basis, Vector3(x, (0.13 if raised else 0.0) + 0.009, along)))
-	_batch(stems, bark, 0.65)
+	_batch(stems, _bark, 0.65)
 	var leaf := SphereMesh.new()
 	leaf.radius = 1.0
 	leaf.height = 2.0
 	leaf.radial_segments = 5
 	leaf.rings = 1
-	var dry := StandardMaterial3D.new()
-	dry.vertex_color_use_as_albedo = true
-	dry.roughness = 0.95
-	leaf.material = dry
+
+	_dry.vertex_color_use_as_albedo = true
+	_dry.roughness = 0.95
+	leaf.material = _dry
 	var litter := MultiMesh.new()
 	litter.transform_format = MultiMesh.TRANSFORM_3D
 	litter.use_colors = true
@@ -84,7 +91,7 @@ func _autumn_ground(bark: Material, evening: bool) -> void:
 	for i in leaves.size():
 		litter.set_instance_transform(i, leaves[i])
 		var color := WorldPalette.OLD_BRICK.lerp(WorldPalette.STAIR_BULB, rng.randf_range(0.05, 0.68))
-		litter.set_instance_color(i, color.darkened(0.38) if evening else color)
+		litter.set_instance_color(i, color)
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = litter
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

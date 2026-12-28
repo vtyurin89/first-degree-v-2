@@ -1,6 +1,7 @@
 extends Node
 
 signal state_changed(new_state: int)
+signal time_of_day_changed(period: TimeOfDay)
 signal energy_changed(value: int)
 signal trait_unlocked(trait_name: String)
 signal tactic_unlocked(tactic_id: String)
@@ -14,6 +15,7 @@ signal resistance_changed(value: int)
 signal flags_changed(flag: String)
 signal cigarettes_changed(value: int)
 
+enum TimeOfDay { MORNING, DAY, EVENING, NIGHT }
 enum GameState { MAIN_MENU, EXPLORATION_3D, DIALOGUE_VN, INTERROGATION, INVENTORY, PAUSED, COMPUTER, TRAVEL }
 
 const MAX_ENERGY := 10
@@ -42,6 +44,12 @@ const SCENE_EPILOGUE := "res://scenes/Epilogue.tscn"
 const SCENE_MAIN_MENU := "res://scenes/MainMenu.tscn"
 
 var current_state: int = GameState.EXPLORATION_3D
+var time_of_day: TimeOfDay = TimeOfDay.DAY:
+	set(value):
+		if value == time_of_day or not TimeOfDay.values().has(value):
+			return
+		time_of_day = value
+		time_of_day_changed.emit(value)
 var player_energy: int = DEFAULT_ENERGY
 var coping_style: String = ""
 var weller_trust: int = 50
@@ -74,6 +82,7 @@ func _ready() -> void:
 
 
 func reset_run() -> void:
+	time_of_day = TimeOfDay.DAY
 	set_state(GameState.EXPLORATION_3D)
 	player_energy = DEFAULT_ENERGY
 	coping_style = ""
@@ -105,6 +114,7 @@ func reset_run() -> void:
 
 func capture_state() -> Dictionary:
 	return {
+		"time_of_day": time_of_day,
 		"current_state": current_state,
 		"player_energy": player_energy,
 		"coping_style": coping_style,
@@ -134,6 +144,7 @@ func capture_state() -> Dictionary:
 func restore_state(data: Dictionary) -> void:
 	if data.is_empty():
 		return
+	time_of_day = int(data.get("time_of_day", TimeOfDay.DAY)) as TimeOfDay
 	player_energy = clampi(int(data.get("player_energy", DEFAULT_ENERGY)), 0, MAX_ENERGY)
 	coping_style = String(data.get("coping_style", ""))
 	weller_trust = clampi(int(data.get("weller_trust", 50)), 0, 100)

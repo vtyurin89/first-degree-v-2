@@ -4,7 +4,7 @@ uniform vec3 glass : source_color;
 uniform vec3 fabric : source_color;
 uniform vec3 lamp : source_color;
 uniform int style;
-uniform bool lit;
+uniform int light_mode;
 uniform bool evening;
 
 varying flat vec3 apartment;
@@ -15,7 +15,8 @@ void vertex() {
 
 void fragment() {
 	int dressing = apartment.x > 0.5 ? int(apartment.y) : style;
-	bool illuminated = apartment.x > 0.5 ? apartment.z > 0.5 : lit;
+	int mode = apartment.x > 0.5 ? int(apartment.z) : light_mode;
+	bool illuminated = mode == 1 || (evening && mode == 2);
 	float x = UV.x;
 	float y = UV.y;
 	vec2 footprint = fwidth(UV);

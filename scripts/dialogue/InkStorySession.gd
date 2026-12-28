@@ -122,10 +122,17 @@ func _advance_ink() -> void:
 			return
 		_current_text = String(_story.current_text)
 		_current_tags = _story.current_tags if _story.current_tags != null else []
+		# Apply story time only on forward progress, including tag-only lines.
+		var tags := _parse_tags(_current_tags)
+		if tags.has("time_of_day"):
+			var period := String(tags.time_of_day).to_upper()
+			if GameManager.TimeOfDay.has(period):
+				GameManager.time_of_day = GameManager.TimeOfDay[period]
+			else:
+				push_warning("Unknown Ink time_of_day: " + period)
 		if _current_text.strip_edges() != "":
 			_emit_ink_line()
 			return
-		var tags := _parse_tags(_current_tags)
 		if str(tags.get("beat", false)).to_lower() == "true":
 			_emit_ink_line()
 			return

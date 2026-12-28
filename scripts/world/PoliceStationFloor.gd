@@ -17,7 +17,14 @@ const OFFICE_START := Vector3(-9.72, .06, 7.46)
 @export var use_ssao := false
 @export var use_volumetric_fog := false
 @export var use_glow := true
-@export var yard_evening := false
+
+var _yard_materials: Array[ShaderMaterial] = []
+var _street_lights: Array[SpotLight3D] = []
+var _street_lens: StandardMaterial3D
+var _stairs_light: OmniLight3D
+var _window_spot: SpotLight3D
+var _window_fill: OmniLight3D
+var _yard_details := preload("res://scripts/world/YardDetails.gd").new()
 
 @onready var player: PlayerController3D = $Player3D
 
@@ -104,6 +111,8 @@ func _ready() -> void:
 	_build_shell()
 	_build_props()
 	_build_lights()
+	GameManager.time_of_day_changed.connect(_apply_yard_time)
+	_apply_yard_time(GameManager.time_of_day)
 	if use_volumetric_fog:
 		_build_atmosphere()
 	_build_audio_zones()
@@ -281,14 +290,29 @@ func _build_materials() -> void:
 	_mat_one_way.shader = load("res://shaders/one_way_glass.gdshader")
 
 
+func _apply_yard_time(period: GameManager.TimeOfDay) -> void:
+	var yard_evening := period in [GameManager.TimeOfDay.EVENING, GameManager.TimeOfDay.NIGHT]
+	var clouds := $WorldEnvironment.environment.sky.sky_material as ShaderMaterial
+	clouds.set_shader_parameter("horizon", WorldPalette.NIGHT_HAZE if yard_evening else WorldPalette.OVERCAST_SKY.lightened(0.29))
+	clouds.set_shader_parameter("zenith", WorldPalette.NIGHT_SKY if yard_evening else WorldPalette.OVERCAST_SKY)
+	clouds.set_shader_parameter("cloud_light", WorldPalette.NIGHT_HAZE.lightened(0.12) if yard_evening else WorldPalette.COLD_WHITE)
+	for material in _yard_materials:
+		material.set_shader_parameter("evening", yard_evening)
+	for light in _street_lights:
+		light.visible = yard_evening
+	_street_lens.emission_enabled = yard_evening
+	_street_lens.albedo_color = WorldPalette.SODIUM if yard_evening else WorldPalette.METAL
+	_stairs_light.light_energy = 0.48 if yard_evening else 3.2
+	_window_spot.light_energy = 0.32 if yard_evening else 2.4
+	_window_fill.light_energy = 0.09 if yard_evening else 0.6
+	_yard_details.set_evening(yard_evening)
+
+
 func _build_environment() -> void:
 	var world_env := $WorldEnvironment as WorldEnvironment
 	var env := world_env.environment
 	var clouds := ShaderMaterial.new()
 	clouds.shader = preload("res://shaders/yard_sky.gdshader")
-	clouds.set_shader_parameter("horizon", WorldPalette.NIGHT_HAZE if yard_evening else WorldPalette.OVERCAST_SKY.lightened(0.29))
-	clouds.set_shader_parameter("zenith", WorldPalette.NIGHT_SKY if yard_evening else WorldPalette.OVERCAST_SKY)
-	clouds.set_shader_parameter("cloud_light", WorldPalette.NIGHT_HAZE.lightened(0.12) if yard_evening else WorldPalette.COLD_WHITE)
 	var sky := Sky.new()
 	sky.sky_material = clouds
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY
@@ -1010,7 +1034,7 @@ func _build_service_yard() -> void:
 	road.shader = preload("res://shaders/yard_asphalt.gdshader")
 	road.set_shader_parameter("grain", _mat_concrete.albedo_texture)
 	road.set_shader_parameter("asphalt", WorldPalette.ASPHALT)
-	road.set_shader_parameter("evening", yard_evening)
+	_yard_materials.append(road)
 	_make_box(Vector3(40, 0.2, 210), Vector3(22, -7, 0), road, false)
 	# Stop both curbs at the driveway.
 	for span in [Vector2(-97, 5.1), Vector2(10.8, 99)]:
@@ -1018,11 +1042,11 @@ func _build_service_yard() -> void:
 		var length: float = span.y - span.x
 		_make_box(Vector3(2.6, 0.13, length), Vector3(24.7, -6.835, middle), _mat_concrete, false)
 		_make_box(Vector3(0.2, 0.15, length), Vector3(23.3, -6.825, middle), _mat_concrete, false)
-	var details := preload("res://scripts/world/YardDetails.gd").new()
+	var details := _yard_details
 	details.name = "YardDetails"
 	details.position.y = -6.9
 	add_child(details)
-	details.build(_mat_metal_dark, yard_evening)
+	details.build(_mat_metal_dark)
 	var blue := Vector3(21.95, -6.9, -0.65)
 	var maroon := Vector3(21.93, -6.9, 13.55)
 	_add_parked_sedan(blue, WorldPalette.FLAG_NAVY, false)
@@ -1030,7 +1054,7 @@ func _build_service_yard() -> void:
 	road.set_shader_parameter("blue_car", Vector2(blue.x, blue.z))
 	road.set_shader_parameter("maroon_car", Vector2(maroon.x, maroon.z))
 	_add_yard_bins()
-	var lens := _make_emissive(WorldPalette.SODIUM, 1.35) if yard_evening else _mat_metal
+	_street_lens = _make_emissive(WorldPalette.SODIUM, 1.35)
 	for z: float in [-19.5, -2.6, 12.2, 29.1]:
 		var foot := Vector3(23.62, -6.77, z)
 		_add_cyl_to(self, 0.075, 5.36, foot + Vector3.UP * 2.68, _mat_metal_dark)
@@ -1038,9 +1062,8 @@ func _build_service_yard() -> void:
 		_add_cyl_to(self, 0.055, 1.46, foot + Vector3(-0.68, 5.3, 0), _mat_metal, false, Vector3(0, 0, PI * 0.5))
 		var lamp := foot + Vector3(-1.38, 5.22, 0)
 		_make_box(Vector3(0.77, 0.16, 0.44), lamp, _mat_metal_dark, false)
-		_make_box(Vector3(0.63, 0.055, 0.39), lamp + Vector3.DOWN * 0.1, lens, false)
-		if yard_evening:
-			_add_spot(lamp + Vector3.DOWN * 0.17, lamp + Vector3(-1, -5, 0), WorldPalette.SODIUM, 5.6, 10.6, 48, false)
+		_make_box(Vector3(0.63, 0.055, 0.39), lamp + Vector3.DOWN * 0.1, _street_lens, false)
+		_street_lights.append(_add_spot(lamp + Vector3.DOWN * 0.17, lamp + Vector3(-1, -5, 0), WorldPalette.SODIUM, 5.6, 10.6, 48, false))
 	for i in 6:
 		_make_box(Vector3(4.5, 0.012, 0.09), Vector3(17, -6.895, -6 + 2.5 * i), _mat_paper_shade, false)
 	# Window looks along +X. Increasing Z moves a building to the right.
@@ -1049,12 +1072,12 @@ func _build_service_yard() -> void:
 	var brown := _yard_brick(WorldPalette.DARK_BRICK, masonry)
 	var distant := _yard_brick(WorldPalette.STEEL.lightened(0.22), masonry)
 	var panes: Array[ShaderMaterial] = []
-	for i in 10:
+	for i in 15:
 		var pane := ShaderMaterial.new()
 		pane.shader = preload("res://shaders/yard_window.gdshader")
 		pane.set_shader_parameter("style", i % 5)
-		pane.set_shader_parameter("lit", i >= 5)
-		pane.set_shader_parameter("evening", yard_evening)
+		pane.set_shader_parameter("light_mode", floori(i / 5.0))
+		_yard_materials.append(pane)
 		pane.set_shader_parameter("glass", WorldPalette.OVERCAST_SKY if i % 5 else WorldPalette.STEEL)
 		pane.set_shader_parameter("fabric", WorldPalette.FADED_BEIGE if i % 5 == 3 else WorldPalette.COLD_GREY)
 		pane.set_shader_parameter("lamp", WorldPalette.SODIUM)
@@ -1113,7 +1136,7 @@ func _yard_brick(color: Color, masonry: Texture2D) -> ShaderMaterial:
 	material.set_shader_parameter("brick", color)
 	material.set_shader_parameter("masonry", masonry)
 	material.set_shader_parameter("grain", _mat_concrete.albedo_texture)
-	material.set_shader_parameter("evening", yard_evening)
+	_yard_materials.append(material)
 	return material
 
 
@@ -1147,8 +1170,8 @@ func _add_yard_house(front: float, center: float, bays: int, floors: int, finish
 					windows.set_instance_transform(index, Transform3D(Basis.IDENTITY, pos + offset))
 					if part == 1:
 						var key := hash(Vector3i(roundi(center * 10), col, level))
-						var on := key % 100 < (34 if yard_evening else 4)
-						windows.set_instance_custom_data(index, Color(1.0, (key >> 8) % 5, float(on), 0))
+						var mode := _window_light_mode(key, key % 100 < 4)
+						windows.set_instance_custom_data(index, Color(1.0, (key >> 8) % 5, float(mode), 0))
 			var batch := MultiMeshInstance3D.new()
 			batch.multimesh = windows
 			house.add_child(batch)
@@ -1212,6 +1235,13 @@ func _add_yard_lintels(wall: Node3D, bays: int, floors: int) -> void:
 	wall.add_child(batch)
 
 
+# Matches yard_window.gdshader: off, always lit, evening only.
+func _window_light_mode(key: int, day_light: bool) -> int:
+	if day_light:
+		return 1
+	return 2 if key % 100 < 34 else 0
+
+
 func _add_yard_windows(wall: Node3D, bays: int, floors: int, panes: Array) -> void:
 	for col in bays:
 		var x := (col - (bays - 1) * 0.5) * 2.25
@@ -1219,12 +1249,12 @@ func _add_yard_windows(wall: Node3D, bays: int, floors: int, panes: Array) -> vo
 		for level in floors:
 			var y := 2.55 + level * 3.15
 			var key := hash(Vector3i(roundi(wall.global_position.z * 10), col, level))
-			var lit := key % 100 < (34 if yard_evening else 4)
+			var day_light := key % 100 < 4
 			if wall.global_position.x == 26.0:
-				var day_light := (bays == 10 and col == 2 and level == 2) or (bays == 8 and col == 0 and level == 1)
-				lit = day_light or (yard_evening and lit)
+				day_light = (bays == 10 and col == 2 and level == 2) or (bays == 8 and col == 0 and level == 1)
+			var mode := _window_light_mode(key, day_light)
 			var style := (key >> 8) % 5
-			var pane: Material = panes[style + (5 if lit else 0)]
+			var pane: Material = panes[style + 5 * mode]
 			_add_box_to(wall, Vector3(1.08, 1.95, 0.1), Vector3(x, y, 0.05), _mat_metal_dark, false)
 			_add_box_to(wall, Vector3(0.92, 1.8, 0.03), Vector3(x, y, 0.12), pane, false)
 			_add_box_to(wall, Vector3(1, 0.065, 0.05), Vector3(x, y, 0.15), _mat_metal_dark, false)
@@ -1260,9 +1290,11 @@ func _build_exterior_stairs() -> void:
 	var steel := ShaderMaterial.new()
 	steel.shader = preload("res://shaders/fire_escape.gdshader")
 	steel.set_shader_parameter("steel", WorldPalette.METAL)
+	steel.set_shader_parameter("oxide", WorldPalette.DARK_BROWN.lerp(WorldPalette.OLD_BRICK, 0.55))
 	steel.set_shader_parameter("grain", _mat_concrete.albedo_texture)
-	steel.set_shader_parameter("evening", yard_evening)
+	_yard_materials.append(steel)
 	var tread_plate := steel.duplicate() as ShaderMaterial
+	_yard_materials.append(tread_plate)
 	tread_plate.set_shader_parameter("checker_plate", true)
 	tread_plate.set_shader_parameter("tread", _make_tread_texture())
 	const DROP := 6.9 / 4.0
@@ -1287,7 +1319,7 @@ func _build_exterior_stairs() -> void:
 			_make_box(Vector3(2.9, 0.1, 0.09), Vector3(15.45, y - 0.97, anchor), steel, false, Vector3(0, 0, 0.52))
 		var start := Vector3(14.9 if turn else 16.3, y, 3.6 if turn else 0.6)
 		_build_stair_flight(start, -1.0 if turn else 1.0, DROP, steel, tread_plate)
-	_add_omni(Vector3(16, 2.5, 2), WorldPalette.LIGHT_DAYLIGHT, 0.48 if yard_evening else 3.2, 7, false)
+	_stairs_light = _add_omni(Vector3(16, 2.5, 2), WorldPalette.LIGHT_DAYLIGHT, 0.0, 7, false)
 
 
 func _build_stair_flight(start: Vector3, direction: float, drop: float, steel: Material, tread_plate: Material) -> void:
@@ -1374,8 +1406,8 @@ func _build_lights() -> void:
 	_add_omni(Vector3(-18.5, 1.4, 0), cold_dim, 0.35, 2.4, false)
 
 	# Fire escape: grey window daylight and a weak wall fixture.
-	_add_spot(Vector3(13.6, 2.2, 2.0), Vector3(11.8, 0.8, 2.0), WorldPalette.LIGHT_DAYLIGHT, 0.32 if yard_evening else 2.4, 8.0, 55.0, true)
-	_add_omni(Vector3(12.8, 2.0, 2.0), WorldPalette.LIGHT_DAYLIGHT, 0.09 if yard_evening else 0.6, 4.5, false)
+	_window_spot = _add_spot(Vector3(13.6, 2.2, 2.0), Vector3(11.8, 0.8, 2.0), WorldPalette.LIGHT_DAYLIGHT, 0.0, 8.0, 55.0, true)
+	_window_fill = _add_omni(Vector3(12.8, 2.0, 2.0), WorldPalette.LIGHT_DAYLIGHT, 0.0, 4.5, false)
 	_add_omni(Vector3(11.85, 2.72, 1.2), cold_dim, 0.45, 3.6, false)
 
 
@@ -1713,7 +1745,7 @@ func _make_chair(pos: Vector3, rotation_y: float, swivel := true) -> void:
 	_add_collision_box(holder, Vector3(.46, .95, .5), Vector3(0, .475, .01))
 
 
-func _add_omni(pos: Vector3, color: Color, energy: float, light_range: float, shadows: bool) -> void:
+func _add_omni(pos: Vector3, color: Color, energy: float, light_range: float, shadows: bool) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.position = pos
 	light.light_color = color
@@ -1721,9 +1753,10 @@ func _add_omni(pos: Vector3, color: Color, energy: float, light_range: float, sh
 	light.omni_range = light_range
 	light.shadow_enabled = shadows
 	add_child(light)
+	return light
 
 
-func _add_spot(pos: Vector3, target: Vector3, color: Color, energy: float, light_range: float, angle: float, shadows: bool) -> void:
+func _add_spot(pos: Vector3, target: Vector3, color: Color, energy: float, light_range: float, angle: float, shadows: bool) -> SpotLight3D:
 	var light := SpotLight3D.new()
 	light.light_color = color
 	light.light_energy = energy
@@ -1736,6 +1769,7 @@ func _add_spot(pos: Vector3, target: Vector3, color: Color, energy: float, light
 	if absf(direction.dot(Vector3.UP)) > 0.99:
 		up = Vector3.FORWARD
 	light.look_at_from_position(pos, target, up)
+	return light
 
 
 func _add_fog_volume(pos: Vector3, size: Vector3, density: float) -> void:
