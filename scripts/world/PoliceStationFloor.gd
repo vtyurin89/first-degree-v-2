@@ -284,8 +284,16 @@ func _build_materials() -> void:
 func _build_environment() -> void:
 	var world_env := $WorldEnvironment as WorldEnvironment
 	var env := world_env.environment
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = WorldPalette.NIGHT_HAZE if yard_evening else WorldPalette.OVERCAST_SKY
+	var clouds := ShaderMaterial.new()
+	clouds.shader = preload("res://shaders/yard_sky.gdshader")
+	clouds.set_shader_parameter("horizon", WorldPalette.NIGHT_HAZE if yard_evening else WorldPalette.OVERCAST_SKY.lightened(0.29))
+	clouds.set_shader_parameter("zenith", WorldPalette.NIGHT_SKY if yard_evening else WorldPalette.OVERCAST_SKY)
+	clouds.set_shader_parameter("cloud_light", WorldPalette.NIGHT_HAZE.lightened(0.12) if yard_evening else WorldPalette.COLD_WHITE)
+	var sky := Sky.new()
+	sky.sky_material = clouds
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
 	env.ssao_enabled = use_ssao
 	env.ssao_radius = 0.55
 	env.ssao_intensity = 1.25
@@ -1016,6 +1024,9 @@ func _build_service_yard() -> void:
 	details.position.y = -6.9
 	add_child(details)
 	details.build(_mat_metal_dark, yard_evening)
+	_add_parked_sedan(Vector3(21.95, -6.9, -0.65), WorldPalette.FLAG_NAVY, false)
+	_add_parked_sedan(Vector3(21.93, -6.9, 13.55), WorldPalette.BURGUNDY, true)
+	_add_yard_bins()
 	var lens := _make_emissive(WorldPalette.SODIUM, 1.35) if yard_evening else _mat_metal
 	for z: float in [-19.5, -2.6, 12.2, 29.1]:
 		var foot := Vector3(23.62, -6.77, z)
@@ -1057,6 +1068,27 @@ func _build_service_yard() -> void:
 		_add_yard_house(FRONT, 28.8 + offset, 10, 4 if i == 1 else 5, brown if i == 1 else red, panes, true)
 
 
+func _add_parked_sedan(pos: Vector3, color: Color, compact: bool) -> void:
+	var car := preload("res://scripts/world/ParkedSedan.gd").new()
+	car.name = "MaroonSedan" if compact else "BlueSedan"
+	car.position = pos
+	car.rotation.y = PI if compact else 0.0
+	add_child(car)
+	car.build(color, compact)
+
+
+func _add_yard_bins() -> void:
+	var paint := _make_world_material(WorldPalette.GRIME_GREEN, _mat_concrete.albedo_texture, 0.7, 0.86, 0.16)
+	for z: float in [-10.4, 0.42]:
+		var bin := _make_holder(Vector3(25.04, -6.77, z))
+		_add_box_to(bin, Vector3(1.08, 1.04, 1.78), Vector3(0, 0.66, 0), paint, false)
+		for side: float in [-1.0, 1.0]:
+			_add_box_to(bin, Vector3(1.17, 0.09, 0.91), Vector3(0, 1.22, side * 0.46), _mat_plastic_dark, false)
+			_add_box_to(bin, Vector3(0.065, 0.96, 0.075), Vector3(-0.55, 0.66, side * 0.64), paint, false)
+			for x: float in [-0.4, 0.4]:
+				_add_cyl_to(bin, 0.105, 0.085, Vector3(x, 0.105, side * 0.73), _mat_black, false, Vector3(0, 0, PI * 0.5))
+
+
 # Filter brick tone and mortar coverage together as the facade recedes.
 func _yard_masonry_texture() -> ImageTexture:
 	var img := Image.create(512, 512, false, Image.FORMAT_RG8)
@@ -1085,13 +1117,14 @@ func _yard_brick(color: Color, masonry: Texture2D) -> ShaderMaterial:
 func _add_yard_house(front: float, center: float, bays: int, floors: int, finish: Material, panes: Array, outer := false) -> void:
 	var house := _make_holder(Vector3(front, -6.9, center), -PI * 0.5)
 	var width := bays * 2.25
-	var height := floors * 3.15 + 1.1
+	# Leave 1.1 m of brick above the top window frames before the cornice.
+	var height := floors * 3.15 + 1.6
 	var wall_height := height - 1.0 - 0.125
 	_add_box_to(house, Vector3(width, wall_height, 9), Vector3(0, 1.0 + wall_height * 0.5, -4.5), finish, false)
 	_add_box_to(house, Vector3(width, 1, 9.1), Vector3(0, 0.5, -4.5), _mat_concrete, false)
-	_add_box_to(house, Vector3(width, 0.25, 9.3), Vector3(0, height, -4.5), _mat_concrete, false)
-	for side in [-1, 1]:
-		_add_box_to(house, Vector3(0.8, 0.65, 0.9), Vector3(side * width * 0.34, height, -2), finish, false)
+	var stepped := bays == 8 or (outer and floors == 5)
+	_add_yard_roof(house, width, height, finish, stepped)
+	_add_yard_lintels(house, bays, floors)
 	if outer:
 		# Repeated window details share one draw call per material on each facade.
 		for part in 3:
@@ -1117,11 +1150,63 @@ func _add_yard_house(front: float, center: float, bays: int, floors: int, finish
 			batch.multimesh = windows
 			house.add_child(batch)
 		return
+	if front < 40.0:
+		for side: float in [-1.0, 1.0]:
+			var x := side * (width * 0.5 - 0.24)
+			_add_cyl_to(house, 0.077, height - 0.35, Vector3(x, (height + 0.35) * 0.5, 0.11), _mat_metal)
+			for level in floors:
+				_add_cyl_to(house, 0.095, 0.09, Vector3(x, 0.95 + level * 3.15, 0.11), _mat_metal_dark)
+			_add_cyl_to(house, 0.077, 0.37, Vector3(x, 0.27, 0.23), _mat_metal, false, Vector3(-PI * 0.25, 0, 0))
+			var vent := Vector3(side * 2.25, 1.48, 0.045)
+			_add_box_to(house, Vector3(0.72, 0.52, 0.09), vent, _mat_metal_dark, false)
+			for i in 5:
+				_add_box_to(house, Vector3(0.62, 0.035, 0.075), vent + Vector3(0, (i - 2) * 0.085, 0.065), _mat_metal, false)
 	_add_yard_windows(house, bays, floors, panes)
 	if front < 40.0:
 		var facing := 1.0 if center < 2.1 else -1.0
 		var flank := _make_holder_child(house, Vector3(facing * width * 0.5, 0, -4.5), facing * PI * 0.5)
 		_add_yard_windows(flank, 4, floors, panes)
+		_add_yard_lintels(flank, 4, floors)
+
+
+func _add_yard_roof(house: Node3D, width: float, height: float, brick: Material, stepped: bool) -> void:
+	# Keep the coping at the same elevation on both sides of the alley.
+	_add_box_to(house, Vector3(width, 0.1, 9.22), Vector3(0, height - 0.075, -4.5), _mat_metal_dark, false)
+	_add_box_to(house, Vector3(width, 0.15, 9.36), Vector3(0, height + 0.05, -4.5), _mat_concrete, false)
+	if stepped:
+		# Raised brick piers at the corners and over the central pair of bays.
+		for x: float in [-width * 0.5 + 0.38, 0.0, width * 0.5 - 0.38]:
+			var span := 4.42 if x == 0.0 else 0.65
+			_add_box_to(house, Vector3(span, 0.32, 0.48), Vector3(x, height + 0.285, -0.19), brick, false)
+			_add_box_to(house, Vector3(span + 0.1, 0.11, 0.61), Vector3(x, height + 0.5, -0.19), _mat_concrete, false)
+		_add_box_to(house, Vector3(width, 0.095, 0.13), Vector3(0, height - 0.61, 0.065), _mat_concrete, false)
+	else:
+		# A projecting cornice with a recessed shadow line under its lip.
+		_add_box_to(house, Vector3(width, 0.105, 0.14), Vector3(0, height - 0.53, 0.07), _mat_metal_dark, false)
+		_add_box_to(house, Vector3(width, 0.12, 0.24), Vector3(0, height - 0.4175, 0.12), _mat_concrete, false)
+	for side: float in [-1.0, 1.0]:
+		var stack := Vector3(side * width * 0.34, height + 0.29, -2)
+		_add_box_to(house, Vector3(0.8, 0.33, 0.9), stack, brick, false)
+		_add_box_to(house, Vector3(0.9, 0.095, 1.0), stack + Vector3.UP * 0.21, _mat_concrete, false)
+
+
+func _add_yard_lintels(wall: Node3D, bays: int, floors: int) -> void:
+	var stone := BoxMesh.new()
+	stone.size = Vector3(1.34, 0.185, 0.15)
+	stone.material = _mat_concrete
+	var lintels := MultiMesh.new()
+	lintels.transform_format = MultiMesh.TRANSFORM_3D
+	lintels.mesh = stone
+	lintels.instance_count = bays * floors
+	for col in bays:
+		for level in floors:
+			var x := (col - (bays - 1) * 0.5) * 2.25
+			var y := 2.55 + level * 3.15 + 0.975 + stone.size.y * 0.5
+			lintels.set_instance_transform(col * floors + level, Transform3D(Basis.IDENTITY, Vector3(x, y, 0.075)))
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "StoneLintels"
+	batch.multimesh = lintels
+	wall.add_child(batch)
 
 
 func _add_yard_windows(wall: Node3D, bays: int, floors: int, panes: Array) -> void:
@@ -1573,10 +1658,11 @@ func _add_plain_glass(pos: Vector3, size: Vector2, rotation_y: float) -> void:
 	quad.size = size
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.mesh = quad
-	var pane := _mat_glass.duplicate() as StandardMaterial3D
-	pane.albedo_color.a = 0.09
-	pane.metallic_specular = 0.05
-	pane.roughness = 0.45
+	var pane := ShaderMaterial.new()
+	pane.shader = preload("res://shaders/yard_glass.gdshader")
+	pane.set_shader_parameter("grain", _mat_concrete.albedo_texture)
+	pane.set_shader_parameter("tint", WorldPalette.GLASS_TINT)
+	pane.set_shader_parameter("dust", WorldPalette.COLD_GREY)
 	mesh_instance.material_override = pane
 	mesh_instance.position = pos
 	mesh_instance.rotation.y = rotation_y
