@@ -1236,14 +1236,35 @@ func _add_yard_windows(wall: Node3D, bays: int, floors: int, panes: Array) -> vo
 					_add_box_to(wall, Vector3(0.65, 0.045, 0.04), unit + Vector3(0, slat * 0.08 - 0.16, 0.25), _mat_metal_dark, false)
 
 
+# Two alternating rows of raised steel lozenges. Filter the bevels at oblique angles.
+func _make_tread_texture() -> ImageTexture:
+	const CELL := 48
+	var img := Image.create(CELL * 2, CELL * 2, false, Image.FORMAT_RGB8)
+	for y in img.get_height():
+		for x in img.get_width():
+			var tilt := 1.0 if (x < CELL) == (y < CELL) else -1.0
+			var u := (float(x % CELL) + 0.5) / CELL - 0.5
+			var v := (float(y % CELL) + 0.5) / CELL - 0.5
+			var along := (u + tilt * v) * 1.42
+			var across := (u - tilt * v) * 5.1
+			var d := sqrt(along * along + across * across)
+			var height := 1.0 - smoothstep(0.52, 1.0, d)
+			var bevel := across * (1.0 - smoothstep(0.76, 1.1, d))
+			img.set_pixel(x, y, Color(height, 0.5 + bevel * 0.5, 0.5 - tilt * bevel * 0.5))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 func _build_exterior_stairs() -> void:
 	# Two parallel runs behind the locked door. The outer one passes the window.
 	var steel := ShaderMaterial.new()
 	steel.shader = preload("res://shaders/fire_escape.gdshader")
 	steel.set_shader_parameter("steel", WorldPalette.METAL)
+	steel.set_shader_parameter("grain", _mat_concrete.albedo_texture)
 	steel.set_shader_parameter("evening", yard_evening)
 	var tread_plate := steel.duplicate() as ShaderMaterial
 	tread_plate.set_shader_parameter("checker_plate", true)
+	tread_plate.set_shader_parameter("tread", _make_tread_texture())
 	const DROP := 6.9 / 4.0
 	for level in 4:
 		var y := -DROP * level
