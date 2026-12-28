@@ -12,6 +12,8 @@
 "ITEM_BADGE","Police badge","Полицейский жетон"
 "ITEM_CIGARETTES","Cigarettes (%d/%d)","Сигареты (%d/%d)"
 "ITEM_LIGHTER","Lighter","Зажигалка"
+"ITEM_NORTHMINT","Northmint peppermint gum","Мятная жвачка Northmint"
+"ITEM_CHEW_HINT","[Click] — Chew","[Клик] — Пожевать"
 "ITEM_KEYS","Keys (car & apartment)","Ключи (машина и квартира)"
 "ITEM_CASE_FILE","Case file","Материалы дела"
 "ITEM_READ_HINT","[Click / F] — Read","[Клик / F] — Читать"

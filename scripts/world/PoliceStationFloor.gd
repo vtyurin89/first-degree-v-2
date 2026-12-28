@@ -1163,8 +1163,9 @@ func _build_interactables() -> void:
 		var pickup := CaseFilePickup.new()
 		pickup.name = "CaseFilePickup"
 		pickup.position = WELLER_DESK + Vector3(.66, 0, .12)
+		pickup.add_child(_furnished_model(preload("res://assets/models/office/manila_folder.glb")))
 		add_child(pickup)
-	if not GameManager.has_flag(MentholGumPickup.FLAG_TAKEN):
+	if not GameManager.has_flag(GameManager.GUM_TAKEN):
 		var gum := MentholGumPickup.new()
 		gum.name = "MentholGumPickup"
 		gum.position = ANNA_DESK + Vector3(-.73, 0, .32)

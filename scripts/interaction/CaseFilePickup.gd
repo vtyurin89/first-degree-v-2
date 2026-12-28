@@ -1,8 +1,6 @@
 extends Interactable3D
 class_name CaseFilePickup
 
-var _visual: MeshInstance3D
-
 
 func _init() -> void:
 	interaction_type = InteractionType.PICKUP
@@ -14,40 +12,22 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	prompt_key = "PROMPT_TAKE_CASE_FILE"
-	_build_visual()
+	# Match the paper label and brass clip on the station's manila folder.
+	_mark("4417-C", Vector3(.024, .033, -.092), .00036, WorldPalette.INK)
+	_mark("RPD", Vector3(-.045, .0314, .093), .0006, WorldPalette.BURGUNDY, -.14)
 
 
-func _build_visual() -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = WorldPalette.CASE_FILE_TAN
-	material.roughness = 0.85
-
-	_visual = MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.38, 0.05, 0.28)
-	_visual.mesh = mesh
-	_visual.material_override = material
-	_visual.position = Vector3(0, 0.03, 0)
-	add_child(_visual)
-
-	var tab := MeshInstance3D.new()
-	var tab_mesh := BoxMesh.new()
-	tab_mesh.size = Vector3(0.16, 0.055, 0.06)
-	tab.mesh = tab_mesh
-	tab.material_override = material
-	tab.position = Vector3(-0.08, 0.035, 0.14)
-	add_child(tab)
-
-	var label := MeshInstance3D.new()
-	var label_mesh := BoxMesh.new()
-	label_mesh.size = Vector3(0.16, 0.012, 0.09)
-	label.mesh = label_mesh
-	var label_material := StandardMaterial3D.new()
-	label_material.albedo_color = WorldPalette.PAPER
-	label_material.roughness = 0.95
-	label.material_override = label_material
-	label.position = Vector3(0.06, 0.058, -0.02)
-	add_child(label)
+func _mark(value: String, pos: Vector3, pixel: float, color: Color, yaw := 0.0) -> void:
+	var stamp := Label3D.new()
+	stamp.font = preload("res://assets/fonts/PTSans-Bold.ttf")
+	stamp.font_size = 64
+	stamp.pixel_size = pixel
+	stamp.outline_size = 0
+	stamp.modulate = color
+	stamp.text = value
+	stamp.position = pos
+	stamp.rotation = Vector3(-PI * .5, yaw, 0)
+	add_child(stamp)
 
 
 func execute_interaction(_player) -> void:

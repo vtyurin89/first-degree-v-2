@@ -7,6 +7,7 @@ const NOTES_PER_PAGE := 3
 const CASE_VIEWER_SCENE := preload("res://scenes/CaseFileUI.tscn")
 
 const ITEMS := [
+	{"id": "northmint", "name_key": "ITEM_NORTHMINT", "icon": "res://assets/icons/items/ic_northmint.png", "pos": Vector2(.65, .47), "size": Vector2(119, 64), "angle": -6.0},
 	{"id": "case_file", "name_key": "ITEM_CASE_FILE", "icon": "res://assets/icons/items/ic_case_file.png", "pos": Vector2(.265, .36), "size": Vector2(282, 330), "angle": 2.0},
 	{"id": "cigarettes", "name_key": "ITEM_CIGARETTES", "icon": "res://assets/icons/items/ic_cigarettes.png", "pos": Vector2(.67, .23), "size": Vector2(99, 132), "angle": 3.0},
 	{"id": "lighter", "name_key": "ITEM_LIGHTER", "icon": "res://assets/icons/items/ic_lighter.png", "pos": Vector2(.83, .29), "size": Vector2(45, 90), "angle": -9.0},
@@ -291,6 +292,9 @@ func _on_item_gui_input(event: InputEvent, entry: Dictionary) -> void:
 		if String(entry["id"]) == "case_file" and GameManager.has_case_file:
 			_open_reading()
 			get_viewport().set_input_as_handled()
+		elif entry.id == "northmint" and GameManager.chew_menthol_gum():
+			_refresh_item_visibility()
+			get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -391,6 +395,8 @@ func _on_item_hover(entry: Dictionary, hovered: bool) -> void:
 
 
 func _item_display_name(id: String, name_key: String) -> String:
+	if id == "northmint":
+		return tr(name_key) + "\n" + tr("ITEM_CHEW_HINT")
 	if id == "cigarettes":
 		return tr("ITEM_CIGARETTES") % [GameManager.cigarettes, GameManager.MAX_CIGARETTES]
 	if id == "case_file" and GameManager.has_case_file:
@@ -399,6 +405,7 @@ func _item_display_name(id: String, name_key: String) -> String:
 
 
 func _refresh_item_visibility() -> void:
+	_item_slots["northmint"].slot.visible = GameManager.has_flag(GameManager.GUM_IN_INVENTORY)
 	var case_file = _item_slots.get("case_file")
 	if case_file is Dictionary:
 		var slot: Control = case_file["slot"]

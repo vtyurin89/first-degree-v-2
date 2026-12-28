@@ -272,6 +272,8 @@ func smoke_cigarette() -> bool:
 
 const LOCKER_BRANDY_CONSUMED := "anna_locker_brandy_consumed"
 const ALCOHOL_BREATH := "anna_alcohol_breath"
+const GUM_TAKEN := "menthol_gum_taken"
+const GUM_IN_INVENTORY := "menthol_gum_in_inventory"
 
 
 func drink_locker_brandy() -> bool:
@@ -283,10 +285,23 @@ func drink_locker_brandy() -> bool:
 	return true
 
 
-func chew_menthol_gum() -> void:
+func take_menthol_gum() -> bool:
+	# Older saves have only the taken flag because pickup used to consume it.
+	if has_flag(GUM_TAKEN):
+		return false
+	add_flag(GUM_TAKEN)
+	add_flag(GUM_IN_INVENTORY)
+	return true
+
+
+func chew_menthol_gum() -> bool:
+	if not flags.erase(GUM_IN_INVENTORY):
+		return false
+	flags_changed.emit(GUM_IN_INVENTORY)
 	if flags.erase(ALCOHOL_BREATH):
 		flags_changed.emit(ALCOHOL_BREATH)
 	add_energy(1)
+	return true
 
 
 func can_drink_coffee() -> bool:
