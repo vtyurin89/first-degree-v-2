@@ -844,8 +844,13 @@ func _build_personal_locker() -> void:
 	_add_box_to(shell, Vector3(.72,1.8,.025), Vector3(0,.9,-.49), _mat_metal_dark, false)
 	for x in [-.35, .35]:
 		_add_box_to(shell, Vector3(.02,1.8,.5), Vector3(x,.9,-.25), _mat_metal, false)
-	for y in [.06, .76, 1.18, 1.79]:
+	const SHELF_Y := 1.45
+	for y in [.06, SHELF_Y, 1.79]:
 		_add_box_to(shell, Vector3(.69,.022,.47), Vector3(0,y,-.25), _mat_metal, false)
+	# Front-to-back rail through the hanger hook, suspended under the shelf.
+	_add_cyl_to(shell, .014, .39, Vector3(0,1.362,-.255), _mat_metal_light, false, Vector3(PI * .5,0,0))
+	for z in [-.43, -.08]:
+		_add_box_to(shell, Vector3(.026,.078,.026), Vector3(0,1.401,z), _mat_metal_dark, false)
 	_locker_hinge = _make_holder_child(shell, Vector3(-.36,0,.015), 0)
 	var door := _office_model(preload("res://assets/models/office/locker_door.glb"), Vector3(.36, 0, 0), 0, {}, _locker_hinge)
 	var tag := _add_wall_sign(shell.to_global(Vector3(0,1.68,.03)), PI, "A. CROWFORD", Vector2(.38,.072), 40,.0011, _mat_paper_aged, WorldPalette.INK)
@@ -856,9 +861,11 @@ func _build_personal_locker() -> void:
 	_locker_action.highlight_root = door
 	_locker_action.highlight_enabled = true
 	_office_model(preload("res://assets/models/office/personal_kit.glb"), Vector3.ZERO, 0, {}, shell)
-	var bottle := _office_model(preload("res://assets/models/office/lowmill.glb"), Vector3(.19,1.192,-.073), -.1, {}, shell)
+	var bottle := _office_model(preload("res://assets/models/office/lowmill.glb"), Vector3(.19,SHELF_Y + .012,-.073), -.1, {}, shell)
 	_build_brandy_bottle(bottle)
 	_brandy_action = _make_interactable3d("locker_brandy", "PROMPT_BRANDY", Interactable3D.InteractionType.TRIGGER, bottle.global_position + Vector3.UP * .08, Vector3(.13,.18,.105))
+	_brandy_action.highlight_root = bottle
+	_brandy_action.highlight_enabled = true
 	_update_brandy_action()
 
 
