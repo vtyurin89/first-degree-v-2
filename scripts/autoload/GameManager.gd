@@ -72,6 +72,7 @@ var locked_meta_lines: Dictionary = {}
 var flags: Dictionary = {}
 
 var _fade: ColorRect
+var _cassette: Control
 var _transitioning := false
 
 
@@ -452,24 +453,50 @@ func travel(exit_id: String) -> void:
 	set_state(GameState.EXPLORATION_3D)
 
 
-func change_scene(path: String, fade_time: float = 0.6) -> void:
+func change_scene(path: String, fade_time: float = 0.6, before_reveal := Callable()) -> bool:
 	if _transitioning:
-		return
+		return false
 	_transitioning = true
-	if _fade:
-		_fade.mouse_filter = Control.MOUSE_FILTER_STOP
-		var tween := create_tween()
-		tween.tween_property(_fade, "color:a", 1.0, fade_time)
-		await tween.finished
-	get_tree().change_scene_to_file(path)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	if _fade:
-		var tween2 := create_tween()
-		tween2.tween_property(_fade, "color:a", 0.0, fade_time)
-		await tween2.finished
-		_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tree := get_tree()
+	var requested := ResourceLoader.load_threaded_request(path, "PackedScene") == OK
+	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	# The station builds its rooms and street even when the resource is cached.
+	_cassette.visible = path == SCENE_STATION
+	await create_tween().tween_property(_fade, "modulate:a", 1.0, fade_time).finished
+
+	var scene: PackedScene
+	if requested:
+		var show_at := Time.get_ticks_msec() + 500
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			if Time.get_ticks_msec() >= show_at:
+				_cassette.show()
+			await tree.process_frame
+		scene = ResourceLoader.load_threaded_get(path) as PackedScene
+	var was_paused := tree.paused
+	if path == SCENE_STATION:
+		tree.paused = true
+	var success := scene != null and tree.change_scene_to_packed(scene) == OK
+	if success:
+		await tree.scene_changed
+		if tree.current_scene.has_method("wait_for_location_ready"):
+			await tree.current_scene.wait_for_location_ready()
+		await tree.process_frame
+		if before_reveal.is_valid():
+			before_reveal.call()
+	else:
+		push_error("Cannot load scene " + path)
+	if path == SCENE_STATION:
+		tree.paused = was_paused
+	await create_tween().tween_property(_fade, "modulate:a", 0.0, fade_time).finished
+	_cassette.hide()
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_transitioning = false
+	return success
+
+
+func loading_step() -> void:
+	if _transitioning and _cassette.visible:
+		await get_tree().process_frame
 
 
 func play_cue(freq: float = 880.0, duration: float = 0.22, volume_db: float = -6.0) -> void:
@@ -555,7 +582,11 @@ func _create_fade() -> void:
 	layer.layer = 128
 	add_child(layer)
 	_fade = ColorRect.new()
-	_fade.color = Color(0, 0, 0, 0)
+	_fade.color = Color("0d0f10")
+	_fade.modulate.a = 0.0
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_fade)
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_cassette = preload("res://scenes/CassetteLoadingIcon.tscn").instantiate()
+	_cassette.hide()
+	_fade.add_child(_cassette)

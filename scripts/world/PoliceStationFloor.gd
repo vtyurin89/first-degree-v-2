@@ -1,5 +1,12 @@
 extends Node3D
 
+signal location_ready
+
+var _building := true
+# Keep shared geometry local to this station instance. Finishes are per instance.
+var _boxes: Dictionary[Vector3, BoxMesh] = {}
+var _cylinders: Dictionary[Vector2, CylinderMesh] = {}
+
 const ROOM_H := 3.0
 const T_INT := 0.2
 const T_THICK := 0.4
@@ -106,10 +113,13 @@ func _ready() -> void:
 	player.position = LOBBY_START
 	player.rotation.y = -PI * .5
 	_build_materials()
+	await GameManager.loading_step()
 	_bind_model_finishes()
 	_build_environment()
 	_build_shell()
-	_build_props()
+	await GameManager.loading_step()
+	await _build_props()
+	await GameManager.loading_step()
 	_build_lights()
 	GameManager.time_of_day_changed.connect(_apply_yard_time)
 	_apply_yard_time(GameManager.time_of_day)
@@ -117,6 +127,7 @@ func _ready() -> void:
 		_build_atmosphere()
 	_build_audio_zones()
 	_build_interactables()
+	await GameManager.loading_step()
 	_build_hud()
 	if GameManager.arrival.is_empty():
 		_build_hangover()
@@ -127,6 +138,13 @@ func _ready() -> void:
 		_interactor = interactor as PlayerInteractor
 		_interactor.interaction_target_focused.connect(_on_interact_focused)
 		_interactor.interaction_target_lost.connect(_on_interact_lost)
+	_building = false
+	location_ready.emit()
+
+
+func wait_for_location_ready() -> void:
+	if _building:
+		await location_ready
 
 
 func _check_station_spawn(success: bool) -> void:
@@ -447,16 +465,19 @@ func _build_west_shell() -> void:
 
 func _build_props() -> void:
 	_build_anna_office()
+	await GameManager.loading_step()
 	_build_breakroom()
 	_build_observation()
 	_build_interrogation_one()
 	_build_interrogation_two()
 	_build_corridor()
+	await GameManager.loading_step()
 	_build_greenway_office()
 	_build_interview_103()
 	_build_locker_room()
 	_build_lobby()
-	_build_fire_escape()
+	await GameManager.loading_step()
+	await _build_fire_escape()
 
 
 func _build_anna_office() -> void:
@@ -1015,7 +1036,8 @@ func _build_fire_escape() -> void:
 	# Window frame, blinds half raised and an overcast backdrop beyond the stairs.
 	_add_window_frame(Vector3(13.8, 1.4, 2.1), -PI * 0.5, 2.6, 1.8)
 	_add_blinds(Vector3(13.72, 2.27, 2.1), -PI * 0.5, 2.54, 0.29)
-	_build_service_yard()
+	await _build_service_yard()
+	await GameManager.loading_step()
 
 	_add_wall_sign(Vector3(12.55, 2.1, 4.28), PI, "FIRE ESCAPE\nAUTHORIZED PERSONNEL ONLY", Vector2(1.4, 0.34), 22, 0.0030, _mat_plate, WorldPalette.SIGN_TEXT)
 	_add_exit_sign(Vector3(11.08, 2.45, 0.0), -PI * 0.5)
@@ -1133,13 +1155,16 @@ func _build_service_yard() -> void:
 	# The right flank hides part of the alley when seen from the window.
 	const FRONT := 26.0
 	_add_yard_house(FRONT, -6.15, 10, 4, red, panes)
+	await GameManager.loading_step()
 	_add_yard_house(FRONT, 19.8, 8, 4, brown, panes)
+	await GameManager.loading_step()
 	_add_yard_house(40.0, 11.0, 10, 5, distant, panes)
 	# Extend beyond the steepest sightline through the 0.4 m window recess.
 	for i in 3:
 		var offset := (i + 0.5) * 22.5
 		_add_yard_house(FRONT, -17.4 - offset, 10, 5 if i == 1 else 4, red if i == 1 else brown, panes, true)
 		_add_yard_house(FRONT, 28.8 + offset, 10, 4 if i == 1 else 5, brown if i == 1 else red, panes, true)
+		await GameManager.loading_step()
 
 
 func _add_parked_sedan(pos: Vector3, color: Color, compact: bool) -> void:
@@ -1966,9 +1991,11 @@ func _add_box_to(parent: Node3D, size: Vector3, pos: Vector3, material: Material
 	holder.position = pos
 	parent.add_child(holder)
 	var mesh_instance := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh_instance.mesh = mesh
+	if not _boxes.has(size):
+		var mesh := BoxMesh.new()
+		mesh.size = size
+		_boxes[size] = mesh
+	mesh_instance.mesh = _boxes[size]
 	mesh_instance.material_override = material
 	holder.add_child(mesh_instance)
 	if collide:
@@ -1988,12 +2015,15 @@ func _add_cyl_to(parent: Node3D, radius: float, height: float, pos: Vector3, mat
 	holder.rotation = rot
 	parent.add_child(holder)
 	var mesh_instance := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = height
-	mesh.radial_segments = 16
-	mesh_instance.mesh = mesh
+	var dimensions := Vector2(radius, height)
+	if not _cylinders.has(dimensions):
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = radius
+		mesh.bottom_radius = radius
+		mesh.height = height
+		mesh.radial_segments = 16
+		_cylinders[dimensions] = mesh
+	mesh_instance.mesh = _cylinders[dimensions]
 	mesh_instance.material_override = material
 	holder.add_child(mesh_instance)
 	if collide:

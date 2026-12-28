@@ -212,12 +212,10 @@ func load_game(slot_id: String) -> bool:
 		DialogueStateManager.restore(res.dialogue_state)
 	else:
 		DialogueStateManager.reset_all()
-	await GameManager.change_scene(scene_path, 0.5)
-	await get_tree().process_frame
-	_restore_player(res)
+	var success := await GameManager.change_scene(scene_path, 0.5, _restore_player.bind(res))
 	_loading = false
-	load_completed.emit(true)
-	return true
+	load_completed.emit(success)
+	return success
 
 
 func _restore_player(data: SaveData) -> void:

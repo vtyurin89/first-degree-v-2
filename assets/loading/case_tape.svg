@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="332" viewBox="0 0 260 166">
+<defs>
+ <linearGradient id="shell" x2="0" y2="1"><stop stop-color="#515355"/><stop offset=".4" stop-color="#343639"/><stop offset="1" stop-color="#252629"/></linearGradient>
+ <linearGradient id="paper" x2=".18" y2="1"><stop stop-color="#e0dacb"/><stop offset="1" stop-color="#b6b09e"/></linearGradient>
+ <g id="screw"><circle r="6" fill="#151619"/><circle r="4.1" fill="#858580"/><path d="M-3 0H3M0-3V3" stroke="#272729" stroke-width="1.7" transform="rotate(26)"/></g>
+ <g id="ring"><circle r="24" fill="#141518" stroke="#686766" stroke-width="2"/><circle r="20" fill="#08090b" stroke="#414243" stroke-width="1.4"/></g>
+</defs>
+<rect x="1" y="1" width="258" height="164" rx="10" fill="#151619" stroke="#868680" stroke-width="2"/>
+<rect x="3" y="3" width="254" height="156" rx="8" fill="url(#shell)"/>
+<path d="M12 4H248M5 14V144" stroke="#a4a39b" opacity=".5" stroke-width="2"/>
+<rect x="18" y="12" width="224" height="108" rx="10" fill="#18191a" stroke="#60605c" stroke-width="2"/>
+<path fill="url(#paper)" d="M30 15H230Q239 15 239 24V105L228 117H29Q21 117 21 109V24Q21 15 30 15Z"/>
+<path fill="#853436" d="M21 42H239V48H21ZM21 99H239V106H21Z"/>
+<path fill="#aaa392" d="M228 117L229 107 239 105Z"/>
+<path stroke="#7b776f" stroke-width="1.3" d="M60 37H219M51 19V39"/>
+<path d="M29 36L36 20H39L46 36H41L40 32H34L33 36ZM35 29H39L37 24Z" fill="#222328" fill-rule="evenodd"/>
+<!-- Handwritten case number -->
+<g fill="none" stroke="#24262a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(88 21) rotate(-3 42 8)">
+ <path d="M7 0L0 10 15 9M12 1L9 17M25 0L18 10 32 9M30 1L27 17M37 5L44 0 40 16M50 1L65 0 54 17M52 10L62 9M69 9L76 8M94 3Q91-3 84 4T82 16Q86 19 93 13"/>
+</g>
+<path d="M22 56H44M22 60H41M22 64H36M217 90H239M222 86H239M225 82H239" stroke="#898678" stroke-width="1.6"/>
+<rect x="43" y="49" width="174" height="57" rx="27" fill="#27282a" stroke="#999587" stroke-width="2"/>
+<rect x="103" y="62" width="54" height="32" rx="4" fill="#111315" stroke="#626260" stroke-width="2"/>
+<path d="M119 63H147Q151 79 147 93H119Q124 78 119 63" fill="#848581"/>
+<path d="M125 63L132 63 125 93 119 93Z" fill="#bbbcb5" opacity=".45"/>
+<path d="M113 77H117M121 77H125M130 72V83M135 77H139M143 77H147" stroke="#27292b" stroke-width="2"/>
+<use href="#ring" x="78" y="78"/><use href="#ring" x="182" y="78"/>
+<path d="M44 162L56 124H204L216 162Z" fill="#393b3d" stroke="#151619" stroke-width="3"/>
+<path d="M46 161L57 126H203L214 161" fill="none" stroke="#717272" stroke-width="1.5"/>
+<g fill="#101215" stroke="#666763" stroke-width="1.4">
+ <circle cx="71" cy="149" r="7"/><circle cx="189" cy="149" r="7"/>
+ <rect x="91" y="140" width="12" height="13" rx="3"/><rect x="157" y="140" width="12" height="13" rx="3"/>
+</g>
+<use href="#screw" x="11" y="11"/><use href="#screw" x="249" y="11"/><use href="#screw" x="11" y="153"/><use href="#screw" x="249" y="153"/><use href="#screw" x="130" y="135"/>
+<path stroke="#dedbcf" opacity=".24" d="M6 131L33 125M11 136L29 132M149 130L182 128M193 8H209M9 31L14 23M231 133L255 126"/>
+</svg>
