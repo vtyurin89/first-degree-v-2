@@ -19,7 +19,7 @@ const WELLER_FEET := Vector3(-10.98, .03, 6.48)
 const LOBBY_START := Vector3(-19.15, .04, 0)
 const OFFICE_START := Vector3(-9.72, .06, 7.46)
 
-@export var use_ssao := false
+@export var use_ssao := true
 @export var use_volumetric_fog := false
 @export var use_glow := true
 
@@ -232,8 +232,14 @@ func _on_locale_changed(_locale: String) -> void:
 
 
 func _build_materials() -> void:
-	_mat_floor = _make_world_material(WorldPalette.FLOOR_TILE, _make_tile_texture(), 0.42, 0.82, 0.0)
-	_mat_floor_alt = _make_world_material(WorldPalette.FLOOR_TILE_ALT, _make_tile_texture(), 0.42, 0.86, 0.0)
+	var tile_finish := Image.create(256, 256, false, Image.FORMAT_R8)
+	var tile := _make_tile_texture(tile_finish)
+	var finish := ImageTexture.create_from_image(tile_finish)
+	_mat_floor = _make_world_material(WorldPalette.FLOOR_TILE, tile, 0.42, 0.94)
+	_mat_floor_alt = _make_world_material(WorldPalette.FLOOR_TILE_ALT, tile, 0.42, 0.98)
+	for surface in [_mat_floor, _mat_floor_alt]:
+		surface.roughness_texture = finish
+		surface.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	_mat_wall = _make_world_material(WorldPalette.WALL_MAIN, _make_plaster_texture(), 0.22, 0.96, 0.0)
 	_mat_wall_dark = _make_world_material(WorldPalette.WALL_DARK, _make_plaster_texture(), 0.22, 0.98, 0.0)
 	_mat_wall_lower = _make_world_material(WorldPalette.GRIME_GREEN, _mat_wall.albedo_texture, 0.22, 0.87)
@@ -324,8 +330,8 @@ func _build_environment() -> void:
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ssao_enabled = use_ssao
-	env.ssao_radius = 0.55
-	env.ssao_intensity = 1.25
+	env.ssao_radius = .32
+	env.ssao_intensity = .85
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = WorldPalette.ENV_AMBIENT
 	env.ambient_light_energy = 0.52
@@ -843,6 +849,8 @@ func _add_scene_marker(id: String, pos: Vector3, yaw: float) -> void:
 
 
 func _build_corridor() -> void:
+	for x: float in [-11.65, -2.65, 5.65]:
+		_add_duplex_outlet(Vector3(x, .36, -1.3))
 	_add_cork_board(Vector3(-8, 1.68, -1.29), 0, Vector2(2.4, .92), 7)
 	for x in [-6.2, -5.5, -4.8]:
 		_add_chair(Vector3(x, 0, -.96), PI)
@@ -1414,6 +1422,16 @@ func _build_stair_flight(start: Vector3, direction: float, drop: float, steel: M
 				_add_cyl_to(self, 0.021, 0.1, foot + Vector3.UP * height, _mat_metal, false, Vector3(0, 0, PI * 0.5))
 
 
+func _add_duplex_outlet(pos: Vector3) -> void:
+	var plate := _make_holder(pos)
+	_add_box_to(plate, Vector3(.073, .116, .007), Vector3(0, 0, .0035), _mat_plastic_beige_dark, false)
+	for y: float in [-.024, .024]:
+		_add_box_to(plate, Vector3(.034, .03, .004), Vector3(0, y, .009), _mat_plastic_beige, false)
+		for x: float in [-.006, .006]:
+			_add_box_to(plate, Vector3(.002, .008, .001), Vector3(x, y + .004, .0115), _mat_dark, false)
+		_add_cyl_to(plate, .0025, .001, Vector3(0, y - .007, .0115), _mat_dark, false, Vector3(PI * .5, 0, 0))
+
+
 func _build_lights() -> void:
 	var cold := WorldPalette.LIGHT_FLUORESCENT
 	var cold_dim := WorldPalette.LIGHT_FLUORESCENT_DIM
@@ -1422,10 +1440,11 @@ func _build_lights() -> void:
 	var corridor_energy := [.78, 1.0, 0.7, 1.05, 0.75, 1.0]
 	for i in corridor_xs.size():
 		var x: float = corridor_xs[i]
-		_add_troffer(Vector3(x, ROOM_H - 0.02, 0.0), Vector2(2.2, 0.5), 0.0, true)
+		# The housing adds 16 cm to each dimension (1.36 x 0.62 m overall).
+		_add_troffer(Vector3(x, ROOM_H - 0.02, 0.0), Vector2(1.2, .46), 0.0)
 		_add_omni(Vector3(x, ROOM_H - 0.28, 0.0), cold, corridor_energy[i], 4.0 if x < -12 else 7.0, x in [0.0, -9.0, -13.25])
 	_add_troffer(Vector3(-10.05, 2.98, -3.95), Vector2(1.45, .55), 0, true)
-	_add_omni(Vector3(-10.05, 2.7, -3.95), cold, 1.1, 5.3, true)
+	_add_omni(Vector3(-10.05, 2.7, -3.95), cold.lerp(WorldPalette.LIGHT_DESK, .32), 1.1, 5.3, true)
 	_add_spot(Vector3(-10.88, 1.11, -4.64), Vector3(-10.7, .8, -4.45), WorldPalette.LIGHT_DESK, .65, 1.2, 55, false)
 	_add_troffer(Vector3(0, 2.98, -3.5), Vector2(1.25, .47), 0, true)
 	_add_omni(Vector3(0, 2.69, -3.5), cold, 1.15, 4.5, true)
@@ -1440,7 +1459,7 @@ func _build_lights() -> void:
 
 	# Break room.
 	_add_troffer(Vector3(-3.7, ROOM_H - 0.02, 4.6), Vector2(1.2, 0.6), 0.0, true)
-	_add_omni(Vector3(-3.7, ROOM_H - 0.3, 4.6), cold, 0.85, 6.2, false)
+	_add_omni(Vector3(-3.7, ROOM_H - 0.3, 4.6), cold.lerp(warm, .38), 0.85, 6.2, false)
 	_add_omni(Vector3(-1.55, 1.65, 4.0), warm, 0.65, 2.4, false)
 	_add_omni(Vector3(-4.72, 1.25, 6.5), WorldPalette.VENDING_GLOW, 0.45, 1.9, false)
 
@@ -2133,25 +2152,28 @@ func _make_emissive(color: Color, energy: float) -> StandardMaterial3D:
 	return _make_material(color, null, 1.0, 0.4, 0.0, color, energy)
 
 
-func _make_tile_texture() -> ImageTexture:
-	var size := 128
+func _make_tile_texture(finish: Image) -> ImageTexture:
+	var size := finish.get_width()
+	var pitch := size >> 2
+	var shades := [.82, .98, .73, .91, .96, .78, .87, .69, .75, .89, .99, .84, .93, .71, .81, .95]
 	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
 	var noise := FastNoiseLite.new()
 	noise.seed = 12
-	noise.frequency = 0.05
+	noise.frequency = 0.025
 	for y in size:
 		for x in size:
-			var tile_x := int(x / 32)
-			var tile_y := int(y / 32)
-			var tile_shade := 0.78 + 0.055 * float((tile_x * 3 + tile_y * 5) % 4)
+			var tile_shade: float = shades[int(y / pitch) * 4 + int(x / pitch)]
 			var color := WorldPalette.TEX_LOW.lerp(WorldPalette.TEX_HI, tile_shade)
 			var wear := (noise.get_noise_2d(float(x), float(y)) + 1.0) * 0.5
-			color = color.darkened(wear * 0.12)
-			if x % 32 == 0 or y % 32 == 0:
-				color = WorldPalette.TEX_DEEP
-			elif (x % 32 == 1 or y % 32 == 1) and wear < 0.35:
-				color = color.darkened(0.2)
+			color = color.darkened(wear * .09)
+			var roughness := .82 + wear * .13 - tile_shade * .16
+			if x % pitch == 0 or y % pitch == 0:
+				color = WorldPalette.TEX_DEEP.lerp(WorldPalette.TEX_LOW, wear)
+				roughness = 1.0
+			finish.set_pixel(x, y, Color(roughness, 0, 0))
 			img.set_pixel(x, y, color)
+	finish.generate_mipmaps()
+	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
 
@@ -2168,9 +2190,11 @@ func _make_plaster_texture() -> ImageTexture:
 		for x in size:
 			var large := (blotch.get_noise_2d(float(x), float(y)) + 1.0) * 0.5
 			var fine := (grain.get_noise_2d(float(x), float(y)) + 1.0) * 0.5
-			var color := WorldPalette.TEX_MID.lerp(WorldPalette.TEX_HI, 0.35 + large * 0.5)
-			color = color.lerp(WorldPalette.TEX_LOW, fine * 0.12)
+			var color := WorldPalette.TEX_MID.lerp(WorldPalette.TEX_HI, .17 + large * .82)
+			var wash := blotch.get_noise_2d(x * 2.8, y * .75)
+			color = color.lerp(WorldPalette.TEX_LOW, fine * .15 + maxf(0, wash) * .15)
 			img.set_pixel(x, y, color)
+	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
 
