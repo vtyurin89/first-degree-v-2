@@ -632,7 +632,7 @@ func _add_detective_desk(top: Vector3, plaque: String, setback: float, angle: fl
 
 
 func _add_desk_stationery(root: Node3D, top: Vector3, plaque: String) -> void:
-	_add_cyl_to(root, .04, .09, Vector3(-.47, .045, -.19), _mat_metal_dark, false)
+	_add_open_cup(root, .04, .09, Vector3(-.47, 0, -.19), _mat_metal_dark)
 	for i in 3:
 		_add_box_to(root, Vector3(.009, .15 + .02 * i, .009), Vector3(-.49 + i * .02, .08 + .01 * i, -.19), _mat_binders[i % 2], false)
 	_add_wall_sign(top + Vector3(.48, .065, -.46), PI, plaque, Vector2(.43, .1), 32, .002, _mat_plate)
@@ -666,8 +666,8 @@ func _build_breakroom() -> void:
 	# Kitchenette counter, sink and microwave on the north wall.
 	var sink := _office_model(preload("res://assets/models/office/sink.glb"), Vector3(-3.55, 0, 7.05), PI)
 	_add_collision_box(sink, Vector3(1.2, .93, .5), Vector3(0, .465, 0))
-	_add_cyl_to(self, 0.05, 0.035, Vector3(-4.03, 0.95, 7.08), _mat_ceramic, false)
-	_add_cyl_to(self, 0.03, 0.09, Vector3(-3.18, 0.975, 7.1), _mat_ceramic, false)
+	_add_open_cup(self, .05, .035, Vector3(-4.03, .93, 7.08), _mat_ceramic)
+	_add_open_cup(self, .03, .09, Vector3(-3.18, .93, 7.1), _mat_ceramic)
 	_make_box(Vector3(0.9, 0.8, 0.03), Vector3(-3.6, 1.45, 7.38), _mat_floor_alt, false)
 	_add_vent(Vector3(-5.5, 2.55, 7.39), PI, 0.65, 0.3)
 	_make_box(Vector3(0.26, 0.3, 0.12), Vector3(-4.02, 2.02, 7.33), _mat_metal_light, false)
@@ -2601,9 +2601,38 @@ func _add_trash_bin(pos: Vector3, radius := 0.16, height := 0.42) -> void:
 	bin.scale = Vector3(radius / .16, height / .42, radius / .16)
 
 
+func _add_open_cup(parent: Node3D, radius: float, height: float, base: Vector3, material: Material) -> void:
+	const WALL := .003
+	const SIDES := 16
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_smooth_group(-1)
+	var profile := [Vector2(radius, WALL), Vector2(radius, height),
+		Vector2(radius - WALL, height), Vector2(radius - WALL, WALL)]
+	for i in SIDES:
+		var a := Vector3(cos(TAU * i / SIDES), 0, sin(TAU * i / SIDES))
+		var b := a.rotated(Vector3.UP, -TAU / SIDES)
+		for j in profile.size() - 1:
+			var start: Vector2 = profile[j]
+			var end: Vector2 = profile[j + 1]
+			var p := a * start.x + Vector3.UP * start.y
+			var q := b * start.x + Vector3.UP * start.y
+			var r := a * end.x + Vector3.UP * end.y
+			var s := b * end.x + Vector3.UP * end.y
+			for point in [p, q, r, r, q, s]:
+				surface.add_vertex(point)
+	surface.generate_normals()
+	var cup := MeshInstance3D.new()
+	cup.mesh = surface.commit()
+	cup.material_override = material
+	cup.position = base
+	parent.add_child(cup)
+	_add_cyl_to(cup, radius, WALL, Vector3.UP * WALL * .5, material)
+
+
 func _add_mug(pos: Vector3, filled := true) -> void:
-	var overrides := {} if filled else {"wood_dark": _mat_ceramic}
-	_office_model(preload("res://assets/models/office/coffee_mug.glb"), pos, 0, overrides)
+	var mug := _office_model(preload("res://assets/models/office/coffee_mug.glb"), pos)
+	mug.get_node("Coffee").visible = filled
 
 
 func _add_paper_cup_stack(pos: Vector3) -> void:
