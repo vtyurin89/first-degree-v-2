@@ -1,10 +1,10 @@
 extends "res://scripts/world/block/BlockKit.gd"
 
-const TITLE := "MILLER'S FOOD & LIQUOR"
+const TITLE := "MILLER'S"
 const WIDTH := 7.6
 const DEPTH := 6.4
 const HEIGHT := 3.15
-const ENTRY := -1.6
+const ENTRY := 2.45
 
 
 func _ready() -> void:
@@ -28,15 +28,26 @@ func _front() -> void:
 		box(front, Vector3(x,1.1,.05), Vector3(w,.04,.04), P.METAL_DARK)
 		box(front, Vector3(edge-side*.08,1.24,0), Vector3(.16,2.48,.24), P.METAL_DARK)
 	box(front, Vector3(ENTRY,2.3,0), Vector3(DOOR_W,.3,.12), P.METAL_DARK,true)
-	box(front, Vector3(0,(HEIGHT+2.44)*.5,0), Vector3(WIDTH,HEIGHT-2.44,.34), P.BURGUNDY,true)
-	box(front, Vector3(0,HEIGHT,.35), Vector3(WIDTH+.18,.13,1.2), P.METAL_DARK)
-	sign_label(front, Vector3(0,2.8,.181), TITLE, .49)
-	box(front, Vector3(.15,2,.09), Vector3(1.92,.39,.08), P.COAL)
-	sign_label(front,Vector3(.15,2,.14),"OPEN 24 HOURS",.2,P.SODIUM)
+	box(front, Vector3(0,(HEIGHT+2.44)*.5,0), Vector3(WIDTH,HEIGHT-2.44,.34), P.PAPER_AGED,true)
+	box(front, Vector3(0,HEIGHT,.14), Vector3(WIDTH+.14,.09,.5), P.METAL_DARK)
+	sign_label(front, Vector3(0,2.81,.181), TITLE, .58, P.COAL)
+	for i in 31:
+		var width := WIDTH/31
+		var x := (i-15)*width
+		var cloth := P.GRIME_GREEN if i%2==0 else P.FADED_BEIGE
+		box(front,Vector3(x,2.37,.57),Vector3(width,.045,1.05),cloth,false,Vector3(.21,0,0))
+		box(front,Vector3(x,2.205,1.08),Vector3(width,.12,.045),cloth)
+	for x: float in [-2.5,0,2.5]:
+		box(front,Vector3(x,3.23,.42),Vector3(.07,.07,.83),P.STEEL)
+		box(front,Vector3(x,3.13,.79),Vector3(.32,.12,.23),P.STEEL)
+		box(front,Vector3(x,3.05,.79),Vector3(.25,.04,.16),P.SODIUM,false,Vector3.ZERO,true)
+		lamp(front,Vector3(x,2.98,.86),P.SODIUM,1.7,2.6)
+	box(front, Vector3(-1.4,2,.09), Vector3(1.92,.39,.08), P.COAL)
+	sign_label(front,Vector3(-1.4,2,.14),"OPEN 24 HOURS",.2,P.SODIUM)
 	for i in 2:
-		box(front,Vector3(2.32+i*.73,1.31,.08), Vector3(.6,.86,.02), P.PAPER_AGED if i==0 else P.GRIME_GREEN)
+		box(front,Vector3(-3.25+i*.73,1.31,.08), Vector3(.6,.86,.02), P.PAPER_AGED if i==0 else P.GRIME_GREEN)
 	box(front,Vector3(0,2.4,.72),Vector3(6.7,.072,.11),P.STORE_LIGHT,false,Vector3.ZERO,true)
-	lamp(front,Vector3(.4,2.23,.84),P.STORE_LIGHT,2.35,5.3)
+	lamp(front,Vector3(.4,2.23,.84),P.SODIUM,2.15,5.3)
 	# Swing out to the pavement to leave the cross-aisle clear at the checkout.
 	var door := doorway(front,"block:shop",Vector3(ENTRY,0,0))
 	door.rotation.y = 0
@@ -56,7 +67,7 @@ func _sales_floor() -> void:
 	for x in [-1.9,1.9]:
 		for z in [-1.5,-4.75]:
 			box(hall, Vector3(x,HEIGHT-.09,z),Vector3(2.3,.1,.37),P.STORE_LIGHT,false,Vector3.ZERO,true)
-			lamp(hall,Vector3(x,HEIGHT-.34,z),P.STORE_LIGHT,2.35,5.2)
+			lamp(hall,Vector3(x,HEIGHT-.34,z),P.STORE_LIGHT.lerp(P.SODIUM,.46),2.35,5.2)
 
 
 func _fittings() -> void:

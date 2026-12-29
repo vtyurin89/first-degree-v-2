@@ -74,6 +74,32 @@ func _autumn_ground() -> void:
 			var basis := Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled_local(Vector3(0.054, 0.009, 0.095) * scale_factor)
 			leaves.append(Transform3D(basis, Vector3(x, (0.13 if raised else 0.0) + 0.009, along)))
 	_batch(stems, _bark, 0.65)
+	_leaf_batch(leaves,rng)
+
+
+func add_autumn_tree(base: Vector3, height: float, tree_seed: int) -> void:
+	_bark.albedo_color = WorldPalette.DARK_BROWN
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tree_seed
+	var limbs := _tree(base,height,tree_seed,_bark)
+	var leaves: Array[Transform3D] = []
+	for limb in limbs:
+		# Retain patches of foliage only at the ends of fine branches.
+		if limb.basis.x.length() > .006 or rng.randf() < .35:
+			continue
+		for i in 4:
+			var center := limb.origin + Vector3(rng.randf_range(-.18,.18),rng.randf_range(-.12,.12),rng.randf_range(-.14,.14))
+			var turn := Basis.from_euler(Vector3(rng.randf_range(-1,1),rng.randf_range(0,TAU),rng.randf_range(-1,1)))
+			leaves.append(Transform3D(turn.scaled_local(Vector3(.14,.044,.23)),center))
+	for i in 90:
+		var offset := Vector3(rng.randfn(0,1.16),.014,rng.randfn(0,.46))
+		if absf(offset.z) < .56:
+			var turn := Basis(Vector3.UP,rng.randf_range(0,TAU))
+			leaves.append(Transform3D(turn.scaled_local(Vector3(.047,.008,.083)),base+offset))
+	_leaf_batch(leaves,rng,true)
+
+
+func _leaf_batch(leaves: Array[Transform3D], rng: RandomNumberGenerator, golden := false) -> void:
 	var leaf := SphereMesh.new()
 	leaf.radius = 1.0
 	leaf.height = 2.0
@@ -91,6 +117,8 @@ func _autumn_ground() -> void:
 	for i in leaves.size():
 		litter.set_instance_transform(i, leaves[i])
 		var color := WorldPalette.OLD_BRICK.lerp(WorldPalette.STAIR_BULB, rng.randf_range(0.05, 0.68))
+		if golden:
+			color = WorldPalette.OLD_BRICK.lerp(WorldPalette.SODIUM,rng.randf_range(.24,.98))
 		litter.set_instance_color(i, color)
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = litter
@@ -98,7 +126,7 @@ func _autumn_ground() -> void:
 	add_child(instance)
 
 
-func _tree(base: Vector3, height: float, tree_seed: int, bark: Material) -> void:
+func _tree(base: Vector3, height: float, tree_seed: int, bark: Material) -> Array[Transform3D]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = tree_seed
 	var limbs: Array[Transform3D] = []
@@ -113,6 +141,7 @@ func _tree(base: Vector3, height: float, tree_seed: int, bark: Material) -> void
 				_branch(limbs, last, axis.normalized(), length, 4, rng)
 		last = tip
 	_batch(limbs, bark, 0.72)
+	return limbs
 
 
 func _branch(limbs: Array[Transform3D], base: Vector3, axis: Vector3, length: float, depth: int, rng: RandomNumberGenerator) -> void:
