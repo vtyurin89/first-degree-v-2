@@ -36,7 +36,7 @@ func _ready() -> void:
 	hide()
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
-	UITheme.add_desk(self)
+	UITheme.add_desk(self, false)
 	_book = ThemeManager.add_frame(self, ThemeManager.Layout.ART)
 	_image(_book, FOLDER, Vector2(39, 16), Vector2(932, 620), 0, .6)
 	_tabs = _place(_book, Control.new(), Vector2.ZERO, _book.size)

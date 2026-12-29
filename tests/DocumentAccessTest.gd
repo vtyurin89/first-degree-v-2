@@ -19,10 +19,11 @@ func _ready() -> void:
 	var initial := GameManager.capture_state()
 	var original_locale := TranslationServer.get_locale()
 	TranslationServer.set_locale("ru")
-	await _login(station._computer, "lambda98", "MARTIN27")
+	var anna_password: String = RpdTerminal.ANNA_NOTE.pages[0].body
+	await _login(station._computer, "lambda98", anna_password.to_lower())
 	var anna := GameManager.capture_state()
 	TranslationServer.set_locale("en")
-	await _login(station._weller_computer, "MARTIN27", "lambda98")
+	await _login(station._weller_computer, anna_password, "LaMbDa98")
 	TranslationServer.set_locale(original_locale)
 	check(GameManager.has_flag("unlocked:anna_computer"), "Independent unlocks")
 	check(GameManager.world_state.has("rpd_weller"), "Separate Weller navigation")
@@ -52,7 +53,7 @@ func _drawer() -> void:
 	var viewer := MenuController._inventory as CaseDocumentViewer
 	check(viewer != null and viewer._single.visible and not viewer._tabs.visible, "Standalone note")
 	viewer._toggle_transcript()
-	check(viewer._leaves[0][0].text == "MARTIN27", "Note transcription")
+	check(viewer._leaves[0][0].text == RpdTerminal.ANNA_NOTE.pages[0].body, "Note transcription")
 	viewer._toggle_transcript()
 	viewer.close()
 	check(not get_tree().paused and note.get_parent() == drawer.contents, "Note remains")
@@ -93,6 +94,7 @@ func _login(terminal: RpdTerminal, wrong: String, correct: String) -> void:
 	check(terminal._login.text != "OS_LOGIN", "Localization")
 	check(terminal._lock.get_child(0).size.x <= terminal._lock.size.x, "Dialog fits")
 	check(terminal._password.has_focus(), "Password focus")
+	check(not terminal._password.secret, "Visible password input")
 	terminal._password.text = wrong
 	terminal._password.text_submitted.emit(wrong)
 	check(terminal._error.visible and terminal._lock.visible, "Reject other password")

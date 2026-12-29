@@ -17,13 +17,13 @@ var is_focused := false
 
 var _volume: InteractionVolume
 var _outline_material: ShaderMaterial
+var _cutouts: Dictionary[BaseMaterial3D, ShaderMaterial] = {}
+var _fade: Tween
 var _highlighted_meshes: Array[MeshInstance3D] = []
 var _proxy: MeshInstance3D
 
 
 func _ready() -> void:
-	_outline_material = ShaderMaterial.new()
-	_outline_material.shader = load("res://shaders/interaction_outline.gdshader")
 	_build_volume()
 
 
@@ -57,20 +57,73 @@ func set_highlight(enabled: bool) -> void:
 	if not highlight_enabled or not enabled:
 		_clear_highlight()
 		return
+	if _outline_material == null:
+		_outline_material = _make_outline()
 	var meshes := _find_highlight_meshes()
 	if meshes.is_empty():
 		_ensure_proxy()
 		if _proxy != null:
 			_proxy.visible = true
+			_fade_in()
 		return
 	if _proxy != null:
 		_proxy.visible = false
 	_highlighted_meshes = meshes
 	for mesh in _highlighted_meshes:
-		mesh.material_overlay = _outline_material
+		var source := mesh.material_override as BaseMaterial3D
+		if source and source.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+			if not _cutouts.has(source):
+				_cutouts[source] = _make_outline(source)
+			mesh.material_overlay = _cutouts[source]
+		else:
+			mesh.material_overlay = _outline_material
+	_fade_in()
+
+
+# Screen-space offsets preserve the silhouette of flat paper and hard-edged models.
+# Only the focused object draws these passes. Priority groups all parts before edges.
+func _make_outline(cutout: BaseMaterial3D = null) -> ShaderMaterial:
+	const DIRECTIONS := 8
+	var first: ShaderMaterial
+	var previous: ShaderMaterial
+	for i in range(-1, DIRECTIONS):
+		var layer := ShaderMaterial.new()
+		layer.shader = preload("res://shaders/interaction_outline.gdshader")
+		layer.render_priority = 1 if i < 0 else 2
+		if cutout:
+			layer.set_shader_parameter("cutout", cutout.albedo_texture)
+			layer.set_shader_parameter("threshold", cutout.alpha_scissor_threshold)
+		if i < 0:
+			first = layer
+		else:
+			layer.set_shader_parameter("direction", Vector2.from_angle(TAU * i / DIRECTIONS))
+			previous.next_pass = layer
+		previous = layer
+	return first
+
+
+func _fade_in() -> void:
+	if _fade:
+		_fade.kill()
+	_set_opacity(0.0)
+	_fade = create_tween()
+	_fade.tween_method(_set_opacity, 0.0, 1.0, .12)
+
+
+func _set_opacity(value: float) -> void:
+	var materials := _cutouts.values()
+	materials.append(_outline_material)
+	for first in materials:
+		var layer := first as ShaderMaterial
+		while layer:
+			layer.set_shader_parameter("fade", value)
+			layer = layer.next_pass as ShaderMaterial
 
 
 func _clear_highlight() -> void:
+	if _fade:
+		_fade.kill()
+		_fade = null
 	for mesh in _highlighted_meshes:
 		if is_instance_valid(mesh):
 			mesh.material_overlay = null

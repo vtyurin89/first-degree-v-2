@@ -246,7 +246,7 @@ func _build_lock(workspace: Control) -> void:
 	_account_name = UI.label(fields, "", 18, true)
 	_password_label = UI.label(fields, "", 18, true)
 	_password = LineEdit.new()
-	_password.secret = true
+	_password.secret = false
 	_password.max_length = 64
 	_password.custom_minimum_size = Vector2(242, 34)
 	_password.add_theme_stylebox_override("normal", UI.style(P.OS_LIGHT, 5, true))
@@ -281,7 +281,7 @@ func _unlock() -> void:
 	if not visible or not _lock.visible or _closing:
 		return
 	var expected: String = ANNA_NOTE.pages[0].body if account == "anna_computer" else ACCOUNTS[account].password
-	if _password.text != expected:
+	if _password.text.nocasecmp_to(expected) != 0:
 		_password.clear()
 		_error.show()
 		_password.grab_focus()

@@ -1,13 +1,27 @@
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, fog_disabled;
+// The unshifted pass marks the visible union of all parts first.
+// Each following pass paints only pixels outside that union, once.
+stencil_mode read, write, compare_not_equal, 1;
 
-uniform vec4 outline_color : source_color = vec4(1.0, 0.82, 0.42, 1.0);
-uniform float strength = 1.0;
-uniform float pulse_speed = 3.5;
+uniform vec3 ivory : source_color = vec3(1.0, 0.96, 0.84);
+uniform vec2 direction = vec2(0.0);
+uniform float fade = 1.0;
+uniform sampler2D cutout : hint_default_white, filter_linear_mipmap;
+uniform float threshold = 0.0;
+
+void vertex() {
+	vec4 clip = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	float pixels = clamp(VIEWPORT_SIZE.y / 540.0, 1.5, 3.0);
+	clip.xy += direction * (2.0 * pixels / VIEWPORT_SIZE) * clip.w;
+	POSITION = clip;
+}
 
 void fragment() {
-	float rim = pow(1.0 - abs(dot(normalize(NORMAL), normalize(VIEW))), 2.0);
-	float pulse = 0.7 + 0.3 * sin(TIME * pulse_speed);
-	ALBEDO = outline_color.rgb;
-	ALPHA = clamp(rim * pulse * strength, 0.0, 1.0);
+	if (threshold > 0.0 && texture(cutout, UV).a < threshold) {
+		discard;
+	}
+	bool edge = dot(direction, direction) > 0.0;
+	ALBEDO = ivory * (edge ? 2.0 : 1.0);
+	ALPHA = fade * (edge ? 0.96 : 0.085);
 }

@@ -35,10 +35,12 @@ const INPUT := "FDInput"
 const CHECK := "FDCheck"
 
 
-static func add_desk(parent: Control) -> void:
+static func add_desk(parent: Control, show_cup_ring := true) -> void:
 	var background := ColorRect.new()
 	background.color = UIPalette.DESK_BASE
-	background.material = desk_material(false)
+	var surface := desk_material(false)
+	surface.set_shader_parameter("show_cup_ring", show_cup_ring)
+	background.material = surface
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(background)
