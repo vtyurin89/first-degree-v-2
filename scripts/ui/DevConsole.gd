@@ -1,7 +1,13 @@
 extends CanvasLayer
 
 const ALIASES := {"goto":"location goto", "give":"item give", "tp":"player teleport", "fps":"debug fps"}
+var preview := PortraitAnimationPlayer.new()
+var backdrop := ColorRect.new()
+var console_panel := PanelContainer.new()
+
 const COMMANDS := [
+	"anim list", "anim play <animation>", "anim loop <animation>", "anim speed <number>",
+	"anim frame <int>", "anim pause", "anim resume", "anim stop",
 	"help [command] [action]", "history", "clear", "close",
 	"time get", "time set <period>", "energy get", "energy set <int>", "energy add <int>",
 	"item list", "item give <item> [count]", "item remove <item> [count]",
@@ -29,7 +35,18 @@ func _ready() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
-	var panel := PanelContainer.new()
+	backdrop.color = Color(0, 0, 0, .85)
+	root.add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var fit := AspectRatioContainer.new()
+	fit.ratio = 5.0 / 6.0
+	backdrop.add_child(fit)
+	fit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fit.offset_top = 24
+	fit.offset_bottom = -24
+	fit.add_child(preview)
+	backdrop.hide()
+	var panel := console_panel
 	root.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	panel.anchor_bottom = .48
@@ -62,7 +79,11 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.physical_keycode == KEY_QUOTELEFT or event.keycode == KEY_QUOTELEFT:
 		if not event.echo:
-			if visible:
+			if visible and backdrop.visible:
+				console_panel.visible = not console_panel.visible
+				if console_panel.visible: field.grab_focus()
+				else: field.release_focus()
+			elif visible:
 				_close()
 			elif MenuController.can_open_dev_overlay() and not get_viewport().gui_get_focus_owner() is LineEdit:
 				mouse_mode = Input.mouse_mode
@@ -76,6 +97,9 @@ func _input(event: InputEvent) -> void:
 		return
 	elif event.keycode == KEY_ESCAPE:
 		_close()
+	elif not console_panel.visible:
+		if event.keycode == KEY_SPACE and not event.echo and preview.clip:
+			preview.play(preview.clip, preview.looping)
 	elif event.keycode in [KEY_UP, KEY_DOWN]:
 		index = clampi(index + (1 if event.keycode == KEY_DOWN else -1), 0, history.size())
 		_fill(history[index] if index < history.size() else "")
@@ -97,6 +121,9 @@ func _input(event: InputEvent) -> void:
 func _close() -> void:
 	if visible:
 		field.release_focus()
+		preview.stop()
+		backdrop.hide()
+		console_panel.show()
 		hide()
 		Input.mouse_mode = mouse_mode
 		get_tree().paused = false
@@ -110,6 +137,7 @@ func _fill(value: String) -> void:
 
 func _values(kind: String) -> Array:
 	match kind:
+		"animation": return CharacterDatabase.portrait_animation_ids()
 		"period": return ["morning", "day", "evening", "night"]
 		"location": return GameManager.LOCATIONS.keys()
 		"item": return ["cigarettes"]
@@ -221,6 +249,7 @@ func _execute(line: String) -> String:
 func _run(cmd: String, args: PackedStringArray) -> String:
 	var gm := GameManager
 	var value := args[0] if args.size() else ""
+	if cmd.begins_with("anim "): return _animation(cmd, value)
 	match cmd:
 		"clear": output.clear(); return ""
 		"close": _close(); return ""
@@ -288,3 +317,34 @@ func _run(cmd: String, args: PackedStringArray) -> String:
 				player.velocity = Vector3.ZERO
 			return str(player.global_position)
 	return "ERROR  Unknown command."
+
+
+func _animation(cmd: String, value: String) -> String:
+	match cmd:
+		"anim list": return ", ".join(CharacterDatabase.portrait_animation_ids())
+		"anim speed":
+			if float(value) <= 0 or float(value) > 4: return "ERROR  Speed must be above 0 and at most 4."
+			preview.speed = float(value)
+			return "Speed " + value
+		"anim stop":
+			preview.stop()
+			backdrop.hide()
+			return "Stopped"
+		"anim play", "anim loop":
+			var subject := CharacterDatabase.get_character(value.get_slice(".", 0))
+			var clip := load(subject.portrait_animations[value.get_slice(".", 1)]) as PortraitAnimation
+			if not clip or clip.frames.is_empty(): return "ERROR  Missing animation."
+			for cel in clip.frames:
+				if not cel or not cel.texture: return "ERROR  Missing frame."
+			backdrop.show()
+			preview.play(clip, cmd == "anim loop")
+		_:
+			if not preview.clip: return "ERROR  Play an animation first."
+			if cmd == "anim frame":
+				if int(value) < 1 or int(value) > preview.clip.frames.size(): return "ERROR  Invalid frame."
+				preview.seek(int(value) - 1)
+			preview.paused = cmd != "anim resume"
+			preview.set_process(true)
+	field.release_focus()
+	console_panel.hide()
+	return "Space replay / ~ console / Esc exit"

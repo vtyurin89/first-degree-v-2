@@ -11,6 +11,9 @@ full_name_key = "CHARACTER_ANNA_FULL_NAME"
 role_key = "CHARACTER_ANNA_ROLE"
 name_color = Color(0.52, 0.32, 0.48, 1)
 sprite_texture = ExtResource("2_neutral")
+portrait_animations = {
+"predatory_smile": "res://data/animations/portraits/anna/predatory_smile.tres"
+}
 cinematic_portraits = {
 "predatory_excitement": "res://assets/sprites/anna/anna_predatory_excitement.png",
 "predatory_triumph": "res://assets/sprites/anna/anna_predatory_triumph.png"

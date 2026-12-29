@@ -1,0 +1,38 @@
+[gd_resource type="Resource" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/PortraitAnimation.gd" id="anim"]
+[ext_resource type="Script" path="res://scripts/resources/PortraitFrame.gd" id="frame"]
+[ext_resource type="Shader" path="res://shaders/anna_smile.gdshader" id="shader"]
+[ext_resource type="Texture2D" path="res://assets/sprites/anna/animations/predatory_smile/01.png" id="img1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/anna/animations/predatory_smile/02.png" id="img2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/anna/animations/predatory_smile/03.png" id="img3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/anna/anna_predatory_smile_final.png" id="img4"]
+
+[sub_resource type="ShaderMaterial" id="mask"]
+shader = ExtResource("shader")
+shader_parameter/base = ExtResource("img4")
+
+[sub_resource type="Resource" id="f1"]
+script = ExtResource("frame")
+texture = ExtResource("img1")
+duration = 0.35
+
+[sub_resource type="Resource" id="f2"]
+script = ExtResource("frame")
+texture = ExtResource("img2")
+duration = 0.15
+
+[sub_resource type="Resource" id="f3"]
+script = ExtResource("frame")
+texture = ExtResource("img3")
+duration = 0.095
+
+[sub_resource type="Resource" id="f4"]
+script = ExtResource("frame")
+texture = ExtResource("img4")
+duration = 0.75
+
+[resource]
+script = ExtResource("anim")
+frames = Array[ExtResource("frame")]([SubResource("f1"), SubResource("f2"), SubResource("f3"), SubResource("f4")])
+material = SubResource("mask")

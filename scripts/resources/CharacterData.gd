@@ -8,6 +8,7 @@ class_name CharacterData
 @export var name_color: Color = Color.WHITE
 @export var default_portrait: Texture2D
 @export var portraits: Dictionary = {}
+@export var portrait_animations: Dictionary[String, String] = {}
 @export var cinematic_portraits: Dictionary[String, String] = {}
 var _cinematic_textures: Dictionary[String, Texture2D] = {}
 @export var sprite_texture: Texture2D

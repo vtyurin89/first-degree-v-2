@@ -23,6 +23,14 @@ func _ready() -> void:
 			push_error("[CharacterDatabase] ресурс не является CharacterData: %s" % path)
 
 
+func portrait_animation_ids() -> Array:
+	var ids := []
+	for id in _characters:
+		for key in _characters[id].portrait_animations:
+			ids.append(id + "." + key)
+	return ids
+
+
 func get_character(id: String) -> CharacterData:
 	var value = _characters.get(id)
 	if value is CharacterData:
