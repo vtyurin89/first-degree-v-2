@@ -2,6 +2,7 @@ extends Node3D
 
 # Keep shared geometry local to this station instance. Finishes are per instance.
 var _boxes: Dictionary[Vector3, BoxMesh] = {}
+var _door_frames: Dictionary[Vector2, ArrayMesh] = {}
 var _cylinders: Dictionary[Vector2, CylinderMesh] = {}
 
 const ROOM_H := 3.0
@@ -1752,19 +1753,65 @@ func _add_door(interact_id: String, pos: Vector3, rotation_y: float, sign_text :
 		door._trigger.prompt_key = "PROMPT_LEAVE_STATION"
 	var frame := _make_holder(pos, rotation_y)
 	var depth := T_INT if is_equal_approx(pos.z, 1.5) or interact_id == "door:int2" else T_THICK
-	# The inner lip covers the wall ends; the posts stop below the lintel.
-	var post_height := DOOR_H - 0.045
-	var frame_depth := depth + 0.06
 	var span := door.width * (2 if door.double_leaf else 1)
-	var post := .105 if door.double_leaf else .063
-	for side: float in [-1, 1]:
-		_add_box_to(frame, Vector3(post, post_height, frame_depth), Vector3(side * ((span + post) * .5 - .008), post_height * .5, 0), _mat_metal_dark, false)
-	_add_box_to(frame, Vector3(span + 2 * post - .016, .06, frame_depth), Vector3(0, post_height + .03, 0), _mat_metal_dark, false)
+	var key := Vector2(span, depth)
+	if not _door_frames.has(key):
+		_door_frames[key] = _make_door_frame(span, depth)
+	var casing := MeshInstance3D.new()
+	casing.name = "SteelCasing"
+	casing.mesh = _door_frames[key]
+	frame.add_child(casing)
 	if interact_id == "door:outside_stairs":
 		_add_box_to(frame, Vector3(.984, .026, .43), Vector3(0, .013, 0), _mat_metal, false)
 		for x: float in [-.485, .485]:
 			_add_box_to(frame, Vector3(.027, 2.15, .055), Vector3(x, 1.075, -.061), _mat_metal, false)
 		_add_box_to(frame, Vector3(.975, .036, .055), Vector3(0, 2.136, -.061), _mat_metal, false)
+
+
+func _make_door_frame(span: float, depth: float) -> ArrayMesh:
+	# Cross-section: distance from reveal, depth, light factor at the wall joint.
+	var w := .105 if span > DOOR_W else .063
+	var d := depth * .5
+	var front: Array[Vector3] = [
+		Vector3(0, d + .025, .88), Vector3(.005, d + .030, 1),
+		Vector3(w - .021, d + .030, 1), Vector3(w - .018, d + .027, .94),
+		Vector3(w - .018, d + .019, .68), Vector3(w - .015, d + .016, .84),
+		Vector3(w - .003, d + .016, .9), Vector3(w, d + .013, .8),
+		Vector3(w, d - .002, .35),
+	]
+	var profile: Array[Vector3] = []
+	for i in range(front.size() - 1, -1, -1):
+		profile.append(front[i] * Vector3(1, -1, 1))
+	profile.append_array(front)
+	# Sweep each strip around both mitres. Keep the original 8 mm wall overlap.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_smooth_group(-1)
+	var previous: Array[Vector3] = []
+	for i in profile.size():
+		var p := profile[i]
+		var x := span * .5 - .008 + p.x
+		var y := DOOR_H - .045 + p.x
+		var path: Array[Vector3] = [Vector3(-x, 0, p.y), Vector3(-x, y, p.y),
+			Vector3(x, y, p.y), Vector3(x, 0, p.y)]
+		if i > 0:
+			var bevel := float(p.x != profile[i - 1].x and p.y != profile[i - 1].y)
+			for j in 3:
+				for k: int in [0, 1, 2, 2, 1, 3]:
+					var end := j if k < 2 else j + 1
+					var point := previous[end] if k % 2 == 0 else path[end]
+					var shade := profile[i - 1 + k % 2].z
+					surface.set_color(Color(shade, bevel, 0))
+					surface.add_vertex(point)
+		previous = path
+	surface.generate_normals()
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/door_frame.gdshader")
+	paint.set_shader_parameter("grain", _mat_concrete.albedo_texture)
+	paint.set_shader_parameter("enamel", WorldPalette.METAL_DARK)
+	paint.set_shader_parameter("steel", WorldPalette.METAL_LIGHT)
+	surface.set_material(paint)
+	return surface.commit()
 
 
 func _escape_door_leaf() -> Node3D:
