@@ -19,7 +19,7 @@ var _dev_menu: DevMenu
 var _dev_state_before: int = -1
 var _dev_mouse_mode: int = Input.MOUSE_MODE_VISIBLE
 var _inventory_layer: CanvasLayer
-var _inventory: InventoryUI
+var _inventory: Control
 var _inventory_state: int = -1
 var _inventory_mouse_mode: int = Input.MOUSE_MODE_VISIBLE
 var _screen_layer: CanvasLayer
@@ -177,7 +177,9 @@ func _toggle_inventory() -> void:
 		open_inventory()
 
 
-func open_inventory() -> void:
+func open_inventory(document: DocumentData = null) -> void:
+	if document and not document.can_open():
+		return
 	if _inventory != null:
 		return
 	if _modal != null or _settings_dialog != null or _screen != null or _pause_menu != null or _dev_menu != null:
@@ -194,10 +196,18 @@ func open_inventory() -> void:
 	_inventory_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_inventory_layer)
 
-	_inventory = InventoryUI.new()
+	var reader: CaseDocumentViewer
+	if document:
+		reader = preload("res://scenes/CaseFileUI.tscn").instantiate()
+		reader.document_closed.connect(close_inventory)
+		_inventory = reader
+	else:
+		_inventory = InventoryUI.new()
 	_inventory.theme = ThemeManager.get_theme()
 	_inventory_layer.add_child(_inventory)
 	get_tree().paused = true
+	if reader:
+		reader.open_document(document)
 
 
 func close_inventory() -> void:

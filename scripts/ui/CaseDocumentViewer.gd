@@ -21,8 +21,10 @@ const TABS_PER_BANK := 6
 @export var close_sound: AudioStream
 var current_page_index := 0
 var spread := 0
-# Inventory is rebuilt on every opening. Bookmarks belong to the UI session.
-static var _bookmarks := {}
+var _single: Control
+var _material: CaseMaterial
+var _transcribed := false
+var _zoom := 1.0
 var _sheets: Array[Control] = []
 var _tabs: Control
 var _nav: Control
@@ -45,17 +47,29 @@ func _ready() -> void:
 		_image(_book, PAPER, origin, SHEET)
 		_sheets.append(_place(_book, Control.new(), origin, SHEET))
 	_nav = _place(_book, Control.new(), Vector2.ZERO, _book.size)
+	_single = _place(_book, Control.new(), Vector2.ZERO, _book.size)
 	NotebookManager.entries_changed.connect(_refresh)
 	LocalizationManager.locale_changed.connect(func(_locale): _refresh())
 
 
 func open_document(doc: DocumentData) -> void:
-	if doc == null or doc.pages.is_empty():
+	if doc == null or not doc.can_open():
 		return
 	current_document = doc
-	var mark: Vector2i = _bookmarks.get(_key(), Vector2i.ZERO)
-	current_page_index = clampi(mark.x, 0, doc.pages.size() - 1)
-	spread = mark.y
+	_material = doc.linked_material()
+	if _material:
+		_material.view()
+	_transcribed = false
+	var mark: Dictionary = GameManager.world_state.get("document:" + _key(), {})
+	current_page_index = clampi(int(mark.get("page", 0)), 0, doc.pages.size() - 1)
+	spread = int(mark.get("spread", 0))
+	_zoom = 1.0
+	_book.scale = Vector2.ONE
+	var folder := doc.layout == DocumentData.Layout.FOLDER
+	for child in _book.get_children():
+		if child != _nav:
+			child.visible = not folder if child == _single else folder
+	_clear(_single)
 	if not visible:
 		_sound(open_sound)
 	show()
@@ -193,11 +207,19 @@ func _select(index: int) -> void:
 
 
 func _turn(delta: int) -> void:
-	if spread + delta < 0 or (spread + delta) * 2 >= _leaves.size():
+	var stride := 2 if current_document.layout == DocumentData.Layout.FOLDER else 1
+	if spread + delta < 0 or (spread + delta) * stride >= _leaves.size():
 		return
 	spread += delta
 	_render()
 	_sound(turn_sound)
+
+
+func _step(delta: int) -> void:
+	if current_document.layout == DocumentData.Layout.FOLDER:
+		_select(current_page_index + delta)
+	else:
+		_turn(delta)
 
 
 func _input(event: InputEvent) -> void:
@@ -206,27 +228,55 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("read"):
 		close()
 	elif event.is_action_pressed("ui_left"):
-		_select(current_page_index - 1)
+		_step(-1)
 	elif event.is_action_pressed("ui_right"):
-		_select(current_page_index + 1)
+		_step(1)
 	elif event.is_action_pressed("ui_page_up"):
 		_turn(-1)
 	elif event.is_action_pressed("ui_page_down"):
 		_turn(1)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		_turn(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+		var direction := -1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1
+		if event.ctrl_pressed:
+			_zoom = clampf(_zoom - direction * .2, 1.0, 2.0)
+			_update_zoom()
+		else:
+			_turn(direction)
+	elif event is InputEventMouseMotion and _zoom > 1.0:
+		_update_zoom()
+		return
 	elif not (event is InputEventKey or event is InputEventJoypadButton) or event.is_action("inventory"):
 		return
 	get_viewport().set_input_as_handled()
 
 
-func _refresh() -> void:
+func _update_zoom() -> void:
+	var point := get_local_mouse_position().clamp(Vector2.ZERO, size)
+	_book.pivot_offset = (point - _book.position).clamp(Vector2.ZERO, _book.size)
+	_book.scale = Vector2.ONE * _zoom
+
+
+func _refresh(anchor: Dictionary = {}) -> void:
 	if not visible or current_document == null:
 		return
-	_build_tabs()
 	_leaves.clear()
+	if current_document.layout != DocumentData.Layout.FOLDER:
+		for entry in current_document.pages:
+			var start := _leaves.size()
+			if is_same(entry, anchor):
+				spread = start
+			if current_document.layout == DocumentData.Layout.FACSIMILE and not _transcribed and entry.get("artwork", current_document.artwork):
+				_leaves.append([{"entry": entry}])
+				continue
+			_paginate(current_document.page_text(entry, "body"), true)
+			for index in range(start, _leaves.size()):
+				_leaves[index][0].entry = entry
+		spread = clampi(spread, 0, _leaves.size() - 1)
+		_render()
+		return
+	_build_tabs()
 	var page: Dictionary = current_document.pages[current_page_index]
-	var lines := String(page.get("body", "")).split("\n")
+	var lines := current_document.page_text(page, "body").split("\n")
 	var split := clampi(int(page.get("right_line", lines.size() + 1)) - 1, 0, lines.size())
 	_paginate("\n".join(lines.slice(0, split)).strip_edges(), true)
 	if split < lines.size():
@@ -330,8 +380,11 @@ func _paginate_note(text: String) -> void:
 
 
 func _render() -> void:
-	_bookmarks[_key()] = Vector2i(current_page_index, spread)
+	GameManager.world_state["document:" + _key()] = {"page": current_page_index, "spread": spread}
 	_clear(_nav)
+	if current_document.layout != DocumentData.Layout.FOLDER:
+		_render_single()
+		return
 	var page: Dictionary = current_document.pages[current_page_index]
 	var hint := _label(_nav, tr("CASE_HINT"), Vector2(336, 2), Vector2(480, 26), 16, UIPalette.DESK_HINT)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -352,8 +405,8 @@ func _render() -> void:
 			match block.kind:
 				"body":
 					if block.first:
-						_label(sheet, page.get("title", current_document.title), Vector2(25, 51), Vector2(TEXT_WIDTH, 31), 22, UIPalette.CASE_INK, BOLD)
-						_label(sheet, page.get("subtitle", current_document.subtitle), Vector2(25, 82), Vector2(TEXT_WIDTH, 19), 15, UIPalette.CASE_SECONDARY)
+						_label(sheet, current_document.page_text(page, "title", current_document.title), Vector2(25, 51), Vector2(TEXT_WIDTH, 31), 22, UIPalette.CASE_INK, BOLD)
+						_label(sheet, current_document.page_text(page, "subtitle", current_document.subtitle), Vector2(25, 82), Vector2(TEXT_WIDTH, 19), 15, UIPalette.CASE_SECONDARY)
 					_print_window(sheet, block, Vector2(25, 110 if block.first else 56), TEXT_WIDTH)
 				"attachments":
 					_attachments(sheet, page, block.compact)
@@ -367,6 +420,51 @@ func _render() -> void:
 					writing.position = Vector2(16, 12)
 					writing.size.y = writing.get_content_height()
 	page_changed.emit(current_page_index)
+
+
+func _render_single() -> void:
+	_clear(_single)
+	var block: Dictionary = _leaves[spread][0]
+	var entry: Dictionary = block.entry
+	var center := _book.size * .5
+	var art: Texture2D = entry.get("artwork", current_document.artwork)
+	if current_document.layout == DocumentData.Layout.FACSIMILE:
+		if not current_document.page_text(entry, "body").is_empty():
+			var caption := tr("DOC_ORIGINAL" if _transcribed else "DOC_TRANSCRIPT")
+			_nav_link(_nav, Vector2(18, 0), caption, _toggle_transcript, true)
+		if _transcribed:
+			art = null
+	if current_document.layout == DocumentData.Layout.FACSIMILE and not _transcribed and art:
+		var extent := art.get_size()
+		extent *= minf(720.0 / extent.x, 500.0 / extent.y)
+		_image(_single, art, center - extent * .5, extent, -2, .4)
+	else:
+		var sheet := _image(_single, art if art else PAPER, center - SHEET * .5, SHEET, 0, .35)
+		if block.first:
+			_label(sheet, current_document.page_text(entry, "title", current_document.title), Vector2(25, 24), Vector2(TEXT_WIDTH, 74), 20, UIPalette.CASE_INK, BOLD, true)
+		_print_window(sheet, block, Vector2(25, 110 if block.first else 56), TEXT_WIDTH)
+	var hint := _label(_nav, tr("DOC_CONTROLS"), Vector2.ZERO, Vector2(_book.size.x, 32), 16, UIPalette.DESK_HINT)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _leaves.size() > 1:
+		var y := center.y - 16
+		_nav_link(_nav, Vector2(36, y), tr("CASE_PREV"), _turn.bind(-1), spread > 0)
+		_nav_link(_nav, Vector2(_book.size.x - 152, y), tr("CASE_NEXT"), _turn.bind(1), spread + 1 < _leaves.size())
+		_label(_nav, "%d / %d" % [spread + 1, _leaves.size()], Vector2(center.x - 24, _book.size.y - 32), Vector2(100, 30), 16, UIPalette.DESK_HINT)
+	if _material and _material.can_finish_reading() and spread == _leaves.size() - 1:
+		var finish := _button(_nav, Vector2(_book.size.x - 208, 0), Vector2(200, 32), _finish_reading)
+		_label(finish, tr("OS_READ_END"), Vector2.ZERO, finish.size, 16, UIPalette.DESK_HINT, BOLD)
+	page_changed.emit(spread)
+
+
+func _finish_reading() -> void:
+	_material.finish_reading()
+	_refresh()
+
+
+func _toggle_transcript() -> void:
+	var entry: Dictionary = _leaves[spread][0].entry
+	_transcribed = not _transcribed
+	_refresh(entry)
 
 
 func _print_window(parent: Control, block: Dictionary, pos: Vector2, width: int) -> void:

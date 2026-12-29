@@ -1,10 +1,13 @@
 extends RpdPage
 
 var selected := ""
+var personal_inbox := true
 
 
 func build() -> void:
-	var messages := DIRECTORY.inbox()
+	var messages: Array[WorldDocument] = []
+	if personal_inbox:
+		messages = DIRECTORY.inbox()
 	for message in messages:
 		if message.id == selected:
 			GameManager.add_flag("mail_read:" + selected)

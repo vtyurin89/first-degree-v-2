@@ -27,7 +27,9 @@
 
 [InventoryUI](../scripts/ui/InventoryUI.gd) открывает `CaseFileUI.tscn` с `CaseDocumentViewer`. Справочный разворот описан в [ресурсе дела](../data/cases/chapter1/case_4417_c.tres). Каталог первичных материалов [materials.tres](../data/cases/materials.tres) читает `CaseMaterialLibrary`. [CaseMaterial](../scripts/cases/CaseMaterial.gd) разделяет просмотр, осмотр детали и завершение изучения.
 
-В `scripts/rpd/` находятся `RpdTerminal`, архив, просмотр медиа, почта и база данных. Записи из [directory.tres](../data/rpd/directory.tres) обслуживают `DatabaseRepository` и `DatabaseSearchService`. Навигация терминала хранится в `world_state["rpd"]`, прогресс изучения — во флагах. [Инструкция по подключению материалов и записей](RPD-OS.md).
+Для отдельных листов и записок используется тот же просмотрщик. Вызов `MenuController.open_inventory(document)` открывает `DocumentData` без добавления предмета в инвентарь. Режим `FOLDER` сохраняет разделы и развороты, `SHEETS` разбивает текст на листы, `FACSIMILE` показывает изображение и позволяет открыть расшифровку. В `pages` каждый словарь начинает новый раздел или лист. Для переводов служат `title_key` и `body_key`, для изображения — `artwork` страницы или всего документа. Для существующего `WorldDocument` используйте `DocumentData.from_world()`. Стабильный `document_id` определяет ключ закладки в `world_state`. Необязательный `material_id` связывает документ с доступом и просмотром в `CaseMaterial`. [Пример записки](../data/items/chapter1/anna_password_note.tres).
+
+В `scripts/rpd/` находятся `RpdTerminal`, архив, просмотр медиа, почта и база данных. Записи из [directory.tres](../data/rpd/directory.tres) обслуживают `DatabaseRepository` и `DatabaseSearchService`. Навигация Анны и Уэллера хранится в отдельных полях `world_state` (rpd и rpd_weller), доступ к терминалам — во флагах unlocked:anna_computer и unlocked:weller_computer, прогресс изучения — во флагах. [Инструкция по подключению материалов и записей](RPD-OS.md).
 
 ## Интерфейс и проверки
 

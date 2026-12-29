@@ -42,7 +42,9 @@ var _prompt_tween: Tween
 var _vnbox: VNBox
 var _billboards := {}
 var _interactor: PlayerInteractor
+const PASSWORD_NOTE := RpdTerminal.ANNA_NOTE
 var _computer: RpdTerminal
+var _weller_computer: RpdTerminal
 var _locker_hinge: Node3D
 var _locker_open := false
 var _locker_action: Interactable3D
@@ -157,6 +159,10 @@ func _handle_interact(_player: Node, id: String, prompt_key: String) -> void:
 	match id:
 		"anna_computer":
 			_computer.open(player.camera)
+		"weller_computer":
+			_weller_computer.open(player.camera)
+		"anna_password_note":
+			MenuController.open_inventory(PASSWORD_NOTE)
 		"anna_locker":
 			_toggle_locker()
 		"locker_brandy":
@@ -182,9 +188,9 @@ func _handle_interact(_player: Node, id: String, prompt_key: String) -> void:
 		"office_cabinet":
 			ObjectiveManager.complete_objective("study_evidence")
 			ObjectiveManager.complete_objective("study_911_transcript")
-			_start_dialogue(_document_sequence("email_weller"), Callable())
+			_read_document("email_weller")
 		"equipment":
-			_start_dialogue(_document_sequence("book_interrogation"), Callable())
+			_read_document("book_interrogation")
 		"int1_table":
 			ObjectiveManager.complete_objective("interrogate_box_1")
 			_start_dialogue(_flavor_sequence("int1_table"), Callable())
@@ -617,11 +623,15 @@ func _add_detective_desk(top: Vector3, plaque: String, setback: float, angle: fl
 			drawer.contents = assembly.get_node("Contents%d" % index)
 			SlidingDrawer.block_ray(assembly.get_node("Tray%d" % index))
 			assembly.add_child(drawer)
+			if top == ANNA_DESK and index == 1:
+				_add_password_note(drawer.contents)
 	_add_collision_box(root, Vector3(2, .77, 1), Vector3(0, -.385, 0))
 	_make_chair(top + Vector3(-.12, -.77, setback), angle)
 	var crt_position := top + Vector3(-.12, 0, -.12)
 	if top == ANNA_DESK:
-		_add_terminal(crt_position)
+		_computer = _add_terminal(crt_position, "anna_computer")
+	elif top == WELLER_DESK:
+		_weller_computer = _add_terminal(crt_position, "weller_computer")
 	else:
 		_add_crt_monitor(crt_position, 0, powered)
 	_add_keyboard(top + Vector3(-.12, 0, .29))
@@ -1544,21 +1554,12 @@ func _build_interactables() -> void:
 		add_child(gum)
 
 
-func _document_sequence(id: String, chapter: String = "chapter1") -> Array:
-	var lines: Array[DialogueLine] = []
-	var document := DocumentLibrary.load_document(id, chapter)
+func _read_document(id: String) -> void:
+	var document := DocumentLibrary.load_document(id)
 	if document == null:
-		lines.append(_flavor_line({"speaker": "", "text": tr("DOCUMENT_MISSING"), "internal": false}))
-		return lines
-	var title := document.get_title()
-	var body := document.get_body()
-	var paragraphs := body.split("\n\n", false)
-	if paragraphs.is_empty():
-		lines.append(_flavor_line({"speaker": title, "text": body}))
-	else:
-		for paragraph in paragraphs:
-			lines.append(_flavor_line({"speaker": title, "text": String(paragraph)}))
-	return lines
+		_show_toast(tr("DOCUMENT_MISSING"))
+		return
+	MenuController.open_inventory(DocumentData.from_world(document))
 
 
 func _flavor_sequence(interact_id: String) -> Array:
@@ -2675,16 +2676,41 @@ func _add_desk_phone(pos: Vector3, rot_y := 0.0) -> void:
 	_office_model(preload("res://assets/models/office/desk_phone.glb"), pos, rot_y)
 
 
-func _add_terminal(pos: Vector3) -> void:
-	_computer = RpdTerminal.new()
-	add_child(_computer)
+func _add_password_note(contents: Node3D) -> void:
+	var note := TriggerInteractable3D.new()
+	note.name = "PasswordNote"
+	note.prompt_key = "DOC_READ_NOTE"
+	note.position = Vector3(-.025, .003, .045)
+	note.rotation.y = -.13
+	note.interaction_size = Vector3(.21, .014, .102)
+	note.interaction_offset.y = .006
+	note.allow_primary_click = true
+	note.highlight_enabled = true
+	note.on_trigger = _handle_interact.bind(PASSWORD_NOTE.document_id, note.prompt_key)
+	var paper := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(.21, .21 * PASSWORD_NOTE.artwork.get_height() / PASSWORD_NOTE.artwork.get_width())
+	paper.mesh = plane
+	var ink := StandardMaterial3D.new()
+	ink.albedo_texture = PASSWORD_NOTE.artwork
+	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	ink.roughness = .95
+	paper.material_override = ink
+	note.add_child(paper)
+	contents.add_child(note)
+
+
+func _add_terminal(pos: Vector3, account: String) -> RpdTerminal:
+	var terminal := RpdTerminal.new()
+	terminal.account = account
 	var screen := ShaderMaterial.new()
 	screen.shader = preload("res://shaders/rpd_crt.gdshader")
-	screen.set_shader_parameter("display", preload("res://assets/ui/rpd_crt.svg"))
+	terminal.monitor_screen = screen
+	add_child(terminal)
 	screen.set_shader_parameter("tint", UIPalette.OS_DESK)
 	var monitor := _office_model(preload("res://assets/models/office/crt.glb"), pos, 0, {"screen_on": screen})
 	# Match the front housing and narrower rear tube, excluding the cable and desk.
-	var target := _make_interactable3d("anna_computer", "OS_USE", Interactable3D.InteractionType.TRIGGER, pos + Vector3(0,.243,.069), Vector3(.422,.348,.204))
+	var target := _make_interactable3d(account, "OS_USE", Interactable3D.InteractionType.TRIGGER, pos + Vector3(0,.243,.069), Vector3(.422,.348,.204))
 	var rear := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(.33,.26,.237)
@@ -2694,6 +2720,7 @@ func _add_terminal(pos: Vector3) -> void:
 	target.highlight_enabled = true
 	target.highlight_root = monitor
 	target.allow_primary_click = true
+	return terminal
 
 
 func _add_crt_monitor(pos: Vector3, rot_y := 0.0, powered := true) -> void:
