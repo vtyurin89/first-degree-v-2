@@ -1,6 +1,15 @@
 extends CanvasLayer
 
+var fps_enabled := true:
+	set(value):
+		fps_enabled = value
+		_update_fps(GameManager.current_state)
+var _counter := Label.new()
 var _stack: VBoxContainer
+
+
+func _update_fps(state: int) -> void:
+	_counter.visible = fps_enabled and state not in [GameManager.GameState.MAIN_MENU, GameManager.GameState.PAUSED]
 
 
 func _ready() -> void:
@@ -23,11 +32,9 @@ func _ready() -> void:
 
 
 func _add_fps_counter(root: Control) -> void:
-	var counter := Label.new()
+	var counter := _counter
 	counter.name = "FPS"
-	GameManager.state_changed.connect(func(state: int) -> void:
-		counter.visible = state not in [GameManager.GameState.MAIN_MENU, GameManager.GameState.PAUSED]
-	)
+	GameManager.state_changed.connect(_update_fps)
 	counter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

@@ -38,6 +38,8 @@ func _ready() -> void:
 	_modal_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_modal_layer)
 	_create_indicator()
+	if OS.is_debug_build():
+		add_child(preload("res://scripts/ui/DevConsole.gd").new())
 	SaveManager.load_started.connect(_on_load_started)
 	SaveManager.save_started.connect(_on_save_started)
 	SaveManager.save_completed.connect(_on_save_completed)
@@ -113,10 +115,13 @@ func resume_game() -> void:
 	Input.mouse_mode = _prev_mouse_mode
 
 
+func can_open_dev_overlay() -> bool:
+	return GameManager.is_gameplay_state() and not get_tree().paused and not has_modal() \
+		and _pause_menu == null and _screen == null and not GameManager._transitioning
+
+
 func open_dev_menu() -> void:
-	if _dev_menu != null or not GameManager.is_gameplay_state():
-		return
-	if get_tree().paused or _pause_menu != null or _modal != null or _settings_dialog != null or _screen != null or _inventory != null:
+	if not can_open_dev_overlay():
 		return
 	_dev_state_before = GameManager.current_state
 	_dev_mouse_mode = Input.mouse_mode
