@@ -28,6 +28,7 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	_table()
 	await _menu()
+	await _crouch()
 	await _camera()
 	await _speeds()
 	await _doors()
@@ -143,6 +144,42 @@ func _menu() -> void:
 		check(is_equal_approx(Vector2(p.velocity.x,p.velocity.z).length(), values.w), "run speed")
 		Input.action_release("move_forward")
 		Input.action_release("sprint")
+
+
+func _toggle_crouch() -> void:
+	Input.action_press("crouch")
+	await get_tree().physics_frame
+	Input.action_release("crouch")
+	await get_tree().physics_frame
+
+
+func _crouch() -> void:
+	var start := Vector3(50, 0, 0)
+	_box(start, Vector3(8, .2, 8))
+	p.position = start
+	p.capture_mouse()
+	await get_tree().physics_frame
+	await _toggle_crouch()
+	check(p.head.position.y < Config.EYES and p.head.position.y > Config.CROUCH_EYES, "smooth crouch")
+	for tick in 16:
+		await get_tree().physics_frame
+	check(is_equal_approx(p.head.position.y, Config.CROUCH_EYES), "crouch eyes")
+	check(is_equal_approx(p.collision.shape.height, Config.CROUCH_HEIGHT) and absf(p.position.y) < .005, "crouch feet")
+	_box(start + Vector3.UP * 1.5, Vector3(2,.2,2))
+	await get_tree().physics_frame
+	await _toggle_crouch()
+	check(p.crouched, "low ceiling")
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	await get_tree().physics_frame
+	check(is_equal_approx(p.velocity.length(), p.speed * Config.CROUCH_SPEED_FACTOR), "crouch speed")
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	p.position = start + Vector3.RIGHT * 2
+	await _toggle_crouch()
+	for tick in 16:
+		await get_tree().physics_frame
+	check(not p.crouched and is_equal_approx(p.head.position.y, Config.EYES) and is_equal_approx(p.collision.shape.height, Config.HEIGHT), "stand up")
 
 
 func _camera() -> void:
@@ -411,6 +448,7 @@ func _save_load() -> void:
 	check(p.position == station.LOBBY_START, "old lobby save")
 	p.position = Vector3(-19.15,.001,0)
 	p.velocity = Vector3.ZERO
+	p.restore_crouch()
 	var slot := "controller_test_%s" % Time.get_ticks_usec()
 	if SaveManager.slot_exists(slot) or not SaveManager.save_game(slot, "Controller test"):
 		check(false, "save")
@@ -423,6 +461,7 @@ func _save_load() -> void:
 	station = get_tree().current_scene
 	p = station.player
 	check(loaded and p.camera.fov == 65 and is_equal_approx(p.collision.shape.radius,.3), "load tuning")
+	check(p.crouched and is_equal_approx(p.head.position.y, Config.CROUCH_EYES), "load crouch")
 	check(p.position.distance_to(saved.player_position) < .01 and GameManager.has_case_file, "load state")
 	check(ObjectiveManager.snapshot_statuses() == saved.objective_statuses, "load objectives")
 	check(GameManager.has_flag("weller_noticed_narcissism") and GameManager.player_energy == saved.game_state.player_energy, "load flag and energy")

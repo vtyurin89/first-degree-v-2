@@ -21,6 +21,7 @@ var sprint_speed: float:
 @export var footstep_volume_db := -12.0
 
 var _look_enabled := true
+var crouched := false
 var _footstep_audio: AudioStreamPlayer
 var _step_distance_walked := 0.0
 var _footstep_moving := false
@@ -47,11 +48,46 @@ func _ready() -> void:
 	_setup_footsteps()
 
 
-func _capsule(diameter_cm: float) -> CapsuleShape3D:
+func _capsule(diameter_cm: float, height := Tuning.HEIGHT) -> CapsuleShape3D:
 	var shape := CapsuleShape3D.new()
 	shape.radius = diameter_cm / 200.0
-	shape.height = Tuning.HEIGHT
+	shape.height = height
 	return shape
+
+
+func _fits(diameter_cm: float, height: float) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	# Ignore resting contact at the floor, retaining the full lateral radius.
+	query.shape = _capsule(diameter_cm, height - .002)
+	query.transform = global_transform
+	query.transform.origin.y += height * .5 + .001
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func restore_crouch() -> void:
+	crouched = true
+	head.position.y = Tuning.CROUCH_EYES
+	collision.shape.height = Tuning.CROUCH_HEIGHT
+	collision.position.y = Tuning.CROUCH_HEIGHT * .5
+
+
+func _update_crouch(delta: float) -> void:
+	if _look_enabled and GameManager.current_state == GameManager.GameState.EXPLORATION_3D and Input.is_action_just_pressed("crouch"):
+		if not crouched or _fits(GameSettings.controller.current.x, Tuning.HEIGHT):
+			crouched = not crouched
+	var target := Tuning.CROUCH_EYES if crouched else Tuning.EYES
+	if is_equal_approx(head.position.y, target):
+		return
+	var travel := (Tuning.EYES - Tuning.CROUCH_EYES) * delta / Tuning.CROUCH_DURATION
+	head.position.y = move_toward(head.position.y, target, travel)
+	# Reserve standing clearance before raising the camera; shrink with it on descent.
+	var height := Tuning.HEIGHT
+	if crouched:
+		height = Tuning.CROUCH_HEIGHT + (head.position.y - Tuning.CROUCH_EYES)
+	collision.shape.height = height
+	collision.position.y = height * .5
 
 
 # Called on a physics tick, including from the paused DEV panel. Commit all or none.
@@ -61,20 +97,10 @@ func apply_controller(value: Vector4, preset := "CTRL_CUSTOM") -> bool:
 		return false
 	if value != Tuning.ORIGINAL and (not OS.is_debug_build() or not GameSettings.dev_tools_enabled):
 		return false
-	if value.x > settings.current.x:
-		var query := PhysicsShapeQueryParameters3D.new()
-		var probe := _capsule(value.x)
-		# Ignore resting contact at the floor, retaining the full lateral radius.
-		probe.height -= .002
-		query.shape = probe
-		query.transform = collision.global_transform
-		query.transform.origin.y += .001
-		query.collision_mask = collision_mask
-		query.exclude = [get_rid()]
-		if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
-			return false
+	if value.x > settings.current.x and not _fits(value.x, collision.shape.height):
+		return false
 	if value.x != settings.current.x:
-		collision.shape = _capsule(value.x)
+		collision.shape = _capsule(value.x, collision.shape.height)
 	settings.current = value
 	settings.preset = preset
 	camera.fov = value.y
@@ -115,11 +141,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 
+	_update_crouch(delta)
 	var start_position := global_position
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
-	var sprinting := Input.is_action_pressed("sprint") and not direction.is_zero_approx()
+	var sprinting := not crouched and Input.is_action_pressed("sprint") and not direction.is_zero_approx()
 	var movement_speed := sprint_speed if sprinting else speed
+	if crouched:
+		movement_speed *= Tuning.CROUCH_SPEED_FACTOR
 	velocity.x = direction.x * movement_speed
 	velocity.z = direction.z * movement_speed
 	move_and_slide()

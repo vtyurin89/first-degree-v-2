@@ -226,6 +226,8 @@ func _restore_player(data: SaveData) -> void:
 		player.global_position = data.player_position
 		if data.last_scene_path == GameManager.SCENE_BLOCK and not data.game_state.has("walkup_layout"):
 			player.global_position = get_tree().current_scene.legacy_walkup_position(data.player_position)
+		if player is PlayerController3D and data.game_state.get("player_crouched", false):
+			player.restore_crouch()
 		if player is PlayerController3D and data.game_state.has("block_look"):
 			var look: Vector2 = data.game_state.block_look
 			player.rotation.y = look.x
@@ -250,6 +252,8 @@ func _build_save_data(slot_id: String, display_name: String) -> SaveData:
 	if player is Node3D:
 		data.has_player_position = true
 		data.player_position = player.global_position
+		if player is PlayerController3D and player.crouched:
+			data.game_state["player_crouched"] = true
 		if data.last_scene_path == GameManager.SCENE_BLOCK:
 			data.game_state["walkup_layout"] = 2
 		if data.last_scene_path in [GameManager.SCENE_BLOCK, GameManager.SCENE_APARTMENT] and player is PlayerController3D:

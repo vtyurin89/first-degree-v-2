@@ -541,6 +541,7 @@ func _register_actions() -> void:
 	_add_action("move_left", [KEY_A, KEY_LEFT])
 	_add_action("move_right", [KEY_D, KEY_RIGHT])
 	_add_action("sprint", [KEY_SHIFT])
+	_add_action("crouch", [KEY_CTRL])
 	_add_action("interact", [KEY_E])
 	_add_action("advance", [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER])
 	_add_action("inventory", [KEY_TAB])

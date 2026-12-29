@@ -2,6 +2,10 @@ extends RefCounted
 
 const HEIGHT := 1.8
 const EYES := 1.6
+const CROUCH_HEIGHT := 1.1
+const CROUCH_EYES := 0.9
+const CROUCH_DURATION := 0.22
+const CROUCH_SPEED_FACTOR := 0.5
 const FILE := "user://dev_controller.cfg"
 # Diameter in cm, vertical degrees, walk and sprint in m/s.
 const ORIGINAL := Vector4(80, 75, 4, 6)
