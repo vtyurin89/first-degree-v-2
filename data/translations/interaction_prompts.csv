@@ -13,6 +13,8 @@
 "PROMPT_WELLER","Weller","Уэллер"
 "PROMPT_DEFAULT","Inspect","Осмотреть"
 "PROMPT_DOOR","Door — open/close","Дверь — открыть/закрыть"
+"PROMPT_DRAWER_OPEN","Open drawer","Выдвинуть ящик"
+"PROMPT_DRAWER_CLOSE","Close drawer","Задвинуть ящик"
 "LOCKED_DOOR","The door is locked.","Дверь заперта."
 "PROMPT_VENDING","Vending machine — take a look","Вендинговый автомат — осмотреть"
 "PROMPT_SINK","Sink — take a look","Раковина — осмотреть"

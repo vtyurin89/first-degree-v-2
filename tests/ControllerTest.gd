@@ -29,6 +29,7 @@ func _ready() -> void:
 	_table()
 	await _menu()
 	await _crouch()
+	await _drawers()
 	await _camera()
 	await _speeds()
 	await _doors()
@@ -180,6 +181,54 @@ func _crouch() -> void:
 	for tick in 16:
 		await get_tree().physics_frame
 	check(not p.crouched and is_equal_approx(p.head.position.y, Config.EYES) and is_equal_approx(p.collision.shape.height, Config.HEIGHT), "stand up")
+
+
+func _drawers() -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	p.restore_crouch()
+	p.rotation = Vector3.ZERO
+	var interactor: PlayerInteractor = station._interactor
+	check(station.find_children("Slide", "Node3D", true, false).size() == 6, "only two desks interactive")
+	for desk in ["AnnaDesk", "WellerDesk"]:
+		for index in range(1, 4):
+			var drawer: SlidingDrawer = station.get_node("%s/Frame/Drawer%d/Slide" % [desk, index])
+			var start := drawer.global_position
+			p.position = Vector3(start.x, .031, start.z + 1.05)
+			var item := Interactable3D.new()
+			item.interaction_size = Vector3(.08, .05, .08)
+			item.position.y = .025
+			drawer.contents.add_child(item)
+			var initial := item.global_position
+			p.head.look_at(start)
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			check(interactor._focused == drawer and drawer.front.material_overlay != null, "front focus " + str(drawer.get_path()))
+			check(not item.can_process(), "closed contents")
+			interactor._unhandled_input(click)
+			for tick in 24:
+				await get_tree().physics_frame
+			check(drawer.opened and item.global_position.is_equal_approx(initial + drawer.travel), "slide contents")
+			p.position.z = start.z + .62
+			p.head.look_at(item.global_position + Vector3(.13, 0, 0))
+			check(interactor._resolve_target(true) == null, "tray does not toggle drawer")
+			p.head.look_at(item.global_position)
+			check(interactor._resolve_target(true) == item, "reach inside %s %d" % [desk, index])
+			p.head.look_at(drawer.global_position)
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			interactor._unhandled_input(click)
+			for tick in 24:
+				await get_tree().physics_frame
+			check(not drawer.opened and item.global_position.is_equal_approx(initial), "return contents")
+			p.position.z = start.z - 1.5
+			p.head.look_at(start)
+			check(interactor._resolve_target(true) == null, "no interaction through desk")
+			item.queue_free()
+	await _toggle_crouch()
+	for tick in 16:
+		await get_tree().physics_frame
 
 
 func _camera() -> void:

@@ -598,6 +598,18 @@ func _add_office_table(top: Vector3, footprint: Vector2, finish: Material = _mat
 func _add_detective_desk(top: Vector3, plaque: String, setback: float, angle: float, powered := true) -> void:
 	# -Z is the corridor. Screen, phone keypad and drawers face the chair (+Z).
 	var root := _office_model(preload("res://assets/models/office/pedestal_desk.glb"), top)
+	if top == ANNA_DESK or top == WELLER_DESK:
+		root.name = "AnnaDesk" if top == ANNA_DESK else "WellerDesk"
+		var frame: MeshInstance3D = root.get_node("Frame")
+		SlidingDrawer.block_ray(frame)
+		for index in range(1, 4):
+			var assembly := frame.get_node("Drawer%d" % index)
+			var drawer := SlidingDrawer.new()
+			drawer.name = "Slide"
+			drawer.front = assembly.get_node("Front%d" % index)
+			drawer.contents = assembly.get_node("Contents%d" % index)
+			SlidingDrawer.block_ray(assembly.get_node("Tray%d" % index))
+			assembly.add_child(drawer)
 	_add_collision_box(root, Vector3(2, .77, 1), Vector3(0, -.385, 0))
 	_make_chair(top + Vector3(-.12, -.77, setback), angle)
 	var crt_position := top + Vector3(-.12, 0, -.12)
