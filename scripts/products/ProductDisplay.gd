@@ -13,8 +13,16 @@ var _rotation: Vector3
 func _init() -> void:
 	super()
 	_root = zone("Packages")
+	# Only the bottle shoulders need a sphere at shelf scale.
+	_round.rings = 4
+	_round.radial_segments = 12
 	material(SILVER).metallic = .65
 	material(SILVER).roughness = .32
+
+
+func begin_shelf(id: String) -> void:
+	# Independent MultiMesh bounds let the renderer cull whole shelves.
+	_root = zone(id)
 
 
 # Origin is the bottom of the package. Printed faces point along local +Z.

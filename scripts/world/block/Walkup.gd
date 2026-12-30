@@ -488,15 +488,6 @@ func _unit_number(root: StaticBody3D, x: float, rear: bool, number: int) -> void
 	sign_label(root,center+Vector3.BACK*.024*side,str(number),.085,P.PAPER,0.0 if rear else PI)
 
 
-func _occluder(root: Node3D, center: Vector3, size: Vector3) -> void:
-	var shape := BoxOccluder3D.new()
-	shape.size = size-Vector3.ONE*.01
-	var blocker := OccluderInstance3D.new()
-	blocker.occluder = shape
-	blocker.position = center
-	root.add_child(blocker)
-
-
 func _hall_wall(root: StaticBody3D, left: float, right: float, rear: bool, door_x: float, anna := false) -> void:
 	var face := -HEAD if rear else -VEST
 	var side := 1.0 if rear else -1.0

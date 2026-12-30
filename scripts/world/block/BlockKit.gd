@@ -70,6 +70,15 @@ func surface_grain(seed_value: int, frequency: float, grit: float) -> Image:
 	return grain
 
 
+func _occluder(root: Node3D, center: Vector3, size: Vector3) -> void:
+	var shape := BoxOccluder3D.new()
+	shape.size = size-Vector3.ONE*.01
+	var blocker := OccluderInstance3D.new()
+	blocker.occluder = shape
+	blocker.position = center
+	root.add_child(blocker)
+
+
 func solid(root: StaticBody3D, pos: Vector3, size: Vector3, rotation := Vector3.ZERO) -> void:
 	var shape := CollisionShape3D.new()
 	var bounds := BoxShape3D.new()

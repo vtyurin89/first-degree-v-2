@@ -123,13 +123,13 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	# The stairwell shares the street scene. Keep outdoor SSAO and avoid a
+	# Both interiors share the street scene. Keep outdoor SSAO and avoid a
 	# full-screen pass indoors, including when loading directly onto a landing.
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	var local := to_local(camera.global_position)-HOUSE
-	var inside := House.contains_view(local)
+	var local := to_local(camera.global_position)
+	var inside := House.contains_view(local-HOUSE) or Store.contains_view(local-Vector3.RIGHT*SHOP)
 	var env: Environment = $WorldEnvironment.environment
 	if env.ssao_enabled == inside:
 		env.ssao_enabled = not inside
