@@ -7,7 +7,6 @@ const BACKDROPS := {
 	DEFAULT: {
 		"image": "res://assets/menu/interrogation.svg",
 		"overlay": "res://scripts/ui/InterrogationOverlay.gd",
-		"ambience": "room_tone",
 		"vhs": 0.78,
 	},
 }

@@ -1,8 +1,13 @@
 extends "res://scripts/world/block/BlockKit.gd"
 
-const PLASTER := Color('948582')
-const SHAFT_PAINT := Color('83767a')
-const DADO := Color('5d5263')
+const PLASTER := Color("a69a80")
+const OAK := Color("4e3024")
+const BRASS := Color("a47c4b")
+const IRON := Color("66584b")
+const RUST := Color("79462f")
+const BULB := Color("ffcd8e")
+const FROSTED_GLASS := Color("536477")
+const GLASS := Color("efd5a2")
 const STOREYS := 3
 const FLOOR := 3.12
 const VEST := 3.4
@@ -29,6 +34,12 @@ const TURN := HEAD + RUN
 const BACK := TURN + LANDING
 const APARTMENT := "block:anna_apartment"
 signal apartment_requested(id: String)
+var _shade := SphereMesh.new()
+var _mount := CylinderMesh.new()
+var _tube := CylinderMesh.new()
+var _round := SphereMesh.new()
+var _section := CapsuleMesh.new()
+var _wheel := TorusMesh.new()
 
 
 func _ready() -> void:
@@ -43,6 +54,37 @@ func _ready() -> void:
 
 
 func _finishes() -> void:
+	_tube.top_radius = .5
+	_tube.bottom_radius = .5
+	_tube.height = 1
+	_tube.radial_segments = 16
+	_round.radius = .5
+	_round.height = 1
+	_round.radial_segments = 16
+	_round.rings = 8
+	_section.height = 1
+	_section.radius = .08
+	_section.radial_segments = 12
+	_section.rings = 4
+	_wheel.inner_radius = .36
+	_wheel.outer_radius = .5
+	_wheel.rings = 20
+	_wheel.ring_segments = 8
+	material(BRASS).metallic = .64
+	material(BRASS).roughness = .35
+	material(P.CHROME).metallic = .52
+	material(P.CHROME).roughness = .32
+	_shade.radius = .17
+	_shade.height = .23
+	_shade.radial_segments = 20
+	_shade.rings = 8
+	_shade.material = material(GLASS,true)
+	material(GLASS,true).emission_energy_multiplier = .78
+	_mount.top_radius = .2
+	_mount.bottom_radius = .18
+	_mount.height = .055
+	_mount.radial_segments = 20
+	_mount.material = material(P.DARK_BROWN)
 	# World projection keeps the grout aligned through doorways and across slabs.
 	var tile := material(P.FLOOR_TILE)
 	tile.albedo_color = Color.WHITE
@@ -52,49 +94,193 @@ func _finishes() -> void:
 	tile.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var diffuse := Image.create(384,384,false,Image.FORMAT_RGB8)
 	var finish := Image.create(384,384,false,Image.FORMAT_L8)
+	var grout := Image.create(384,384,false,Image.FORMAT_RGB8)
 	var wear := FastNoiseLite.new()
 	wear.seed = 52
 	wear.frequency = .021
 	var stains := wear.get_seamless_image(384,384)
+	var damp := Image.create(384,384,false,Image.FORMAT_L8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 104
 	# Sixteen 15 cm tiles per repeat, with dulled edges and recessed dark grout.
 	for row in 16:
 		for col in 16:
 			var clay := Color("775240").lerp(Color("906d54"),rng.randf())
-			var gloss := rng.randf_range(.57,.76)
+			var gloss := rng.randf_range(.43,.67)
+			var chip := rng.randf() < .12
 			for v in 24:
 				for u in 24:
-					var edge := mini(mini(u,v),mini(23-u,23-v))
+					var edge := mini(mini(u,v),mini(24-u,24-v))
 					var patina := stains.get_pixel(col*24+u,row*24+v).r - .5
+					var plaster_roughness := .84+.32*patina
+					damp.set_pixel(col*24+u,row*24+v,Color(plaster_roughness,plaster_roughness,plaster_roughness))
 					var shade := rng.randf_range(.93,1.04) + patina*.29
 					var color := clay * shade
 					var rough := gloss - patina*.45
-					if u == 0 or v == 0:
+					var slope := Vector3(0,0,1)
+					if edge == 0 or (chip and u+v < 4):
 						color = Color("453b32") * shade
 						rough = .98
 					elif edge <= 1:
 						color *= .92
 						rough = .81
+						slope.x = -.52 if u==1 else (.52 if u==23 else 0.0)
+						slope.y = .52 if v==1 else (-.52 if v==23 else 0.0)
+					var n := slope.normalized()*.5+Vector3.ONE*.5
+					grout.set_pixel(col*24+u,row*24+v,Color(n.x,n.y,n.z))
 					diffuse.set_pixel(col*24+u,row*24+v,color)
 					finish.set_pixel(col*24+u,row*24+v,Color(rough,rough,rough))
 	diffuse.generate_mipmaps()
 	finish.generate_mipmaps()
+	grout.generate_mipmaps()
+	tile.normal_enabled = true
+	tile.normal_texture = ImageTexture.create_from_image(grout)
+	tile.normal_scale = .68
 	tile.albedo_texture = ImageTexture.create_from_image(diffuse)
 	tile.roughness = 1.0
 	tile.roughness_texture = ImageTexture.create_from_image(finish)
 
-	var texture := ImageTexture.create_from_image(surface_grain(21,.024,.035))
-	for color: Color in [PLASTER,SHAFT_PAINT,DADO,P.CONCRETE,P.DOOR_WOOD]:
+	var grain := surface_grain(21,.024,.035)
+	var texture := ImageTexture.create_from_image(grain)
+	material(GLASS,true).albedo_texture = texture
+	material(GLASS,true).emission_texture = texture
+	for color: Color in [PLASTER,P.CONCRETE,OAK,P.WOOD,IRON,P.METAL_LIGHT]:
 		var paint := material(color)
-		paint.albedo_color = color.lightened(.05)
+		paint.albedo_color = color
 		paint.albedo_texture = texture
 		paint.uv1_triplanar = true
 		paint.uv1_world_triplanar = true
 		paint.uv1_scale = Vector3(.36,.22,.36)
-		if color == P.DOOR_WOOD:
-			paint.uv1_scale = Vector3(2.8,.31,2.8)
-		paint.roughness = .72 if color == DADO else .95
+		if color == OAK or color == P.WOOD:
+			paint.uv1_scale = Vector3(4.2,.28,4.2)
+		paint.roughness = .54 if color == OAK else .95
+		paint.roughness_texture = texture
+	material(IRON).metallic = .28
+	material(IRON).roughness = .72
+	material(P.METAL_LIGHT).roughness = .58
+	material(P.METAL_LIGHT).metallic = .38
+	# Broader damp patches interrupt the fine plaster grain.
+	damp.generate_mipmaps()
+	material(PLASTER).roughness_texture = ImageTexture.create_from_image(damp)
+	material(PLASTER).roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	var size := grain.get_width()
+	var relief := Image.create(size,size,false,Image.FORMAT_RGB8)
+	for y in size:
+		for x in size:
+			var dx := grain.get_pixel((x+1)%size,y).r-grain.get_pixel(posmod(x-1,size),y).r
+			var dy := grain.get_pixel(x,(y+1)%size).r-grain.get_pixel(x,posmod(y-1,size)).r
+			var n := Vector3(-dx,dy,.42).normalized()*.5+Vector3.ONE*.5
+			relief.set_pixel(x,y,Color(n.x,n.y,n.z))
+	relief.generate_mipmaps()
+	var normal_map := ImageTexture.create_from_image(relief)
+	var frosted := material(FROSTED_GLASS)
+	frosted.roughness = .58
+	frosted.normal_enabled = true
+	frosted.normal_texture = normal_map
+	frosted.normal_scale = .27
+	frosted.albedo_texture = texture
+	frosted.emission_enabled = true
+	frosted.emission = FROSTED_GLASS
+	frosted.emission_energy_multiplier = .18
+	for color: Color in [PLASTER,OAK,P.CONCRETE,IRON]:
+		var finish_mat := material(color)
+		finish_mat.normal_enabled = true
+		finish_mat.normal_texture = normal_map
+		finish_mat.normal_scale = .32 if color == PLASTER else .18
+
+
+func _rod(root: StaticBody3D, a: Vector3, b: Vector3, diameter: float, color: Color) -> void:
+	var axis := b-a
+	var turn := Quaternion(Vector3.UP,axis.normalized()).get_euler()
+	_batch(root,_tube,material(color),(a+b)*.5,Vector3(diameter,axis.length(),diameter),turn)
+
+
+func _rail(root: StaticBody3D, a: Vector3, b: Vector3) -> void:
+	_rod(root,a,b,.078,OAK)
+	for tip: Vector3 in [a,b]:
+		_batch(root,_round,material(OAK),tip,Vector3.ONE*.078,Vector3.ZERO)
+
+
+func _baluster(root: StaticBody3D, foot: Vector3, height: float) -> void:
+	_rod(root,foot,foot+Vector3.UP*height,.031,P.METAL_DARK)
+	_rod(root,foot,foot+Vector3.UP*.028,.074,P.STEEL)
+	_rod(root,foot+Vector3.UP*.024,foot+Vector3.UP*.083,.045,P.METAL_DARK)
+	_rod(root,foot+Vector3.UP*(height-.084),foot+Vector3.UP*(height-.024),.044,P.STEEL)
+
+
+func _fixture(root: StaticBody3D, ceiling: Vector3, energy: float, shadows := false) -> void:
+	for mesh: Mesh in [_mount,_shade]:
+		var part := MeshInstance3D.new()
+		part.mesh = mesh
+		part.position = ceiling-Vector3.UP*(.0275 if mesh==_mount else .045)
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(part)
+	_batch(root,_round,material(BRASS),ceiling-Vector3.UP*.162,Vector3(.04,.026,.04),Vector3.ZERO)
+	var light := lamp(root,ceiling-Vector3.UP*.34,BULB,energy,3.85,shadows)
+	light.light_size = .09
+	light.omni_attenuation = 1.42
+
+
+func _conduit(root: StaticBody3D, base: Vector3) -> void:
+	_rod(root,base+Vector3(0,1.28,.022),base+Vector3(0,2.92,.022),.025,P.PLASTIC_BEIGE)
+	for y: float in [1.49,2.56]:
+		box(root,base+Vector3(0,y,.025),Vector3(.057,.024,.05),P.METAL)
+	box(root,base+Vector3(0,1.28,.042),Vector3(.115,.16,.084),P.PLASTIC_BEIGE)
+	for dy: float in [-.055,.055]:
+		box(root,base+Vector3(0,1.28+dy,.086),Vector3(.012,.012,.006),P.STEEL)
+
+
+func _casing(root: StaticBody3D, origin: Vector3, depth: float, offset := .55) -> void:
+	for side: float in [-1,1]:
+		var jamb := origin+Vector3(side*offset,1.09,depth)
+		box(root,jamb,Vector3(.1,2.18,.04),OAK)
+		box(root,jamb+Vector3(side*.03,0,0),Vector3(.022,2.18,.061),P.WOOD)
+	box(root,origin+Vector3(0,2.2,depth),Vector3(offset*2+.13,.095,.064),OAK)
+
+
+func _hardware_part(root: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color, rotation := Vector3.ZERO) -> void:
+	if root is StaticBody3D:
+		_batch(root,mesh,material(color),pos,size,rotation)
+		return
+	# Interactive door parts must follow the hinge and receive its highlight.
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = material(color)
+	part.transform = Transform3D(Basis.from_euler(rotation)*Basis.from_scale(size),pos)
+	root.add_child(part)
+
+
+func _hardware(root: Node3D, center: Vector3, side: float, offset: float) -> void:
+	var outward := Vector3.BACK*side
+	var plate := center+Vector3(side*offset,1,0)+outward*.009
+	var across := Vector3.RIGHT*HALF
+	_hardware_part(root,_cube,plate,Vector3(.07,.216,.019),BRASS)
+	_hardware_part(root,_tube,plate+outward*.024,Vector3(.052,.038,.052),BRASS,across)
+	_hardware_part(root,_round,plate+outward*.058,Vector3(.073,.073,.065),BRASS)
+	var lock := plate-Vector3.UP*.066
+	_hardware_part(root,_tube,lock+outward*.013,Vector3(.032,.012,.032),P.DARK_BROWN,across)
+	_hardware_part(root,_cube,lock+outward*.02,Vector3(.005,.021,.003),P.BLACK)
+	for y: float in [-.094,.094]:
+		_hardware_part(root,_round,plate+Vector3.UP*y+outward*.01,Vector3(.009,.009,.005),P.STEEL)
+	var eye := center+Vector3.UP*1.54
+	_hardware_part(root,_tube,eye+outward*.01,Vector3(.043,.024,.043),BRASS,across)
+	_hardware_part(root,_tube,eye+outward*.023,Vector3(.024,.005,.024),P.BLACK,across)
+	for y: float in [.24,1.06,1.89]:
+		var hinge := center+Vector3(-side*.495,y,0)
+		_hardware_part(root,_tube,hinge,Vector3(.024,.115,.024),BRASS)
+		_hardware_part(root,_tube,hinge,Vector3(.027,.036,.027),P.DARK_BROWN)
+
+
+func _apartment_leaf() -> Node3D:
+	var leaf := Node3D.new()
+	leaf_part(leaf,Vector3(.5,1.075,0),Vector3(1,2.15,.06),OAK)
+	leaf_part(leaf,Vector3(.5,1.075,.033),Vector3(.71,1.81,.01),P.WOOD)
+	for x: float in [.15,.85]:
+		leaf_part(leaf,Vector3(x,1.075,.045),Vector3(.025,1.83,.022),OAK)
+	for y: float in [.175,1.975]:
+		leaf_part(leaf,Vector3(.5,y,.045),Vector3(.69,.025,.022),OAK)
+	_hardware(leaf,Vector3(.5,0,.03),1,.41)
+	return leaf
 
 
 func _tiled_floor(root: StaticBody3D, center: Vector3, width: float, depth: float) -> void:
@@ -111,19 +297,17 @@ func _entrance() -> void:
 	for side in [-1,1]:
 		box(vestibule,Vector3(side*(DOOR_W+span)*.5,1.3,0),Vector3(span,2.6,.18),P.DARK_BRICK,true)
 		box(vestibule,Vector3(side*(VEST_WIDTH+.16)*.5,1.3,-VEST*.5),Vector3(.16,2.6,VEST),PLASTER,true)
-		box(vestibule,Vector3(side*(OPENING+jamb)*.5,1.25,-VEST),Vector3(jamb,2.5,.17),SHAFT_PAINT,true)
+		box(vestibule,Vector3(side*(OPENING+jamb)*.5,1.25,-VEST),Vector3(jamb,2.5,.17),PLASTER,true)
 	box(vestibule,Vector3(0,2.36,0),Vector3(DOOR_W,.42,.18),P.DARK_BRICK,true)
 	box(vestibule,Vector3(0,2.6,-VEST*.5),Vector3(VEST_WIDTH,.2,VEST),P.CONCRETE,true)
 	_tiled_floor(vestibule,Vector3(0,-.1,-VEST*.5),VEST_WIDTH,VEST)
-	box(vestibule,Vector3(0,2.34,-VEST),Vector3(OPENING,.35,.18),P.WALL_TRIM,true)
+	box(vestibule,Vector3(0,2.34,-VEST),Vector3(OPENING,.35,.18),OAK,true)
 	box(vestibule,Vector3(0,(2.5+FLOOR)*.5,-VEST+.09),Vector3(VEST_WIDTH,FLOOR-2.5,.18),PLASTER,true)
-	var center := Vector3(0,2.44,-VEST*.5)
-	box(vestibule,center,Vector3(.48,.07,.21),P.STAIR_BULB,false,Vector3.ZERO,true)
-	lamp(vestibule,center-Vector3.UP*.18,P.STAIR_BULB,1.1,3.4)
+	_fixture(vestibule,Vector3(0,2.5,-VEST*.5),.62)
 	# Inset tile border, clear of the inward door swing.
 	for side: float in [-1,1]:
 		box(vestibule,Vector3(side*(VEST_WIDTH*.5-.16),.002,-VEST*.5),Vector3(.07,.004,VEST),P.COAL)
-		box(vestibule,Vector3(side*(VEST_WIDTH*.5-.02),.075,-VEST*.5),Vector3(.04,.15,VEST),P.WALL_TRIM)
+		box(vestibule,Vector3(side*(VEST_WIDTH*.5-.02),.075,-VEST*.5),Vector3(.04,.15,VEST),OAK)
 	for z: float in [-.16,-VEST+.16]:
 		box(vestibule,Vector3(0,.002,z),Vector3(VEST_WIDTH-.39,.004,.07),P.COAL)
 	# Ten mailboxes for two ground-floor units and four on each upper floor.
@@ -135,20 +319,27 @@ func _entrance() -> void:
 			box(vestibule,pos,Vector3(.025,.29,.326),P.METAL_LIGHT)
 			box(vestibule,pos+Vector3(.016,.06,0),Vector3(.012,.028,.24),P.COAL)
 			box(vestibule,pos+Vector3(.016,-.045,0),Vector3(.012,.044,.115),P.PAPER_AGED)
-			box(vestibule,pos+Vector3(.019,-.045,.115),Vector3(.018,.036,.036),P.STEEL)
+			var lock := pos+Vector3(.013,-.045,.115)
+			_rod(vestibule,lock,lock+Vector3.RIGHT*.019,.039,P.CHROME)
+			box(vestibule,lock+Vector3.RIGHT*.02,Vector3(.003,.022,.005),P.COAL)
+			for y: float in [-.083,.083]:
+				var pin := pos+Vector3(.012,y,-.158)
+				_rod(vestibule,pin-Vector3.UP*.029,pin+Vector3.UP*.029,.014,P.STEEL)
+			if (i+j)%3 == 0:
+				box(vestibule,pos+Vector3(.015,-.096,-.07),Vector3(.004,.04,.083),P.FADED_BEIGE,false,Vector3(.13,0,0))
 			if i == 1+j*2:
 				box(vestibule,pos+Vector3(.053,.028,0),Vector3(.105,.005,.19),P.PAPER,false,Vector3(0,.08,-.65))
 	_notice_board(vestibule)
 	var entry := zone("Entry")
 	box(entry,Vector3(0,2.74,.47),Vector3(2.98,.18,1.18),P.CONCRETE)
 	box(entry,Vector3(0,2.58,.55),Vector3(.45,.13,.23),P.SODIUM,false,Vector3.ZERO,true)
-	lamp(entry,Vector3(0,2.35,.68),P.SODIUM,2.45,5.8,true)
+	lamp(entry,Vector3(0,2.35,.68),P.SODIUM,1.35,4.6,true)
 	doorway(entry,"block:entrance",Vector3.ZERO)
 
 
 func _notice_board(root: StaticBody3D) -> void:
 	var center := Vector3(VEST_WIDTH*.5-.035,1.46,-2.25)
-	box(root,center,Vector3(.07,.93,1.54),P.WOOD_DARK)
+	box(root,center,Vector3(.07,.93,1.54),OAK)
 	box(root,center+Vector3.LEFT*.038,Vector3(.012,.85,1.46),P.CORK)
 	for i in 7:
 		var pos := center+Vector3(-.048,(.18 if i<4 else -.18),-.54+(i%4)*.35)
@@ -169,14 +360,14 @@ func _notice_board(root: StaticBody3D) -> void:
 func _neighbor_door(root: StaticBody3D, x: float, rear: bool, mat: Color) -> void:
 	var face := -HEAD if rear else -VEST
 	var side := 1.0 if rear else -1.0
-	closed_door(root,Vector3(x,0,face),0.0 if rear else PI)
+	closed_door(root,Vector3(x,0,face),0.0 if rear else PI,OAK,false)
+	_casing(root,Vector3(x,0,face),side*.085)
 	for dx: float in [-.22,.22]:
 		for y: float in [.51,1.54]:
 			var panel := Vector3(x+dx,y,face+side*.105)
-			box(root,panel,Vector3(.38,.8,.012),P.WOOD_DARK)
-			box(root,panel+Vector3.BACK*side*.008,Vector3(.33,.74,.01),P.DOOR_WOOD)
-	box(root,Vector3(x,1.55,face+side*.11),Vector3(.04,.04,.025),P.CHROME)
-	box(root,Vector3(x,1.55,face+side*.124),Vector3(.023,.023,.005),P.BLACK)
+			box(root,panel,Vector3(.38,.8,.012),OAK)
+			box(root,panel+Vector3.BACK*side*.008,Vector3(.33,.74,.01),P.WOOD)
+	_hardware(root,Vector3(x,0,face+side*.1),side,.37)
 	box(root,Vector3(x+.64*side,1.28,face+side*.025),Vector3(.075,.13,.05),P.PLASTIC_BEIGE)
 	box(root,Vector3(x+.64*side,1.28,face+side*.056),Vector3(.04,.04,.015),P.COAL)
 	var rug := Vector3(x,.006,face+side*.4)
@@ -191,9 +382,8 @@ func _hall(level: int) -> void:
 	for side: float in [-1,1]:
 		var end_x := WEST if side < 0 else EAST
 		box(floor_root,Vector3(end_x+side*.08,FLOOR*.5,z),Vector3(.16,FLOOR,HALL),PLASTER,true)
-		box(floor_root,Vector3(end_x-side*.015,.54,z),Vector3(.03,1.08,HALL),DADO)
-		for y in [.065,1.08]:
-			box(floor_root,Vector3(end_x-side*.035,y,z),Vector3(.04,.13 if y < 1 else .04,HALL),P.WALL_TRIM)
+		for y in [.07,.148]:
+			box(floor_root,Vector3(end_x-side*(.022 if y < .1 else .016),y,z),Vector3(.04,.14 if y < .1 else .024,HALL),OAK)
 		var width := absf(end_x)-HALF_WIDTH
 		var rear_x := side*(HALF_WIDTH+width*.5)
 		box(floor_root,Vector3(rear_x,FLOOR*.5,-HEAD-.08),Vector3(width,FLOOR,.16),PLASTER,true)
@@ -206,14 +396,15 @@ func _hall(level: int) -> void:
 		_neighbor_door(floor_root,NEIGHBOR_X,false,P.FLAG_NAVY)
 		if level == STOREYS-1:
 			var apartment := zone("Apartment",Vector3(APARTMENT_X,0,-VEST-.055),PI,floor_root)
-			var door := doorway(apartment,APARTMENT,Vector3.ZERO,apartment_requested.emit)
+			var door := doorway(apartment,APARTMENT,Vector3.ZERO,apartment_requested.emit,_apartment_leaf())
+			_casing(apartment,Vector3.ZERO,.135,DOOR_W*.5+.04)
 			door._trigger.prompt_key = "PROMPT_APARTMENT"
 			_guard(floor_root,-AXIS,-HEAD,FLIGHT)
 		else:
 			_neighbor_door(floor_root,APARTMENT_X,false,P.DARK_BROWN)
 	if level == STOREYS-1:
 		box(floor_root,Vector3(HALL_CENTER,FLOOR-.1,z),Vector3(HALL_WIDTH,.2,HALL),P.CONCRETE,true)
-	# Keep the central landing open. Continue the dado along both corridor arms.
+	# Keep the central landing open. Continue the baseboard along both corridor arms.
 	for side: float in [-1,1]:
 		var end := absf(WEST if side < 0 else EAST)
 		for rear in [false,true]:
@@ -222,13 +413,16 @@ func _hall(level: int) -> void:
 			var inset := 1.0 if rear else -1.0
 			var length := end-start
 			var x := side*(start+length*.5)
-			box(floor_root,Vector3(x,.54,face+inset*.009),Vector3(length,1.08,.018),DADO)
-			for y in [.065,1.08]:
-				box(floor_root,Vector3(x,y,face+inset*.022),Vector3(length,.13 if y < 1 else .04,.04),P.WALL_TRIM)
+			for y in [.07,.148]:
+				box(floor_root,Vector3(x,y,face+inset*(.022 if y < .1 else .016)),Vector3(length,.14 if y < .1 else .024,.04),OAK)
 	for x in [-8.8,-4.3,0.0,3.85]:
-		var ceiling := Vector3(x,FLOOR-.28,z)
-		box(floor_root,ceiling,Vector3(.32,.12,.32),P.STAIR_BULB,false,Vector3.ZERO,true)
-		lamp(floor_root,ceiling-Vector3.UP*.2,P.STAIR_BULB,.84 if level!=1 else .7,4.15,x==0.0)
+		_fixture(floor_root,Vector3(x,FLOOR-.2,z),.45 if level==1 else .54,x==0.0 or (level==STOREYS-1 and x==3.85))
+	_conduit(floor_root,Vector3(-3.6-level*.42,0,-HEAD))
+	if level == 1:
+		var mark := Vector3(-2.83,1.56,-HEAD+.003)
+		box(floor_root,mark,Vector3(.54,.69,.005),PLASTER.lightened(.08))
+		for dx: float in [-.2,.2]:
+			box(floor_root,mark+Vector3(dx,.29,.006),Vector3(.014,.014,.012),P.WOOD_DARK)
 	var plaque := Vector3(HALF_WIDTH+.4,1.62,-HEAD+.026)
 	box(floor_root,plaque,Vector3(.36,.46,.05),P.STEEL)
 	sign_label(floor_root,plaque+Vector3.BACK*.028,str(level+1),.34,P.PAPER)
@@ -241,13 +435,17 @@ func _shaft() -> void:
 	var shaft := zone("Stairwell")
 	var h := STOREYS*FLOOR
 	for side in [-1,1]:
-		box(shaft,Vector3(side*(HALF_WIDTH+.09),h*.5,-(BACK+HEAD)*.5),Vector3(.18,h,BACK-HEAD),SHAFT_PAINT,true)
+		box(shaft,Vector3(side*(HALF_WIDTH+.09),h*.5,-(BACK+HEAD)*.5),Vector3(.18,h,BACK-HEAD),PLASTER,true)
 	box(shaft,Vector3(0,h*.5,-BACK-.09),Vector3(HALF_WIDTH*2,h,.18),PLASTER,true)
 	# Heating risers along the rear wall.
 	for x: float in [.93,1.08]:
-		box(shaft,Vector3(x,h*.5,-BACK+.11),Vector3(.056,h,.056),P.METAL)
+		var foot := Vector3(x,0,-BACK+.11)
+		_rod(shaft,foot,foot+Vector3.UP*h,.056,IRON)
 		for level in STOREYS:
-			box(shaft,Vector3(x,level*FLOOR+1.28,-BACK+.075),Vector3(.085,.075,.16),P.STEEL)
+			var clamp_pos := foot+Vector3.UP*(level*FLOOR+1.28)
+			_rod(shaft,clamp_pos,clamp_pos+Vector3.UP*.065,.078,P.STEEL)
+			_rod(shaft,clamp_pos-Vector3.UP*.014,clamp_pos,.062,RUST)
+			box(shaft,clamp_pos+Vector3(0,.03,-.063),Vector3(.054,.042,.1),P.STEEL)
 	box(shaft,Vector3(0,h-.1,-(BACK+HEAD)*.5),Vector3(HALF_WIDTH*2,.2,BACK-HEAD),P.CONCRETE,true)
 	# A continuous guard between runs, with an open view through the balusters.
 	solid(shaft,Vector3(0,h*.5,-HEAD-RUN*.5),Vector3(GAP,h,RUN))
@@ -258,9 +456,9 @@ func _shaft() -> void:
 
 
 func _guard(root: StaticBody3D, x: float, z: float, span: float) -> void:
-	box(root,Vector3(x,1,z),Vector3(span,.07,.075),P.WOOD_DARK)
+	_rail(root,Vector3(x-span*.5,1,z),Vector3(x+span*.5,1,z))
 	for i in 9:
-		box(root,Vector3(x+span*(i/8.0-.5),.5,z),Vector3(.035,1,.035),P.METAL_DARK)
+		_baluster(root,Vector3(x+span*(i/8.0-.5),0,z),1)
 	solid(root,Vector3(x,.57,z),Vector3(span,1.14,.075))
 
 
@@ -270,35 +468,85 @@ func _stairs(level: int) -> void:
 	_tiled_floor(mid,Vector3(0,-.1,0),HALF_WIDTH*2,LANDING)
 	for side in [-1,1]:
 		var x: float = side*(HALF_WIDTH-.01)
-		box(mid,Vector3(x,.54,0),Vector3(.02,1.08,LANDING),DADO)
-		box(mid,Vector3(x-side*.015,.065,0),Vector3(.03,.13,LANDING),P.WALL_TRIM)
-	box(mid,Vector3(0,.54,-LANDING*.5+.01),Vector3(HALF_WIDTH*2,1.08,.02),DADO)
-	box(mid,Vector3(0,.065,-LANDING*.5+.025),Vector3(HALF_WIDTH*2,.13,.03),P.WALL_TRIM)
+		box(mid,Vector3(x-side*.005,.065,0),Vector3(.03,.13,LANDING),OAK)
+	box(mid,Vector3(0,.065,-LANDING*.5+.015),Vector3(HALF_WIDTH*2,.13,.03),OAK)
 	box(mid,Vector3(0,1.5,-LANDING*.5+.04),Vector3(1.2,1.5,.08),P.METAL_DARK)
 	for side in [-1,1]:
-		box(mid,Vector3(side*.274,1.5,-LANDING*.5+.09),Vector3(.49,1.34,.035),P.WINDOW_NIGHT)
-		for bar_y: float in [1.29,1.78]:
-			box(mid,Vector3(side*.274,bar_y,-LANDING*.5+.12),Vector3(.5,.04,.04),P.METAL)
+		box(mid,Vector3(side*.56,1.5,-LANDING*.5+.092),Vector3(.08,1.5,.055),OAK)
+	_window(mid)
+	_patch_plaster(mid,level)
 	_landing_radiator(mid)
-	box(mid,Vector3(-HALF_WIDTH+.1,2.12,0),Vector3(.2,.27,.2),P.STAIR_BULB,false,Vector3.ZERO,true)
-	lamp(mid,Vector3(-1.1,2.07,0),P.STAIR_BULB,.94,3.9,true)
+	# Top landing has a higher ceiling than the one below.
+	var ceiling_y := FLOOR-.2 if level==0 else FLOOR*1.5-.2
+	_fixture(mid,Vector3(-.74,ceiling_y,0),.48,true)
 	_flight(zone("Up%d" % level,Vector3(-AXIS,y,-HEAD)))
 	_flight(zone("Return%d" % level,Vector3(AXIS,y+FLOOR*.5,-TURN),PI))
+
+
+func _patch_plaster(root: StaticBody3D, level: int) -> void:
+	# Small repairs near the floor and water marks immediately beneath the sill.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 831+level
+	var stain := PLASTER.darkened(.14)
+	for i in 14:
+		var h := rng.randf_range(.035,.24)
+		var x := rng.randf_range(-.57,.57)
+		box(root,Vector3(x,.715-h*.5,-LANDING*.5+.002),Vector3(.009,h,.004),stain)
+	for side: float in [-1,1]:
+		var center := Vector3(side*(HALF_WIDTH-.002),rng.randf_range(.29,.62),rng.randf_range(-.65,.65))
+		var patch := PLASTER.lightened(.11)
+		for j in 13:
+			var width := rng.randf_range(.09,.18)*(1.0-absf(j-6)*.09)
+			box(root,center+Vector3(0,(j-6)*.009,rng.randf_range(-.014,.014)),Vector3(.004,.009,width),patch)
+
+
+func _window(root: StaticBody3D) -> void:
+	var center := Vector3(0,1.5,-LANDING*.5+.096)
+	const EDGES: Array[float] = [.82,1.29,1.78,2.18]
+	for side: float in [-1,1]:
+		for row in EDGES.size()-1:
+			var bottom := EDGES[row]
+			var top := EDGES[row+1]
+			if row > 0:
+				box(root,Vector3(side*.274,bottom,center.z+.024),Vector3(.54,.035,.04),OAK)
+			box(root,Vector3(side*.27,(bottom+top)*.5,center.z),Vector3(.51,top-bottom,.02),FROSTED_GLASS)
+	box(root,center+Vector3.BACK*.023,Vector3(.045,1.39,.045),OAK)
+	for dy: float in [-.71,.71]:
+		box(root,center+Vector3.UP*dy,Vector3(1.2,.08,.062),OAK)
+	for side: float in [-1,1]:
+		var jamb := center+Vector3(side*.531,0,.033)
+		box(root,jamb,Vector3(.022,1.38,.032),P.WOOD)
+		var catch := jamb+Vector3(-side*.053,-.21,.029)
+		box(root,catch,Vector3(.1,.048,.028),BRASS)
+		_rod(root,catch-Vector3.RIGHT*.084,catch+Vector3.RIGHT*.084,.017,P.STEEL)
+		_rod(root,catch,catch+Vector3(0,.044,.044),.014,BRASS)
+	lamp(root,center+Vector3.BACK*.46,Color("779cda"),.39,2.95,true)
 
 
 func _landing_radiator(root: StaticBody3D) -> void:
 	var wall := -LANDING*.5
 	box(root,Vector3(0,.75,wall+.145),Vector3(1.38,.065,.29),P.CONCRETE)
 	for y: float in [.16,.57]:
-		box(root,Vector3(.24,y,wall+.11),Vector3(1.38,.047,.047),P.METAL)
-		box(root,Vector3(.61,y,wall+.11),Vector3(.09,.086,.086),P.STEEL)
+		var joint := Vector3(.61,y,wall+.11)
+		_rod(root,Vector3(-.52,y,wall+.11),Vector3(1.08 if y<.2 else .93,y,wall+.11),.047,IRON)
+		_rod(root,joint-Vector3.RIGHT*.05,joint+Vector3.RIGHT*.05,.084,P.STEEL)
+		_rod(root,joint-Vector3.RIGHT*.064,joint-Vector3.RIGHT*.05,.069,RUST)
 	for i in 13:
 		var rib := Vector3((i-6)*.08,.365,wall+.126)
-		box(root,rib,Vector3(.055,.51,.148),P.PLASTIC_BEIGE)
+		for side: float in [-1,1]:
+			_batch(root,_section,material(IRON),rib+Vector3.BACK*side*.045,Vector3(.36,.51,.38),Vector3.ZERO)
+		for dy: float in [-.205,.205]:
+			var hub := rib+Vector3.UP*dy
+			_rod(root,hub-Vector3.BACK*.045,hub+Vector3.BACK*.045,.056,IRON)
+			_rod(root,hub-Vector3.RIGHT*.041,hub+Vector3.RIGHT*.041,.068,IRON)
 		if i==1 or i==11:
-			box(root,rib-Vector3.UP*.31,Vector3(.055,.11,.14),P.METAL)
-	box(root,Vector3(.61,.635,wall+.11),Vector3(.024,.065,.024),P.CHROME)
-	box(root,Vector3(.61,.675,wall+.11),Vector3(.11,.024,.09),P.BURGUNDY)
+			_rod(root,rib-Vector3.UP*.365,rib-Vector3.UP*.21,.052,IRON)
+			_rod(root,rib-Vector3.UP*.365,rib-Vector3.UP*.345,.081,RUST)
+	var valve := Vector3(.61,.675,wall+.11)
+	_rod(root,valve-Vector3.UP*.08,valve+Vector3.UP*.012,.023,P.CHROME)
+	_batch(root,_wheel,material(P.BURGUNDY),valve,Vector3.ONE*.11,Vector3.ZERO)
+	for axis: Vector3 in [Vector3.RIGHT,Vector3.BACK]:
+		_rod(root,valve-axis*.045,valve+axis*.045,.01,P.BURGUNDY)
 
 
 func _flight(root: StaticBody3D) -> void:
@@ -314,12 +562,21 @@ func _flight(root: StaticBody3D) -> void:
 	for i in STEPS:
 		var pos := Vector3(0,rise*(i+1)/STEPS,-RUN*(i+.5)/STEPS)
 		box(root,pos-Vector3.UP*.112,Vector3(FLIGHT,.224,RUN/STEPS),P.CONCRETE)
-		box(root,pos+Vector3(0,-.012,RUN/STEPS*.5),Vector3(FLIGHT,.025,.042),P.METAL_LIGHT)
-		box(root,pos+Vector3(FLIGHT*.47,.48,0),Vector3(.036,.99,.036),P.METAL_DARK)
-	box(root,center+Vector3(FLIGHT*.47,1.04,0),Vector3(.075,.08,length),P.WOOD_DARK,false,tilt)
+		var lip := pos+Vector3(0,-.012,RUN/STEPS*.5)
+		_rod(root,lip-Vector3.RIGHT*FLIGHT*.5,lip+Vector3.RIGHT*FLIGHT*.5,.029,P.METAL_LIGHT)
+		box(root,lip+Vector3(0,.01,-.033),Vector3(FLIGHT,.009,.066),P.METAL_LIGHT)
+		for groove in 3:
+			box(root,lip+Vector3(0,.015,-.018-groove*.016),Vector3(FLIGHT-.04,.002,.005),P.STEEL)
+		_baluster(root,pos+Vector3.RIGHT*FLIGHT*.47,1.04-rise/(2*STEPS))
+	box(root,center+Vector3(-FLIGHT*.5+.019,.12,0),Vector3(.038,.23,length),OAK,false,tilt)
+	var along := Vector3(0,rise,-RUN)*.5
+	var inner := center+Vector3(FLIGHT*.47,1.04,0)
+	_rail(root,inner-along,inner+along)
 	var rail := center+Vector3(-FLIGHT*.5+.104,1.04,0)
-	box(root,rail,Vector3(.066,.07,length),P.WOOD_DARK,false,tilt)
+	_rail(root,rail-along,rail+along)
 	for t: float in [-.42,0,.42]:
 		var bracket := rail+Vector3(0,rise*t,-RUN*t)
-		box(root,bracket+Vector3(-.05,-.09,0),Vector3(.108,.035,.04),P.STEEL)
-		box(root,bracket-Vector3.UP*.06,Vector3(.034,.075,.04),P.STEEL)
+		var elbow := bracket-Vector3.UP*.095
+		_rod(root,elbow-Vector3.RIGHT*.104,elbow,.03,P.STEEL)
+		_rod(root,elbow,bracket,.03,P.STEEL)
+		_rod(root,elbow-Vector3.RIGHT*.104,elbow-Vector3.RIGHT*.09,.082,P.STEEL)

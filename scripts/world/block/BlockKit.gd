@@ -64,20 +64,25 @@ func solid(root: StaticBody3D, pos: Vector3, size: Vector3, rotation := Vector3.
 func box(root: StaticBody3D, pos: Vector3, size: Vector3, color: Color, collide := false, rotation := Vector3.ZERO, glow := false) -> void:
 	if collide:
 		solid(root, pos, size, rotation)
-	var mat := material(color, glow)
+	_batch(root,_cube,material(color,glow),pos,size,rotation)
+
+
+func _batch(root: StaticBody3D, shape: Mesh, mat: Material, pos: Vector3, size: Vector3, rotation: Vector3) -> void:
 	if not _batches.has(root):
 		_batches[root] = {}
-	if not _batches[root].has(mat):
-		_batches[root][mat] = []
-	_batches[root][mat].append(Transform3D(Basis.from_euler(rotation) * Basis.from_scale(size), pos))
+	var key := [shape,mat]
+	if not _batches[root].has(key):
+		_batches[root][key] = []
+	_batches[root][key].append(Transform3D(Basis.from_euler(rotation) * Basis.from_scale(size), pos))
 
 
 func bake() -> void:
 	for root in _batches:
-		for mat in _batches[root]:
-			var instances: Array = _batches[root][mat]
+		for key in _batches[root]:
+			var instances: Array = _batches[root][key]
+			var mat: StandardMaterial3D = key[1]
 			var mesh := MultiMesh.new()
-			mesh.mesh = _cube
+			mesh.mesh = key[0]
 			mesh.transform_format = MultiMesh.TRANSFORM_3D
 			mesh.instance_count = instances.size()
 			for i in instances.size():
@@ -120,12 +125,13 @@ func sign_label(root: Node3D, pos: Vector3, title: String, height: float, color 
 	root.add_child(label)
 
 
-func closed_door(root: StaticBody3D, pos: Vector3, yaw := 0.0, color := P.DOOR_WOOD) -> void:
+func closed_door(root: StaticBody3D, pos: Vector3, yaw := 0.0, color := P.DOOR_WOOD, with_handle := true) -> void:
 	var basis := Basis(Vector3.UP, yaw)
 	var rot := Vector3.UP * yaw
 	box(root, pos + basis * Vector3(0,1.08,.035), Vector3(1.12,2.16,.08), P.COAL, false, rot)
 	box(root, pos + basis * Vector3(0,1.04,.08), Vector3(.99,2.08,.04), color, false, rot)
-	box(root, pos + basis * Vector3(.37,1,.13), Vector3(.08,.12,.07), P.METAL_LIGHT, false, rot)
+	if with_handle:
+		box(root, pos + basis * Vector3(.37,1,.13), Vector3(.08,.12,.07), P.METAL_LIGHT, false, rot)
 
 
 func leaf_part(leaf: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
