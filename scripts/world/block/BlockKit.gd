@@ -35,6 +35,22 @@ func material(color: Color, glow := false) -> StandardMaterial3D:
 	return _materials[key]
 
 
+func surface_grain(seed_value: int, frequency: float, grit: float) -> Image:
+	var plaster := FastNoiseLite.new()
+	plaster.seed = seed_value
+	plaster.frequency = frequency
+	plaster.fractal_gain = .68
+	var grain := plaster.get_seamless_image(256,256)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	for y in 256:
+		for x in 256:
+			var tone := .92 + (grain.get_pixel(x,y).r-.5)*.24 + rng.randf_range(-grit,grit)
+			grain.set_pixel(x,y,Color(tone,tone,tone))
+	grain.generate_mipmaps()
+	return grain
+
+
 func solid(root: StaticBody3D, pos: Vector3, size: Vector3, rotation := Vector3.ZERO) -> void:
 	var shape := CollisionShape3D.new()
 	var bounds := BoxShape3D.new()

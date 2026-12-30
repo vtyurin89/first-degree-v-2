@@ -2,6 +2,9 @@ extends "res://scripts/world/block/ResidentialScene.gd"
 
 const Store := preload("res://scripts/world/block/CornerStore.gd")
 const House := preload("res://scripts/world/block/Walkup.gd")
+const STOREY := 3.15
+const PARAPET := .66
+enum Cornice { PLAIN, METAL, STEPPED }
 const STREET := 40.0
 const WALK := 2.5
 const ROAD := 7.0
@@ -139,16 +142,21 @@ func _exterior_finishes() -> void:
 	env.background_mode = Environment.BG_SKY
 	# World coordinates keep mortar courses continuous across the batched boxes.
 	var bricks := Image.create(512,512,false,Image.FORMAT_L8)
-	bricks.fill(Color.WHITE)
+	bricks.fill(Color("aaa49c"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1016
 	for row in 32:
 		for column in 16:
 			var x := column*32 + (row%2)*16
-			var tint := Color.WHITE * rng.randf_range(.76,.95)
+			var tint := Color("c7bdb4").lerp(Color.WHITE,rng.randf())
 			bricks.fill_rect(Rect2i(x,row*16,31,15),tint)
 			if x>480:
 				bricks.fill_rect(Rect2i(0,row*16,15,15),tint)
+	var pores := surface_grain(116,.062,.055)
+	for y in 512:
+		for x in 512:
+			var shade := pores.get_pixel(x%256,y%256).r
+			bricks.set_pixel(x,y,bricks.get_pixel(x,y)*shade)
 	bricks.generate_mipmaps()
 	var masonry := ImageTexture.create_from_image(bricks)
 	for color: Color in [P.OLD_BRICK,P.DARK_BRICK,P.DARK_BROWN]:
@@ -156,21 +164,24 @@ func _exterior_finishes() -> void:
 		facade.albedo_texture = masonry
 		facade.uv1_triplanar = true
 		facade.uv1_world_triplanar = true
-		facade.uv1_scale = Vector3(.24,.33,.24)
+		facade.uv1_scale = Vector3(.265,.345,.265)
 	var rain := FastNoiseLite.new()
 	rain.seed = 16
 	rain.frequency = .034
-	var patches := rain.get_image(256,256)
+	var patches := rain.get_seamless_image(256,256)
 	patches.adjust_bcs(1.0,.58,1.0)
 	patches.generate_mipmaps()
 	var damp := ImageTexture.create_from_image(patches)
+	var grit := ImageTexture.create_from_image(surface_grain(73,.048,.085))
 	for color: Color in [P.ASPHALT,P.CONCRETE]:
 		var finish := material(color)
+		finish.albedo_texture = grit
+		finish.albedo_color = color.lightened(.035)
 		finish.roughness_texture = damp
 		finish.roughness = .64 if color == P.ASPHALT else .91
 		finish.uv1_triplanar = true
 		finish.uv1_world_triplanar = true
-		finish.uv1_scale = Vector3.ONE*.15
+		finish.uv1_scale = Vector3.ONE*.32
 
 
 func _street() -> void:
@@ -231,31 +242,78 @@ func _strip(start: float, end: float, z: float) -> void:
 	for i in count:
 		var x := start+(i+.5)*w
 		var brick: Color = [P.OLD_BRICK,P.DARK_BRICK,P.DARK_BROWN][i%3]
-		var root := _facade("Facade%d_%d" % [x,z],Vector3(x,0,z),PI if z else 0.0,w,3+i%3,brick,true)
+		var root := _facade("Facade%d_%d" % [x,z],Vector3(x,0,z),PI if z else 0.0,w,3+i%3,brick)
 		# Close exposed party walls above the lower adjoining roofs.
-		var h := (3+i%3)*3.15
+		var h := (3+i%3)*STOREY
 		box(root,Vector3(0,h*.5,-4.1),Vector3(w-.04,h,7.7),brick)
-		box(root,Vector3(0,h,-4.04),Vector3(w,.18,7.9),P.STEEL)
+		box(root,Vector3(0,h,-4.04),Vector3(w-.14,.18,7.9),P.STEEL)
+		var variant := posmod(i+roundi(start)+roundi(z*.5),3)
+		_roofline(root,w,h,brick,variant,7.95)
+		if absf(x)<32:
+			_roof_details(root,w,h,brick,variant)
 		closed_door(root,Vector3.ZERO,0,P.GRIME_GREEN)
 		box(root,Vector3(0,2.34,.32),Vector3(2.3,.19,.8),P.WALL_TRIM)
 		if i%2 and absf(x)>10:
 			_fire_escape(root,w*.22)
 
 
+func _roofline(root: StaticBody3D, w: float, h: float, brick: Color, style: int, depth := 0.0) -> void:
+	var top := h+PARAPET
+	box(root,Vector3(0,h+PARAPET*.5,-.13),Vector3(w,PARAPET,.26),brick)
+	# Projecting brick courses cast a narrow shadow above the window heads.
+	box(root,Vector3(0,h+.21,.025),Vector3(w,.09,.09),brick)
+	if style == Cornice.METAL:
+		box(root,Vector3(0,top-.19,.07),Vector3(w,.19,.21),P.METAL_DARK)
+		box(root,Vector3(0,top-.08,.115),Vector3(w,.06,.31),P.METAL)
+	elif style == Cornice.STEPPED:
+		box(root,Vector3(0,top-.17,.04),Vector3(w,.12,.14),brick)
+		box(root,Vector3(0,top-.055,.07),Vector3(w,.11,.22),brick)
+	var cap := P.METAL if style == Cornice.METAL else P.CONCRETE
+	box(root,Vector3(0,top+.055,-.075),Vector3(w,.11,.55),cap)
+	if depth <= 0:
+		return
+	# The side walls are visible above the store and between unequal roof heights.
+	for side: float in [-1,1]:
+		var x := side*(w*.5-.13)
+		var z := -(depth+.26)*.5
+		box(root,Vector3(x,h+PARAPET*.5,z),Vector3(.26,PARAPET,depth-.26),brick)
+		box(root,Vector3(x,top+.055,z-.045),Vector3(.36,.11,depth-.17),cap)
+
+
+func _roof_details(root: StaticBody3D, w: float, h: float, brick: Color, style: int) -> void:
+	if style == Cornice.METAL:
+		var mast := Vector3(-w*.25,h,-1.1)
+		var height := 3.55
+		box(root,mast+Vector3.UP*height*.5,Vector3(.05,height,.05),P.STEEL)
+		box(root,mast+Vector3.UP*(height-.12),Vector3(2.1,.04,.04),P.METAL_DARK)
+		for i in 5:
+			box(root,mast+Vector3((i-2)*.46,height-.12,0),Vector3(.038,.04,1.25-i*.19),P.METAL_DARK)
+	else:
+		var stack := Vector3(w*.31,h,-1.1)
+		box(root,stack+Vector3.UP*.94,Vector3(.82,1.88,.66),brick)
+		box(root,stack+Vector3.UP*1.9,Vector3(.96,.14,.8),P.CONCRETE)
+		for side: float in [-1,1]:
+			box(root,stack+Vector3(side*.19,2.07,0),Vector3(.25,.23,.25),P.DARK_BROWN)
+	if style != Cornice.PLAIN:
+		var vent := Vector3(w*.09,h,-.85)
+		box(root,vent+Vector3.UP*.75,Vector3(.26,1.5,.26),P.STEEL)
+		box(root,vent+Vector3.UP*1.54,Vector3(.42,.1,.42),P.METAL)
+
+
 func _facade(id: String, pos: Vector3, yaw: float, w: float, floors: int, brick: Color, ground := true) -> StaticBody3D:
 	var root := zone(id,pos,yaw)
-	var h := floors*3.15
+	var h := floors*STOREY
 	box(root,Vector3(0,h*.5,-.13),Vector3(w,h,.26),brick,ground)
-	box(root,Vector3(0,h,-.1),Vector3(w,.31,.54),P.WALL_TRIM)
-	box(root,Vector3(0,.26,-.08),Vector3(w,.52,.23),P.CONCRETE)
-	box(root,Vector3(0,3.03,-.07),Vector3(w,.16,.32),P.METAL)
+	if ground:
+		box(root,Vector3(0,.26,-.08),Vector3(w,.52,.23),P.CONCRETE)
+		box(root,Vector3(0,3.03,-.07),Vector3(w,.16,.32),P.METAL)
 	var columns := maxi(1,floori(w/2.38))
 	for i in columns:
 		var x := w*((i+.5)/columns-.5)
 		for j in floors:
 			if ground and j==0 and absf(x)<1.28:
 				continue
-			var center := Vector3(x,1.75+j*3.15,.04)
+			var center := Vector3(x,1.75+j*STOREY,.04)
 			var on := posmod(i*13+j*7+roundi(pos.x*3+pos.z),17)<3
 			box(root,center,Vector3(1.25,1.68,.11),P.COAL)
 			box(root,center+Vector3(0,0,.062),Vector3(1.05,1.49,.02),P.FADED_BEIGE if on else P.WINDOW_NIGHT,false,Vector3.ZERO,on)
@@ -266,7 +324,7 @@ func _facade(id: String, pos: Vector3, yaw: float, w: float, floors: int, brick:
 
 func _fire_escape(root: StaticBody3D, x: float, top_level := 2) -> void:
 	# Continuous window-side walkways connect successive flights in the outer bay.
-	var rise := 3.15
+	var rise := STOREY
 	var slope := Vector3(0,0,atan2(rise,3.0))
 	for level in range(1,top_level+1):
 		var base := Vector3(x,level*rise+.46,0)
@@ -330,7 +388,7 @@ func _alley() -> void:
 		box(paving,Vector3(0,.001,i-END*.5),Vector3(PASSAGE,.002,.015),P.STEEL)
 	for side: float in [-1,1]:
 		var wall := zone("PassageWall",Vector3(side*half,0,-END*.5),-side*HALF)
-		var h := Store.HEIGHT if side < 0 else 9.45
+		var h := Store.HEIGHT if side < 0 else 3*STOREY
 		var depth := Store.OUTER_WALL if side < 0 else .16
 		box(wall,Vector3(0,h*.5,-depth*.5),Vector3(END,h,depth),P.DARK_BRICK,true)
 		box(wall,Vector3(0,.23,.025),Vector3(END,.46,.05),P.CONCRETE)
@@ -350,9 +408,10 @@ func _utilities(root: StaticBody3D, x: float) -> void:
 func _court_wing(id: String, side: float, z: float, brick: Color) -> StaticBody3D:
 	var root := _facade(id,Vector3(side*COURT.x*.5,0,z),-side*HALF,COURT.y,4,brick)
 	# Return walls are visible over the low store roof from the bus stop.
-	var h := 4*3.15
+	var h := 4*STOREY
 	box(root,Vector3(0,h*.5,-4.13),Vector3(COURT.y-.02,h,7.76),brick)
-	box(root,Vector3(0,h,-4.15),Vector3(COURT.y,.2,7.9),P.WALL_TRIM)
+	box(root,Vector3(0,h,-4.15),Vector3(COURT.y-.14,.2,7.9),P.WALL_TRIM)
+	_roofline(root,COURT.y,h,brick,Cornice.PLAIN,8.0)
 	return root
 
 
@@ -383,7 +442,8 @@ func _yard() -> void:
 	_neighbor_entry(east)
 	_utilities(east,2.96)
 	var wing := (COURT.x-PASSAGE)*.5
-	_facade("CourtRear",Vector3((COURT.x-wing)*.5,0,-END),PI,wing,3,P.DARK_BRICK)
+	var rear := _facade("CourtRear",Vector3((COURT.x-wing)*.5,0,-END),PI,wing,3,P.DARK_BRICK)
+	_roofline(rear,wing,3*STOREY,P.DARK_BRICK,Cornice.PLAIN)
 	_court_path(ground)
 	for side: float in [-1,1]:
 		var edge := HOUSE.x + side*House.VEST_WIDTH*.5
@@ -392,8 +452,14 @@ func _yard() -> void:
 		box(ground,jamb,Vector3(.21,2.72,.22),P.FADED_BEIGE)
 		box(ground,jamb+Vector3.DOWN*1.13,Vector3(.34,.46,.33),P.CONCRETE)
 		_facade("HouseWing",Vector3(edge+side*frontage*.5,0,HOUSE.z),0,frontage,3,P.OLD_BRICK)
-	var upper := _facade("HouseUpper",HOUSE+Vector3.UP*2.6,0,House.VEST_WIDTH,2,P.OLD_BRICK,false)
-	box(upper,Vector3(0,6.57,-.16),Vector3(House.VEST_WIDTH,.59,.3),P.OLD_BRICK)
+	# Align the windows with their neighbours independently of the vestibule ceiling.
+	var upper := _facade("HouseUpper",HOUSE+Vector3.UP*STOREY,0,House.VEST_WIDTH,2,P.OLD_BRICK,false)
+	var gap := STOREY-2.6
+	box(upper,Vector3(0,-gap*.5,-.13),Vector3(House.VEST_WIDTH,gap,.26),P.OLD_BRICK)
+	box(upper,Vector3(0,-.12,-.07),Vector3(House.VEST_WIDTH,.16,.32),P.METAL)
+	var roof := zone("HouseRoof",Vector3(0,0,HOUSE.z))
+	_roofline(roof,COURT.x,3*STOREY,P.OLD_BRICK,Cornice.STEPPED)
+	box(roof,Vector3(0,3*STOREY,-2.7),Vector3(COURT.x,.12,5.0),P.STEEL)
 	var bins := zone("Dumpsters",Vector3(1.26-COURT.x*.5,0,-END-1.3))
 	for i in 2:
 		box(bins,Vector3(0,.59,-i*1.31),Vector3(1.64,1.18,1.06),P.GRIME_GREEN,true)
