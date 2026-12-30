@@ -40,6 +40,8 @@ var _tube := CylinderMesh.new()
 var _round := SphereMesh.new()
 var _section := CapsuleMesh.new()
 var _wheel := TorusMesh.new()
+var _leaf_materials := {}
+static var _timber_maps: Array[Texture2D] = []
 
 
 func _ready() -> void:
@@ -99,7 +101,6 @@ func _finishes() -> void:
 	wear.seed = 52
 	wear.frequency = .021
 	var stains := wear.get_seamless_image(384,384)
-	var damp := Image.create(384,384,false,Image.FORMAT_L8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 104
 	# Sixteen 15 cm tiles per repeat, with dulled edges and recessed dark grout.
@@ -112,8 +113,6 @@ func _finishes() -> void:
 				for u in 24:
 					var edge := mini(mini(u,v),mini(24-u,24-v))
 					var patina := stains.get_pixel(col*24+u,row*24+v).r - .5
-					var plaster_roughness := .84+.32*patina
-					damp.set_pixel(col*24+u,row*24+v,Color(plaster_roughness,plaster_roughness,plaster_roughness))
 					var shade := rng.randf_range(.93,1.04) + patina*.29
 					var color := clay * shade
 					var rough := gloss - patina*.45
@@ -144,25 +143,25 @@ func _finishes() -> void:
 	var texture := ImageTexture.create_from_image(grain)
 	material(GLASS,true).albedo_texture = texture
 	material(GLASS,true).emission_texture = texture
-	for color: Color in [PLASTER,P.CONCRETE,OAK,P.WOOD,IRON,P.METAL_LIGHT]:
+	for color: Color in [P.CONCRETE,IRON,P.METAL_LIGHT]:
 		var paint := material(color)
 		paint.albedo_color = color
 		paint.albedo_texture = texture
 		paint.uv1_triplanar = true
 		paint.uv1_world_triplanar = true
 		paint.uv1_scale = Vector3(.36,.22,.36)
-		if color == OAK or color == P.WOOD:
-			paint.uv1_scale = Vector3(4.2,.28,4.2)
-		paint.roughness = .54 if color == OAK else .95
+		paint.roughness = .95
 		paint.roughness_texture = texture
 	material(IRON).metallic = .28
 	material(IRON).roughness = .72
 	material(P.METAL_LIGHT).roughness = .58
 	material(P.METAL_LIGHT).metallic = .38
-	# Broader damp patches interrupt the fine plaster grain.
-	damp.generate_mipmaps()
-	material(PLASTER).roughness_texture = ImageTexture.create_from_image(damp)
-	material(PLASTER).roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	var plate := material(P.METAL_LIGHT).duplicate() as StandardMaterial3D
+	plate.uv1_world_triplanar = false
+	plate.uv1_scale = Vector3(1.3,14,1.3)
+	_leaf_materials[P.METAL_LIGHT] = plate
+	_plaster_finish()
+	_wood_finish()
 	var size := grain.get_width()
 	var relief := Image.create(size,size,false,Image.FORMAT_RGB8)
 	for y in size:
@@ -173,6 +172,7 @@ func _finishes() -> void:
 			relief.set_pixel(x,y,Color(n.x,n.y,n.z))
 	relief.generate_mipmaps()
 	var normal_map := ImageTexture.create_from_image(relief)
+
 	var frosted := material(FROSTED_GLASS)
 	frosted.roughness = .58
 	frosted.normal_enabled = true
@@ -182,11 +182,70 @@ func _finishes() -> void:
 	frosted.emission_enabled = true
 	frosted.emission = FROSTED_GLASS
 	frosted.emission_energy_multiplier = .18
-	for color: Color in [PLASTER,OAK,P.CONCRETE,IRON]:
+	for color: Color in [PLASTER,P.CONCRETE,IRON]:
 		var finish_mat := material(color)
 		finish_mat.normal_enabled = true
 		finish_mat.normal_texture = normal_map
-		finish_mat.normal_scale = .32 if color == PLASTER else .18
+		finish_mat.normal_scale = .22 if color == PLASTER else .18
+
+
+func _plaster_finish() -> void:
+	# Keep the paint uniform at corridor distance. Only grazing light reveals the grain.
+	var plaster := material(PLASTER)
+	plaster.albedo_color = PLASTER.darkened(.12)
+	plaster.roughness = .92
+	plaster.uv1_triplanar = true
+	plaster.uv1_world_triplanar = true
+	plaster.uv1_scale = Vector3.ONE*1.8
+
+
+func _wood_finish() -> void:
+	if _timber_maps.is_empty():
+		_build_timber_maps()
+	for color: Color in [OAK,P.WOOD]:
+		var wood := material(color)
+		wood.uv1_triplanar = true
+		wood.uv1_world_triplanar = true
+		wood.uv1_scale = Vector3(.88,.42,.88)
+		wood.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		wood.albedo_texture = _timber_maps[0]
+		wood.roughness_texture = _timber_maps[1]
+		wood.roughness = 1
+		wood.normal_enabled = true
+		wood.normal_texture = _timber_maps[2]
+		wood.normal_scale = .4
+		var local := wood.duplicate() as StandardMaterial3D
+		local.uv1_world_triplanar = false
+		_leaf_materials[color] = local
+
+
+func _build_timber_maps() -> void:
+	# Periodic grain lines bend around knots, with a finer layer of open pores.
+	const SIZE := 512
+	var tint := Image.create(SIZE,SIZE,false,Image.FORMAT_RGB8)
+	var rough := Image.create(SIZE,SIZE,false,Image.FORMAT_L8)
+	var relief := Image.create(SIZE,SIZE,false,Image.FORMAT_RGB8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 712
+	for y in SIZE:
+		var v := TAU*y/SIZE
+		var bend := .52*sin(v)+.16*sin(3*v)
+		var knot := exp(-32*(1-cos(v-2.3)))
+		for x in SIZE:
+			var u := TAU*x/SIZE
+			var warp := bend*sin(3*u+v)+knot*sin(5*u)*1.7
+			var phase := 39*u+warp+sin(7*u+v)*.6
+			var pore := pow(.5+.5*sin(phase*3),5)
+			var fibre := .5+.5*sin(phase)
+			var wear := rng.randf_range(-.05,.05)
+			var tone := .92+.07*sin(6*u)+.09*fibre-.21*pore+wear
+			tint.set_pixel(x,y,Color(tone,tone-.04*pore,tone-.07*pore))
+			var gloss := .39+.19*pore+.13*fibre+wear
+			rough.set_pixel(x,y,Color(gloss,gloss,gloss))
+			relief.set_pixel(x,y,Color(.5+.12*cos(phase*3)+wear,.5+wear,1))
+	for map: Image in [tint,rough,relief]:
+		map.generate_mipmaps()
+		_timber_maps.append(ImageTexture.create_from_image(map))
 
 
 func _rod(root: StaticBody3D, a: Vector3, b: Vector3, diameter: float, color: Color) -> void:
@@ -271,15 +330,60 @@ func _hardware(root: Node3D, center: Vector3, side: float, offset: float) -> voi
 		_hardware_part(root,_tube,hinge,Vector3(.027,.036,.027),P.DARK_BROWN)
 
 
+func _leaf_panel(leaf: Node3D, pos: Vector3, size: Vector3, color := OAK) -> void:
+	# Local triplanar coordinates need actual dimensions, not a scaled unit cube.
+	var panel := BoxMesh.new()
+	panel.size = size
+	var piece := MeshInstance3D.new()
+	piece.mesh = panel
+	piece.position = pos
+	piece.material_override = _leaf_materials[color]
+	leaf.add_child(piece)
+
+
 func _apartment_leaf() -> Node3D:
 	var leaf := Node3D.new()
-	leaf_part(leaf,Vector3(.5,1.075,0),Vector3(1,2.15,.06),OAK)
-	leaf_part(leaf,Vector3(.5,1.075,.033),Vector3(.71,1.81,.01),P.WOOD)
+	_leaf_panel(leaf,Vector3(.5,1.075,0),Vector3(1,2.15,.06))
+	_leaf_panel(leaf,Vector3(.5,1.075,.033),Vector3(.71,1.81,.01),P.WOOD)
 	for x: float in [.15,.85]:
-		leaf_part(leaf,Vector3(x,1.075,.045),Vector3(.025,1.83,.022),OAK)
+		_leaf_panel(leaf,Vector3(x,1.075,.045),Vector3(.025,1.83,.022))
 	for y: float in [.175,1.975]:
-		leaf_part(leaf,Vector3(.5,y,.045),Vector3(.69,.025,.022),OAK)
+		_leaf_panel(leaf,Vector3(.5,y,.045),Vector3(.69,.025,.022))
 	_hardware(leaf,Vector3(.5,0,.03),1,.41)
+	return leaf
+
+
+func _entrance_leaf() -> Node3D:
+	var leaf := Node3D.new()
+	# The entrance faces PI, so local -Z is the courtyard side.
+	for x: float in [.085,.915]:
+		_leaf_panel(leaf,Vector3(x,1.075,0),Vector3(.17,2.15,.06))
+	_leaf_panel(leaf,Vector3(.5,2.055,0),Vector3(.66,.19,.06))
+	_leaf_panel(leaf,Vector3(.5,.55,0),Vector3(.66,1.1,.06))
+	leaf_part(leaf,Vector3(.5,1.53,0),Vector3(.66,.86,.022),FROSTED_GLASS)
+	_leaf_panel(leaf,Vector3(.5,1.53,0),Vector3(.034,.86,.049))
+	_leaf_panel(leaf,Vector3(.5,1.53,0),Vector3(.66,.034,.051))
+	for side: float in [-1,1]:
+		for x: float in [.17,.83]:
+			_leaf_panel(leaf,Vector3(x,1.53,.029*side),Vector3(.04,.9,.032))
+		for y: float in [1.1,1.96]:
+			_leaf_panel(leaf,Vector3(.5,y,.029*side),Vector3(.62,.04,.032))
+		for x: float in [.337,.663]:
+			_leaf_panel(leaf,Vector3(x,.64,.034*side),Vector3(.29,.61,.016),P.WOOD)
+			_leaf_panel(leaf,Vector3(x,.64,.044*side),Vector3(.245,.56,.014))
+		_leaf_panel(leaf,Vector3(.5,.14,.034*side),Vector3(.94,.18,.009),P.METAL_LIGHT)
+		for x: float in [.06,.5,.94]:
+			for y: float in [.08,.2]:
+				_hardware_part(leaf,_round,Vector3(x,y,.039*side),Vector3(.012,.014,.005),P.STEEL)
+		var plate := Vector3(.91,1.01,.038*side)
+		leaf_part(leaf,plate,Vector3(.084,.41,.016),BRASS)
+		_hardware_part(leaf,_tube,plate+Vector3(0,-.148,.017*side),Vector3(.044,.021,.05),P.STEEL,Vector3.RIGHT*HALF)
+		leaf_part(leaf,plate+Vector3(0,-.148,.029*side),Vector3(.006,.026,.004),P.BLACK)
+		for dy: float in [-.066,.142]:
+			_hardware_part(leaf,_tube,plate+Vector3(0,dy,.043*side),Vector3(.026,.08,.03),BRASS,Vector3.RIGHT*HALF)
+		_hardware_part(leaf,_tube,plate+Vector3(0,.038,.082*side),Vector3(.029,.238,.034),BRASS)
+	for y: float in [.2,1.04,1.93]:
+		_hardware_part(leaf,_tube,Vector3(.007,y,.033),Vector3(.024,.135,.028),P.STEEL)
 	return leaf
 
 
@@ -334,7 +438,9 @@ func _entrance() -> void:
 	box(entry,Vector3(0,2.74,.47),Vector3(2.98,.18,1.18),P.CONCRETE)
 	box(entry,Vector3(0,2.58,.55),Vector3(.45,.13,.23),P.SODIUM,false,Vector3.ZERO,true)
 	lamp(entry,Vector3(0,2.35,.68),P.SODIUM,1.35,4.6,true)
-	doorway(entry,"block:entrance",Vector3.ZERO)
+	doorway(entry,"block:entrance",Vector3.ZERO,Callable(),_entrance_leaf())
+	for side: float in [-1,1]:
+		_casing(entry,Vector3.ZERO,.14*side,DOOR_W*.5+.05)
 
 
 func _notice_board(root: StaticBody3D) -> void:
@@ -420,7 +526,7 @@ func _hall(level: int) -> void:
 	_conduit(floor_root,Vector3(-3.6-level*.42,0,-HEAD))
 	if level == 1:
 		var mark := Vector3(-2.83,1.56,-HEAD+.003)
-		box(floor_root,mark,Vector3(.54,.69,.005),PLASTER.lightened(.08))
+		box(floor_root,mark,Vector3(.54,.69,.005),material(PLASTER).albedo_color.lightened(.035))
 		for dx: float in [-.2,.2]:
 			box(floor_root,mark+Vector3(dx,.29,.006),Vector3(.014,.014,.012),P.WOOD_DARK)
 	var plaque := Vector3(HALF_WIDTH+.4,1.62,-HEAD+.026)
@@ -487,14 +593,14 @@ func _patch_plaster(root: StaticBody3D, level: int) -> void:
 	# Small repairs near the floor and water marks immediately beneath the sill.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 831+level
-	var stain := PLASTER.darkened(.14)
+	var stain := material(PLASTER).albedo_color.darkened(.09)
 	for i in 14:
 		var h := rng.randf_range(.035,.24)
 		var x := rng.randf_range(-.57,.57)
 		box(root,Vector3(x,.715-h*.5,-LANDING*.5+.002),Vector3(.009,h,.004),stain)
 	for side: float in [-1,1]:
 		var center := Vector3(side*(HALF_WIDTH-.002),rng.randf_range(.29,.62),rng.randf_range(-.65,.65))
-		var patch := PLASTER.lightened(.11)
+		var patch := material(PLASTER).albedo_color.lightened(.045)
 		for j in 13:
 			var width := rng.randf_range(.09,.18)*(1.0-absf(j-6)*.09)
 			box(root,center+Vector3(0,(j-6)*.009,rng.randf_range(-.014,.014)),Vector3(.004,.009,width),patch)
