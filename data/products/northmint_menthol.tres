@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/products/ProductData.gd" id="1"]
+[ext_resource type="Resource" path="res://data/products/brands/northmint.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/icons/items/ic_northmint.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"northmint_menthol"
+brand = ExtResource("2")
+category = "gum"
+package = "gum"
+print_texture = ExtResource("3")
+print_uv = PackedVector2Array(0.036, 0.187, 0.964, 0.187, 0.964, 0.871, 0.036, 0.871)

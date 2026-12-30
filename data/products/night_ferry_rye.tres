@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/products/ProductData.gd" id="1"]
+[ext_resource type="Resource" path="res://data/products/brands/night_ferry.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/products/night_ferry_rye.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"night_ferry_rye"
+brand = ExtResource("2")
+category = "alcohol"
+package = "bottle"
+bottle_diameter = 0.095
+print_texture = ExtResource("3")

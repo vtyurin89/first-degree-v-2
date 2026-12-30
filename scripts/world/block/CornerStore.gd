@@ -6,7 +6,8 @@ const DEPTH := 7.3
 const HEIGHT := 3.15
 const OUTER_WALL := .08
 const ENTRY := WIDTH*.5 - 1.35
-const PACKS := [P.BURGUNDY, P.CASE_FILE_TAN, P.FLAG_NAVY, P.BRANDY, P.GRIME_GREEN, P.COLD_WHITE]
+const Catalog := preload("res://scripts/products/ProductCatalog.gd")
+const Display := preload("res://scripts/products/ProductDisplay.gd")
 
 
 func _ready() -> void:
@@ -49,10 +50,9 @@ func _front() -> void:
 	for i in 2:
 		var poster := Vector3(-3.25+i*.73,1.31,.08)
 		box(front,poster,Vector3(.6,.86,.02), P.PAPER_AGED if i==0 else P.GRIME_GREEN)
-		box(front,poster+Vector3(0,.31,.013),Vector3(.54,.13,.005),PACKS[i])
-		for j in 3:
-			_bottle(front,poster+Vector3((j-1)*.15,-.23,.018),PACKS[i+j],1.35,.01)
-		box(front,poster+Vector3(0,-.31,.013),Vector3(.46,.035,.005),P.PAPER)
+		var print_mat := StandardMaterial3D.new()
+		print_mat.albedo_texture = Catalog.SOFT_DRINKS[i].print_texture
+		_batch(front,QuadMesh.new(),print_mat,poster+Vector3.BACK*.013,Vector3(.55,.77,1),Vector3.ZERO)
 	# Stacked cartons on the inside sill, visible from the street.
 	box(front,Vector3(-.58,.51,-.18),Vector3(5.7,.04,.33),P.WOOD_LIGHT)
 	for row in 3:
@@ -113,6 +113,9 @@ func _sales_floor() -> void:
 
 func _fittings() -> void:
 	var fixtures := zone("Merchandise")
+	var products := Display.new()
+	products.name = "Products"
+	add_child(products)
 	# Checkout, tobacco cabinet and security camera.
 	box(fixtures,Vector3(-2.42,.5,-2.35),Vector3(.6,1,2.4),P.WOOD,true)
 	box(fixtures,Vector3(-2.42,1.03,-2.35),Vector3(.68,.08,2.48),P.PAPER_AGED)
@@ -126,16 +129,15 @@ func _fittings() -> void:
 	# Counter display trays.
 	for tray in 3:
 		var origin := Vector3(-2.25,1.07,-2.82+tray*.28)
-		box(fixtures,origin+Vector3.UP*.035,Vector3(.29,.07,.25),P.WOOD_DARK)
-		for slot in 5:
-			box(fixtures,origin+Vector3(-.1+slot*.05,.093,0),Vector3(.043,.06,.21),PACKS[tray+1])
+		box(fixtures,origin+Vector3.UP*.026,Vector3(.29,.052,.25),P.WOOD_DARK)
+		for slot in 8:
+			products.stock(Catalog.COUNTER[tray%Catalog.COUNTER.size()],origin+Vector3(.118-slot*.031,.052,0),HALF)
 	box(fixtures,Vector3(-4.35,1.6,-2.37),Vector3(.17,1.35,2.12),P.METAL,true)
 	for i in 6:
 		box(fixtures,Vector3(-4.21,.98+i*.21,-2.37),Vector3(.14,.025,2),P.METAL_DARK)
-		for j in 18:
-			var pack := Vector3(-4.21,1.07+i*.21,-3.305+j*.11)
-			box(fixtures,pack,Vector3(.095,.15,.1),P.PAPER)
-			box(fixtures,pack+Vector3(.049,.025,0),Vector3(.006,.06,.1),PACKS[(i+floori(j/3.0))%6])
+		for j in 24:
+			var pack := Vector3(-4.176,.9925+i*.21,-3.29+j*.08)
+			products.stock(Catalog.TOBACCO[(i+floori(j/6.0))%Catalog.TOBACCO.size()],pack,HALF)
 	box(fixtures,Vector3(WIDTH*.5-.44,2.86,-.42),Vector3(.21,.17,.41),P.COAL,false,Vector3(-.42,.8,0))
 	# Crosswise gondolas leave continuous aisles to the checkout and coolers.
 	for z: float in [-1.95,-3.75]:
@@ -144,18 +146,13 @@ func _fittings() -> void:
 		for i in 4:
 			box(fixtures,Vector3(.65,.13+i*.36,z),Vector3(3.2,.085,.64),P.PLASTIC_BEIGE)
 			for side: float in [-1,1]:
-				for j in 16:
+				for j in 22:
 					var variant := i*5+j+int(side)+roundi(-z)
 					if variant%13 == 0:
 						continue
-					var base := Vector3(-.85+j*.2,.1725+i*.36,z+side*.205)
-					var style := floori(variant/3.0)%PACKS.size()
-					if i == 1 or (i == 3 and j<8):
-						_bottle(fixtures,base,PACKS[style])
-					else:
-						var h := .19+.032*(style%4)
-						box(fixtures,base+Vector3.UP*h*.5,Vector3(.173,h,.16),PACKS[style])
-						box(fixtures,base+Vector3(0,h*.64,side*.082),Vector3(.14,.054,.006),P.PAPER_AGED)
+					var base := Vector3(-.82+j*.14,.1725+i*.36,z+side*.255)
+					var shelf := Catalog.SOFT_DRINKS if i==1 else Catalog.SNACKS
+					products.stock(shelf[floori(variant/3.0)%shelf.size()],base,0.0 if side>0 else PI)
 	var back := -DEPTH+.39
 	solid(fixtures,Vector3(.9,1.07,back),Vector3(4.8,2.14,.57))
 	box(fixtures,Vector3(.9,1.07,back-.24),Vector3(4.8,2.14,.09),P.WALL_DARK)
@@ -172,7 +169,7 @@ func _fittings() -> void:
 			box(fixtures,shelf,Vector3(1.1,.03,.44),P.CHROME)
 			for j in 7:
 				if (j+row*3+i)%17 != 0:
-					_bottle(fixtures,shelf+Vector3((j-3)*.136,.015,.09),PACKS[(i+row)%6])
+					products.stock(Catalog.COOLER[(i+row)%Catalog.COOLER.size()],shelf+Vector3((j-3)*.136,.015,.09))
 		box(fixtures,Vector3(x,1.95,back+.335),Vector3(1,.055,.025),P.STORE_LIGHT,false,Vector3.ZERO,true)
 		box(fixtures,Vector3(x-.45,1,back+.37),Vector3(.035,.64,.08),P.BLACK)
 	var shelf_x := WIDTH/2-.38
@@ -184,20 +181,12 @@ func _fittings() -> void:
 		for j in 23:
 			if j == 11 or (i*7+j)%19 == 0:
 				continue
-			var style := (i+floori(j/4.0))%6
-			_bottle(fixtures,Vector3(shelf_x-.11,.2025+i*.36,-4.69+j*.14),PACKS[style],.88+.08*(style%3))
+			var style := (i+floori(j/4.0))%Catalog.BOTTLES.size()
+			products.stock(Catalog.BOTTLES[style],Vector3(shelf_x-.11,.2025+i*.36,-4.69+j*.14),-HALF)
+	products.bake()
 
 	_npc_position("Cashier",Vector3(-3.5,0,-1.8),-HALF)
 	_npc_position("CoolerCustomer",Vector3(1.5,0,back+1),0)
-
-
-func _bottle(root: StaticBody3D, base: Vector3, label: Color, scale_factor := 1.0, depth := .1) -> void:
-	var body := P.DARK_BROWN if label == P.CASE_FILE_TAN or label == P.BURGUNDY else P.GRIME_GREEN
-	var up := Vector3.UP*scale_factor
-	box(root,base+up*.1,Vector3(.1,.2,depth)*scale_factor,body)
-	box(root,base+up*.235,Vector3(.046,.07,depth*.46)*scale_factor,body)
-	box(root,base+up*.28,Vector3(.05,.02,depth*.5)*scale_factor,P.CHROME)
-	box(root,base+up*.1,Vector3(.104,.094,depth*1.05)*scale_factor,label)
 
 
 func _npc_position(id: String, pos: Vector3, yaw: float) -> void:

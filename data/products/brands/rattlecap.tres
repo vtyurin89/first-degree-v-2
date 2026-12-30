@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/products/BrandData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rattlecap"
+display_name = "Rattlecap"
+color = Color(0.7216, 0.3176, 0.1529, 1)
+accent = Color(1.0000, 0.8902, 0.6510, 1)

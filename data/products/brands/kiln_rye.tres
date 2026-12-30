@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/products/BrandData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"kiln_rye"
+display_name = "Kiln & Rye"
+color = Color(0.3412, 0.1922, 0.1647, 1)
+accent = Color(0.9373, 0.7451, 0.4863, 1)

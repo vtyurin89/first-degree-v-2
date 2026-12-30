@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/products/BrandData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"northmint"
+display_name = "Northmint"
+color = Color(0.0706, 0.2353, 0.5922, 1)
+accent = Color(1.0000, 1.0000, 1.0000, 1)

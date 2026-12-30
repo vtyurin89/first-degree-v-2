@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/products/ProductData.gd" id="1"]
+[ext_resource type="Resource" path="res://data/products/brands/lake_relay.tres" id="2"]
+[ext_resource type="Texture2D" path="res://assets/products/lake_relay_lemon.png" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"lake_relay_lemon"
+brand = ExtResource("2")
+category = "soda"
+package = "can"
+print_texture = ExtResource("3")

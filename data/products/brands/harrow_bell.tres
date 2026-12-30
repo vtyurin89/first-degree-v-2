@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/products/BrandData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"harrow_bell"
+display_name = "Harrow Bell"
+color = Color(0.1373, 0.2392, 0.1686, 1)
+accent = Color(0.9137, 0.8196, 0.5922, 1)

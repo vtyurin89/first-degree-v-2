@@ -121,10 +121,6 @@ const TEX_LOW := Color(0.66, 0.66, 0.66)
 const TEX_DEEP := Color(0.5, 0.5, 0.5)
 
 # Muted prop colors.
-const VENDING_PRODUCTS := [
-	Color("#6E4B3E"), Color("#8A7A4A"), Color("#4F6350"),
-	Color("#46586A"), Color("#6A5568"), Color("#7D7460"),
-]
 const BINDER_COLORS := [
 	Color("#6B3D3E"), Color("#8F8770"), Color("#4E5B52"),
 	Color("#3F494E"), Color("#756451"), Color("#5A6C72"),

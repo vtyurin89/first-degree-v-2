@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/products/BrandData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"trolley_jack"
+display_name = "Trolley Jack"
+color = Color(0.5765, 0.2314, 0.1451, 1)
+accent = Color(0.9137, 0.7490, 0.3137, 1)

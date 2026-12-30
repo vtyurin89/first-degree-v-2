@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/products/BrandData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fenwick_vale"
+display_name = "Fenwick Vale"
+color = Color(0.1529, 0.2118, 0.2902, 1)
+accent = Color(0.8314, 0.8078, 0.7216, 1)

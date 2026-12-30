@@ -102,7 +102,6 @@ var _mat_led_green: StandardMaterial3D
 var _mat_plate: StandardMaterial3D
 var _mat_binders: Array[StandardMaterial3D] = []
 var _mat_notes: Array[StandardMaterial3D] = []
-var _mat_products: Array[StandardMaterial3D] = []
 var _mat_one_way: ShaderMaterial
 var _finishes: Dictionary
 
@@ -300,9 +299,6 @@ func _build_materials() -> void:
 	_mat_notes.clear()
 	for color in WorldPalette.NOTE_COLORS:
 		_mat_notes.append(_make_material(color, null, 1.0, 0.95, 0.0))
-	_mat_products.clear()
-	for color in WorldPalette.VENDING_PRODUCTS:
-		_mat_products.append(_make_material(color, null, 1.0, 0.78, 0.0))
 	_mat_one_way = ShaderMaterial.new()
 	_mat_one_way.shader = load("res://shaders/one_way_glass.gdshader")
 
@@ -549,8 +545,29 @@ func _bind_model_finishes() -> void:
 	}
 	for i in _mat_binders.size():
 		_finishes["binder%d" % i] = _mat_binders[i]
-	for i in _mat_products.size():
-		_finishes["snack%d" % i] = _mat_products[i]
+
+
+func _vending_machine() -> Node3D:
+	var model := preload("res://assets/models/office/vending.glb").instantiate() as Node3D
+	# The original GLB combines all slots into one mesh. Keep the shell, coils
+	# and controls. The paper surface contains both old wrappers and shelf tags.
+	for part: MeshInstance3D in model.find_children("*","MeshInstance3D"):
+		var shell := ArrayMesh.new()
+		for i in part.mesh.get_surface_count():
+			var slot := part.mesh.surface_get_material(i).resource_name
+			if slot.begins_with("snack") or slot=="paper_aged":
+				continue
+			shell.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,part.mesh.surface_get_arrays(i))
+			shell.surface_set_material(shell.get_surface_count()-1,_finishes[slot])
+		part.mesh = shell
+	var display := preload("res://scripts/products/ProductDisplay.gd").new()
+	display.name = "VendingProducts"
+	model.add_child(display)
+	display.stock_vending()
+	model.position = Vector3(-4.6,0,7.1)
+	model.rotation.y = PI
+	add_child(model)
+	return model
 
 
 func _office_model(scene: PackedScene, pos: Vector3, yaw := 0.0, overrides := {}, parent: Node3D = self) -> Node3D:
@@ -669,7 +686,7 @@ func _build_breakroom() -> void:
 	_add_wall_sign(Vector3(-1.09, 2.12, 4.0), -PI * 0.5, "COFFEE", Vector2(0.6, 0.14), 28, 0.0038, _mat_plate, WorldPalette.SIGN_TEXT)
 
 	# Vending machine: cabinet with a lit product window, control panel and dispenser.
-	var vending := _office_model(preload("res://assets/models/office/vending.glb"), Vector3(-4.6, 0, 7.1), PI)
+	var vending := _vending_machine()
 	_add_collision_box(vending, Vector3(.9, 1.9, .6), Vector3(0, .95, 0))
 	_add_wall_sign(Vector3(-4.69, 1.94, 6.765), PI, "SNACKS", Vector2(.5, .12), 24, .0036, _mat_plate, WorldPalette.SIGN_TEXT)
 
