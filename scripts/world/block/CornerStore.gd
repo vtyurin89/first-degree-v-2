@@ -8,7 +8,8 @@ const OUTER_WALL := .08
 const ENTRY := WIDTH*.5 - 1.35
 const Catalog := preload("res://scripts/products/ProductCatalog.gd")
 const Display := preload("res://scripts/products/ProductDisplay.gd")
-const TUBE := Color("b3c6b9")
+const TUBE := Color("a4c3af")
+const SIGN_LIGHT := Color("ffbf75")
 const SHEET_METAL := Color("998e70")
 const TRIM := Color("733b32")
 const CARPET := Color("413938")
@@ -48,6 +49,7 @@ func _finishes() -> void:
 	material(P.CHROME).roughness = .38
 	material(TUBE,true).emission_energy_multiplier = .66
 	material(P.STORE_LIGHT,true).emission_energy_multiplier = .72
+	material(SIGN_LIGHT,true).emission_energy_multiplier = .85
 
 
 func _surface(texture: Texture2D) -> StandardMaterial3D:
@@ -108,7 +110,7 @@ func _fluorescent(root: StaticBody3D, x: float, z: float, worn: bool) -> void:
 		_batch(root,_tube,glass,tube,Vector3(.048,2.17,.048),Vector3.BACK*HALF)
 		for end: float in [-1,1]:
 			_rod(root,tube+Vector3.RIGHT*end*1.044,tube+Vector3.RIGHT*end*1.082,.052,P.STEEL)
-	var light := lamp(root,base-Vector3.UP*.33,TUBE.lerp(P.SODIUM,.21),.79 if worn else 1.49,4.86)
+	var light := lamp(root,base-Vector3.UP*.33,TUBE,.73 if worn else 1.42,4.56)
 	light.light_size = .21
 
 
@@ -140,8 +142,10 @@ func _front() -> void:
 	for x: float in [-3.1,0,3.1]:
 		box(front,Vector3(x,3.23,.42),Vector3(.07,.07,.83),P.STEEL)
 		box(front,Vector3(x,3.13,.79),Vector3(.32,.12,.23),P.STEEL)
-		box(front,Vector3(x,3.05,.79),Vector3(.25,.04,.16),P.SODIUM,false,Vector3.ZERO,true)
-		lamp(front,Vector3(x,2.98,.86),P.SODIUM,1.7,2.6)
+		var working: bool = x<3.0
+		box(front,Vector3(x,3.05,.79),Vector3(.25,.04,.16),SIGN_LIGHT if working else P.METAL, false,Vector3.ZERO,working)
+		if working:
+			spot(front,Vector3(x,3.01,.79),Vector3(x,2.79,.17),SIGN_LIGHT,.92 if x==0 else .36,1.85,68)
 	box(front, Vector3(-1.4,2,.09), Vector3(1.92,.39,.08), P.COAL)
 	sign_label(front,Vector3(-1.4,2,.14),"OPEN 24 HOURS",.2,P.SODIUM)
 	for i in 2:
@@ -161,8 +165,11 @@ func _front() -> void:
 			box(front,base+Vector3(0,.09,0),Vector3(.053,.182,.253),P.PAPER_SHADE)
 			for line in range(-3,4):
 				box(front,base+Vector3(line*.008,.083,-.128),Vector3(.004,.036,.003),P.COAL)
-	box(front,Vector3(0,2.4,.72),Vector3(WIDTH-.9,.072,.11),P.STORE_LIGHT,false,Vector3.ZERO,true)
-	lamp(front,Vector3(.4,2.23,.84),P.SODIUM,2.15,5.3)
+	box(front,Vector3(0,2.4,.72),Vector3(WIDTH-.9,.072,.11),TUBE,false,Vector3.ZERO,true)
+	# A short, cool wash from the display stops before the alley mouth.
+	for x: float in [-2.18,1.36]:
+		var spill := spot(front,Vector3(x,2.17,.16),Vector3(x,0,1.66),TUBE,1.21,4.68,52)
+		spill.light_cull_mask = 1
 	# Swing out to the pavement to leave the cross-aisle clear at the checkout.
 	var door := doorway(front,"block:shop",Vector3(ENTRY,0,0),Callable(),_store_leaf())
 	door.rotation.y = 0

@@ -139,6 +139,23 @@ func lamp(root: Node3D, pos: Vector3, color: Color, energy: float, reach: float,
 	return light
 
 
+func spot(root: Node3D, source: Vector3, target: Vector3, tint: Color, energy: float, reach: float, angle: float) -> SpotLight3D:
+	var light := SpotLight3D.new()
+	var direction := source.direction_to(target)
+	light.transform = Transform3D(Basis.looking_at(direction,Vector3.BACK if absf(direction.y)>.99 else Vector3.UP),source)
+	light.light_color = tint
+	light.light_energy = energy
+	light.spot_range = reach
+	light.spot_angle = angle
+	light.spot_attenuation = 1.15
+	light.spot_angle_attenuation = .65
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 39
+	light.distance_fade_length = 12
+	root.add_child(light)
+	return light
+
+
 func sign_label(root: Node3D, pos: Vector3, title: String, height: float, color := P.COLD_WHITE, yaw := 0.0) -> void:
 	var label := Label3D.new()
 	label.position = pos

@@ -432,7 +432,8 @@ func _entrance() -> void:
 	var entry := zone("Entry")
 	box(entry,Vector3(0,2.74,.47),Vector3(2.98,.18,1.18),P.CONCRETE)
 	box(entry,Vector3(0,2.58,.55),Vector3(.45,.13,.23),P.SODIUM,false,Vector3.ZERO,true)
-	lamp(entry,Vector3(0,2.35,.68),P.SODIUM,1.35,4.6,true)
+	var porch := spot(entry,Vector3(0,2.41,.68),Vector3(0,.4,.38),P.SODIUM,1.18,3.76,56)
+	porch.shadow_enabled = true
 	doorway(entry,"block:entrance",Vector3.ZERO,Callable(),_entrance_leaf())
 	for side: float in [-1,1]:
 		_casing(entry,Vector3.ZERO,.14*side,DOOR_W*.5+.05)

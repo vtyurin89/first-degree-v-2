@@ -17,6 +17,8 @@ const COURT := Vector2(12,10)
 const HOUSE := Vector3(-3.25,0,-END-COURT.y)
 const CROSSING := -6.9
 const STREET_LAMPS := [-17,-9,4,16]
+const DEAD_LAMPS := [-9,16]
+const SODIUM_LIGHT := Color("ff9c46")
 const BACKDROP := STREET*.5 + 44.0
 const SPAWNS := {
 	"bus_stop": Vector3(STOP,.035,FAR-1.7),
@@ -84,7 +86,7 @@ func _legacy_stairs(local: Vector3) -> Vector3:
 # Group glass across facades by lamp colour. The station shader reads blind
 # position and lighting state from each MultiMesh instance.
 var _windows := {}
-const WINDOW_LAMPS := [Color("ffc688"),Color("d7ad85"),Color("8295a4")]
+const WINDOW_LAMPS := [Color("c68a51"),Color("b09272"),Color("617783")]
 
 
 func _ready() -> void:
@@ -110,6 +112,8 @@ func _ready() -> void:
 	home.position = HOUSE
 	home.apartment_requested.connect(_apartment)
 	add_child(home)
+	_isolate_lighting(store,"Storefront",2)
+	_isolate_lighting(home,"Entry",4)
 	bake()
 	for id in SPAWNS:
 		var marker := Marker3D.new()
@@ -120,6 +124,17 @@ func _ready() -> void:
 	player.rotation.y = 0.0
 	_hud()
 	SaveManager.load_completed.connect(_check_spawn)
+
+
+func _isolate_lighting(interior: Node3D, exterior: String, layer: int) -> void:
+	# Unshadowed indoor lights must not reach the alley through solid walls.
+	var entrance := interior.get_node(exterior)
+	for mesh: GeometryInstance3D in interior.find_children("*","GeometryInstance3D",true,false):
+		if not entrance.is_ancestor_of(mesh):
+			mesh.layers = layer
+	for light: Light3D in interior.find_children("*","Light3D",true,false):
+		if not entrance.is_ancestor_of(light):
+			light.light_cull_mask = layer
 
 
 func _process(_delta: float) -> void:
@@ -152,11 +167,19 @@ func _apartment(id: String) -> void:
 
 func _exterior_finishes() -> void:
 	var env: Environment = $WorldEnvironment.environment
+	# Keep the apartment scene's own night exposure and sky independent.
+	env.ambient_light_color = Color("607599")
+	env.ambient_light_energy = .115
+	env.tonemap_exposure = .94
+	env.fog_light_color = Color("354b65")
+	env.fog_light_energy = .18
+	env.fog_density = .012
+	env.fog_sky_affect = .05
 	var clouds := ShaderMaterial.new()
 	clouds.shader = preload("res://shaders/yard_sky.gdshader")
-	clouds.set_shader_parameter("horizon",P.NIGHT_HAZE.lerp(P.OLD_BRICK,.32))
-	clouds.set_shader_parameter("zenith",P.NIGHT_SKY)
-	clouds.set_shader_parameter("cloud_light",P.NIGHT_HAZE)
+	clouds.set_shader_parameter("horizon",Color("202937"))
+	clouds.set_shader_parameter("zenith",Color("060b13"))
+	clouds.set_shader_parameter("cloud_light",Color("1a293e"))
 	env.sky = Sky.new()
 	env.sky.sky_material = clouds
 	env.background_mode = Environment.BG_SKY
@@ -210,7 +233,7 @@ func _exterior_finishes() -> void:
 		finish.albedo_texture = grit
 		finish.albedo_color = color.lightened(.035)
 		finish.roughness_texture = damp
-		finish.roughness = .64 if color == P.ASPHALT else .91
+		finish.roughness = .53 if color == P.ASPHALT else .91
 		finish.uv1_triplanar = true
 		finish.uv1_world_triplanar = true
 		finish.uv1_scale = Vector3.ONE*.32
@@ -265,8 +288,15 @@ func _street() -> void:
 			_batch(lights,_round,material(P.METAL_LIGHT),foot+Vector3(0,y,-direction*.076),Vector3.ONE*.016,Vector3.ZERO)
 		var source := foot+Vector3(0,5.17,direction*1.38)
 		_batch(lights,_round,material(P.METAL_DARK),source,Vector3(.48,.285,.88),Vector3.ZERO)
-		_batch(lights,_round,material(P.SODIUM,true),source-Vector3.UP*.105,Vector3(.39,.154,.68),Vector3.ZERO)
-		lamp(lights,source-Vector3.UP*.2,P.SODIUM,5.6,10.6)
+		var working: bool = STREET_LAMPS[i] not in DEAD_LAMPS
+		var lens := material(SODIUM_LIGHT,true) if working else material(P.STEEL)
+		_batch(lights,_round,lens,source-Vector3.UP*.105,Vector3(.39,.154,.68),Vector3.ZERO)
+		if working:
+			var pool := spot(lights,source-Vector3.UP*.21,foot+Vector3.BACK*direction*.61,SODIUM_LIGHT,7.8,7.95,43)
+			pool.shadow_enabled = true
+			pool.distance_fade_shadow = 18
+			pool.light_size = .09
+			pool.light_cull_mask = 1
 	for side in [-1,1]:
 		var end := zone("WestWorks" if side<0 else "EastWorks",Vector3(side*STREET*.5,0,0))
 		solid(end,Vector3(0,1.9,FAR*.5),Vector3(.65,4.2,FAR+.4))
@@ -421,7 +451,7 @@ func _window(root: StaticBody3D, center: Vector3, key: int, brick: Color) -> voi
 	var lintel := P.CONCRETE if brick == P.DARK_BRICK else brick
 	box(root,center+Vector3(0,.91,.115),Vector3(1.43,.14,.115),lintel)
 
-	var lit := posmod(key,100)<19
+	var lit := posmod(key,100)<7
 	var tone := posmod(key>>10,5)
 	var tint: Color = WINDOW_LAMPS[tone if lit and tone<WINDOW_LAMPS.size() else 0]
 	var style := posmod(key>>16,5)
@@ -446,8 +476,8 @@ func _bake_windows() -> void:
 			batch.set_instance_custom_data(i,panes[i][1])
 		var mat := ShaderMaterial.new()
 		mat.shader = preload("res://shaders/yard_window.gdshader")
-		mat.set_shader_parameter("glass",P.STEEL)
-		mat.set_shader_parameter("fabric",P.CURTAIN_BLIND)
+		mat.set_shader_parameter("glass",P.WINDOW_NIGHT)
+		mat.set_shader_parameter("fabric",P.METAL_LIGHT)
 		mat.set_shader_parameter("lamp",tint)
 		mat.set_shader_parameter("evening",true)
 		var group := MultiMeshInstance3D.new()
@@ -498,6 +528,10 @@ func _fire_escape(root: StaticBody3D, x: float, top_level := 2) -> void:
 
 func _shelter() -> void:
 	var root := zone("BusShelter",Vector3(STOP,0,FAR-.16),PI)
+	var strip := Vector3(-.75,2.26,.81)
+	box(root,strip,Vector3(1.28,.065,.103),P.METAL_DARK)
+	box(root,strip-Vector3.UP*.038,Vector3(1.16,.021,.072),Color("657877"),false,Vector3.ZERO,true)
+	spot(root,strip-Vector3.UP*.07,Vector3(-.7,0,1.35),Color("97adb7"),.66,3.55,55)
 	for side in [-1,1]:
 		for z in [0,1.12]:
 			box(root,Vector3(1.93*side,1.19,z),Vector3(.075,2.38,.075),P.METAL,true)
@@ -701,7 +735,7 @@ func _court_path(ground: StaticBody3D) -> void:
 
 
 func _car_shadow() -> StandardMaterial3D:
-	# Street lamps do not cast dynamic shadows. Fade the contact patch into the road.
+	# Keep ground contact visible beyond the dynamic shadow range.
 	var mask := Image.create(64,128,false,Image.FORMAT_RGBA8)
 	for y in 128:
 		for x in 64:
@@ -786,4 +820,5 @@ func _street_details() -> void:
 	_rod(street,pendant,pendant+Vector3.UP*.29,.043,P.STEEL)
 	_batch(street,_round,material(P.METAL_DARK),pendant,Vector3(.51,.22,.51),Vector3.ZERO)
 	_batch(street,_round,material(P.STAIR_BULB,true),pendant-Vector3.UP*.1,Vector3(.31,.21,.31),Vector3.ZERO)
-	lamp(street,pendant-Vector3.UP*.26,P.STAIR_BULB,1.15,6)
+	var yard := spot(street,pendant-Vector3.UP*.26,Vector3(.23,0,-END-3.8),Color("e7ac6a"),2.35,6.15,41)
+	yard.light_cull_mask = 1
