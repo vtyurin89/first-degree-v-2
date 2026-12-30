@@ -132,8 +132,10 @@ func _shaft() -> void:
 	box(shaft,Vector3(0,h-.1,-(BACK+HEAD)*.5),Vector3(HALF_WIDTH*2,.2,BACK-HEAD),P.CONCRETE,true)
 	# A continuous guard between runs, with an open view through the balusters.
 	solid(shaft,Vector3(0,h*.5,-HEAD-RUN*.5),Vector3(GAP,h,RUN))
-	box(shaft,Vector3(AXIS,1.32,-HEAD-.1),Vector3(FLIGHT,2.64,.2),P.WALL_LOWER,true)
-	closed_door(shaft, Vector3(AXIS,0,-HEAD),0,P.GRIME_GREEN)
+	# Continue the hall floor beneath both runs up to the solid half-landing.
+	box(shaft,Vector3(0,-.1,-HEAD-RUN*.5),Vector3(HALF_WIDTH*2,.2,RUN),P.FLOOR_TILE,true)
+	var base_height := FLOOR*.5-.2
+	box(shaft,Vector3(0,base_height*.5,-TURN-LANDING*.5),Vector3(HALF_WIDTH*2,base_height,LANDING),P.CONCRETE,true)
 
 
 func _guard(root: StaticBody3D, x: float, z: float, span: float) -> void:

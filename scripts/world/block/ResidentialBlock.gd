@@ -207,12 +207,7 @@ func _street() -> void:
 		lamp(lights,source-Vector3.UP*.2,P.SODIUM,5.6,10.6)
 	for side in [-1,1]:
 		var end := zone("WestWorks" if side<0 else "EastWorks",Vector3(side*STREET*.5,0,0))
-		for i in 6:
-			var pos := Vector3(0,.45,(i+.5)*FAR/6)
-			box(end,pos,Vector3(.65,.92,FAR/6-.04),P.CONCRETE,true)
-			box(end,pos+Vector3.UP*.48,Vector3(.4,.13,FAR/6-.06),P.CARDBOARD)
-			if i%2==0:
-				box(end,pos+Vector3.UP*.65,Vector3(.13,.21,.13),P.SODIUM,false,Vector3.ZERO,true)
+		solid(end,Vector3(0,1.9,FAR*.5),Vector3(.65,4.2,FAR+.4))
 		box(end,Vector3(18*side,4,FAR*.5),Vector3(6,1.25,FAR),P.STEEL)
 		for z in [WALK,FAR-WALK]:
 			box(end,Vector3(18*side,1.8,z),Vector3(3,3.8,1.3),P.CONCRETE)
@@ -270,31 +265,41 @@ func _facade(id: String, pos: Vector3, yaw: float, w: float, floors: int, brick:
 
 
 func _fire_escape(root: StaticBody3D, x: float, top_level := 2) -> void:
+	# Continuous window-side walkways connect successive flights in the outer bay.
+	var rise := 3.15
+	var slope := Vector3(0,0,atan2(rise,3.0))
 	for level in range(1,top_level+1):
-		var base := Vector3(x,level*3.15+.46,.84)
-		# Two side landings leave the stairwell open between alternating flights.
+		var base := Vector3(x,level*rise+.46,0)
+		box(root,base+Vector3(0,0,.44),Vector3(4.6,.12,.88),P.METAL_DARK)
+		box(root,base+Vector3(0,-.09,.85),Vector3(4.6,.13,.07),P.STEEL)
 		for side: float in [-1,1]:
-			box(root,base+Vector3(side*1.86,0,0),Vector3(.72,.11,1.68),P.METAL_DARK)
-			box(root,base+Vector3(side*2.18,1,0),Vector3(.06,.07,1.68),P.METAL_DARK)
-			for i in 6:
-				box(root,base+Vector3(side*2.18,.5,(i-2.5)*.32),Vector3(.035,1,.035),P.METAL_DARK)
-		var direction := 1.0 if level%2 else -1.0
-		if level == 1 or level == top_level:
-			box(root,base+Vector3(0,0,.41*direction),Vector3(3,.11,.82),P.METAL_DARK)
-			box(root,base+Vector3(0,1,.81),Vector3(4.4,.07,.07),P.METAL_DARK)
-			for i in 15:
-				box(root,base+Vector3((i-7)*.29,.5,.81),Vector3(.035,1,.035),P.METAL_DARK)
+			var landing := base+Vector3(side*1.9,0,1.3)
+			box(root,landing,Vector3(.8,.12,.84),P.METAL_DARK)
+			box(root,landing+Vector3(0,1,.4),Vector3(.8,.06,.06),P.METAL_DARK)
+			for i in 4:
+				box(root,landing+Vector3((i-1.5)*.23,.5,.4),Vector3(.04,1,.04),P.METAL_DARK)
+			var end := base+Vector3(side*2.27,0,.86)
+			box(root,end+Vector3.UP,Vector3(.06,.06,1.72),P.METAL_DARK)
+			for i in 7:
+				box(root,end+Vector3(0,.5,(i-3)*.27),Vector3(.04,1,.04),P.METAL_DARK)
+			box(root,landing+Vector3(0,-.52,-.46),Vector3(.075,.08,1.91),P.STEEL,false,Vector3(-.48,0,0))
+		if level == 1:
+			box(root,base+Vector3(0,0,1.3),Vector3(3,.12,.84),P.METAL_DARK)
+		# Guard the open edge at the foot and the stairwell on higher floors.
+		var rail_z := 1.7 if level == 1 else .85
+		box(root,base+Vector3(0,1,rail_z),Vector3(3,.06,.06),P.METAL_DARK)
+		for i in 13:
+			box(root,base+Vector3((i-6)*.245,.5,rail_z),Vector3(.04,1,.04),P.METAL_DARK)
 		if level == top_level:
 			continue
-		base.z -= .41*direction
-		for i in range(1,15):
-			box(root,base+Vector3(direction*(i-7.5)*.2,i*.21,0),Vector3(.24,.07,.78),P.STEEL)
-		var slope := Vector3(0,0,direction*atan2(3.15,3.0))
-		for z: float in [-.37,.37]:
-			box(root,base+Vector3(0,1.46,z),Vector3(4.35,.1,.05),P.METAL_DARK,false,slope)
-		box(root,base+Vector3(0,2.48,.37),Vector3(4.35,.06,.06),P.METAL_DARK,false,slope)
-		for i in [1,7,14]:
-			box(root,base+Vector3(direction*(i-7.5)*.2,i*.21+.45,.37),Vector3(.045,.93,.045),P.METAL_DARK)
+		for i in 15:
+			var step := base+Vector3((i-7)*.2,(i+.5)*rise/15,1.3)
+			box(root,step,Vector3(.21,.055,.8),P.STEEL)
+			box(root,step+Vector3(0,.5,.4),Vector3(.035,1,.035),P.METAL_DARK)
+		var mid := base+Vector3(0,rise*.5,1.3)
+		for z: float in [-.39,.39]:
+			box(root,mid+Vector3(0,-.08,z),Vector3(4.35,.13,.055),P.METAL_DARK,false,slope)
+		box(root,mid+Vector3(0,1,.4),Vector3(4.43,.06,.06),P.METAL_DARK,false,slope)
 
 
 func _shelter() -> void:
@@ -326,7 +331,8 @@ func _alley() -> void:
 	for side: float in [-1,1]:
 		var wall := zone("PassageWall",Vector3(side*half,0,-END*.5),-side*HALF)
 		var h := Store.HEIGHT if side < 0 else 9.45
-		box(wall,Vector3(0,h*.5,-.08),Vector3(END,h,.16),P.DARK_BRICK,true)
+		var depth := Store.OUTER_WALL if side < 0 else .16
+		box(wall,Vector3(0,h*.5,-depth*.5),Vector3(END,h,depth),P.DARK_BRICK,true)
 		box(wall,Vector3(0,.23,.025),Vector3(END,.46,.05),P.CONCRETE)
 		box(wall,Vector3(0,h,.02),Vector3(END,.15,.23),P.WALL_TRIM)
 	# Close the back of the shop facing the courtyard.

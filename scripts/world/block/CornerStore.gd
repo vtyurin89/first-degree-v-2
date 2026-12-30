@@ -4,6 +4,7 @@ const TITLE := "MILLER'S"
 const WIDTH := 9.2
 const DEPTH := 7.3
 const HEIGHT := 3.15
+const OUTER_WALL := .08
 const ENTRY := WIDTH*.5 - 1.35
 
 
@@ -26,9 +27,9 @@ func _front() -> void:
 		for i in ceili(w / .4):
 			box(front, Vector3(jamb + side*i*.4,1.48,.04), Vector3(.022,1.92,.03), P.METAL_DARK)
 		box(front, Vector3(x,1.1,.05), Vector3(w,.04,.04), P.METAL_DARK)
-		box(front, Vector3(edge-side*.08,1.24,0), Vector3(.16,2.48,.24), P.METAL_DARK)
+		box(front, Vector3(edge-side*.08,1.24,0), Vector3(.18,2.48,.24), P.METAL_DARK)
 	box(front, Vector3(ENTRY,2.3,0), Vector3(DOOR_W,.3,.12), P.METAL_DARK,true)
-	box(front, Vector3(0,(HEIGHT+2.44)*.5,0), Vector3(WIDTH,HEIGHT-2.44,.34), P.PAPER_AGED,true)
+	box(front, Vector3(0,(HEIGHT+2.44)*.5,0), Vector3(WIDTH+.02,HEIGHT-2.44,.34), P.PAPER_AGED,true)
 	box(front, Vector3(0,HEIGHT,.14), Vector3(WIDTH+.14,.09,.5), P.METAL_DARK)
 	sign_label(front, Vector3(0,2.81,.181), TITLE, .58, P.COAL)
 	for i in 31:
@@ -81,8 +82,11 @@ func _sales_floor() -> void:
 	box(hall,Vector3(0,-.12,-DEPTH*.5),Vector3(WIDTH,.24,DEPTH),P.COLD_GREY,true)
 	box(hall,Vector3(0,HEIGHT+.08,-DEPTH*.5),Vector3(WIDTH,.16,DEPTH),P.WALL_MAIN,true)
 	for side in [-1,1]:
-		box(hall,Vector3(side*(WIDTH*.5-.08),HEIGHT*.5,-DEPTH*.5),Vector3(.16,HEIGHT,DEPTH),P.WALL_LOWER,true)
-	box(hall,Vector3(0,HEIGHT*.5,-DEPTH),Vector3(WIDTH,HEIGHT,.2),P.WALL_MAIN,true)
+		# The alley supplies the brick outer half of the right wall.
+		var depth := .16 - OUTER_WALL if side > 0 else .16
+		var x: float = side*(WIDTH*.5-.16+depth*.5)
+		box(hall,Vector3(x,HEIGHT*.5,-DEPTH*.5),Vector3(depth,HEIGHT,DEPTH),P.WALL_LOWER,true)
+	box(hall,Vector3(-OUTER_WALL*.5,HEIGHT*.5,-DEPTH),Vector3(WIDTH-OUTER_WALL,HEIGHT,.2),P.WALL_MAIN,true)
 	var service := zone("Stockroom",Vector3(-WIDTH*.5,0,-DEPTH))
 	box(service,Vector3(1,1.5,1.5),Vector3(2,3,.15),P.WALL_DARK,true)
 	box(service,Vector3(2,1.5,.75),Vector3(.15,3,1.5),P.WALL_DARK,true)
