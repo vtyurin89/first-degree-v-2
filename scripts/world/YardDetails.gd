@@ -2,6 +2,8 @@ extends Node3D
 
 var _bark := StandardMaterial3D.new()
 var _dry := StandardMaterial3D.new()
+const AUTUMN := [Color("99451c"),Color("ac6718"),Color("81331d"),Color("826426"),Color("a45318")]
+var _maple: ArrayMesh
 
 
 func set_evening(evening: bool) -> void:
@@ -77,53 +79,136 @@ func _autumn_ground() -> void:
 	_leaf_batch(leaves,rng)
 
 
+# The walkable block uses a spreading crown and individual folded maple leaves.
 func add_autumn_tree(base: Vector3, height: float, tree_seed: int) -> void:
-	_bark.albedo_color = WorldPalette.DARK_BROWN
 	var rng := RandomNumberGenerator.new()
 	rng.seed = tree_seed
-	var limbs := _tree(base,height,tree_seed,_bark)
+	if not _maple:
+		_maple = _maple_leaf()
+		var noise := FastNoiseLite.new()
+		noise.seed = 273
+		noise.frequency = .085
+		var bark := noise.get_seamless_image(128,128)
+		bark.adjust_bcs(1.35,.64,1)
+		bark.generate_mipmaps()
+		_bark.albedo_texture = ImageTexture.create_from_image(bark)
+		_bark.uv1_scale = Vector3(1.8,.35,1)
+		_bark.albedo_color = Color("5a4532")
+		_bark.roughness = .94
+	var limbs: Array[Transform3D] = []
 	var leaves: Array[Transform3D] = []
-	for limb in limbs:
-		# Retain patches of foliage only at the ends of fine branches.
-		if limb.basis.x.length() > .006 or rng.randf() < .35:
+	var trunk := base
+	var phase := rng.randf_range(0,TAU)
+	var fullness := rng.randf_range(.47,.79)
+	for i in 11:
+		var tip := trunk+Vector3(rng.randf_range(-.092,.092),height/11,rng.randf_range(-.054,.054))
+		limbs.append(_segment(trunk,tip,lerpf(.145,.018,i/10.0)))
+		if i>=3:
+			for fork in 3:
+				phase += 2.4
+				var reach := height*.16*(1.0-.072*(i-3))*rng.randf_range(.78,1.08)
+				var axis := Vector3(cos(phase),rng.randf_range(.49,1.12),sin(phase))
+				var start := trunk.lerp(tip,fork/3.0)
+				var density := fullness if rng.randf()>.22 else .08
+				_maple_branch(limbs,leaves,start,axis.normalized(),reach,3,density,rng)
+		trunk = tip
+	for i in 6:
+		var angle := i*TAU/6+phase
+		var root := base+Vector3(cos(angle)*.29,.028,sin(angle)*.29)
+		limbs.append(_segment(base+Vector3.UP*.23,root,.057))
+	_batch(limbs,_bark,.68,false)
+	# Ground litter rests on the pavement, outside the raised tree surround.
+	for i in 155:
+		var x := clampf(rng.randfn(0,1.12),-2.3,2.3)
+		var z := rng.randf_range(-.51,.51)
+		if absf(x)<.59:
 			continue
-		for i in 4:
-			var center := limb.origin + Vector3(rng.randf_range(-.18,.18),rng.randf_range(-.12,.12),rng.randf_range(-.14,.14))
-			var turn := Basis.from_euler(Vector3(rng.randf_range(-1,1),rng.randf_range(0,TAU),rng.randf_range(-1,1)))
-			leaves.append(Transform3D(turn.scaled_local(Vector3(.14,.044,.23)),center))
-	for i in 90:
-		var offset := Vector3(rng.randfn(0,1.16),.014,rng.randfn(0,.46))
-		if absf(offset.z) < .56:
-			var turn := Basis(Vector3.UP,rng.randf_range(0,TAU))
-			leaves.append(Transform3D(turn.scaled_local(Vector3(.047,.008,.083)),base+offset))
-	_leaf_batch(leaves,rng,true)
+		var size := rng.randf_range(.045,.084)
+		var turn := Basis(Vector3.UP,rng.randf_range(0,TAU)).scaled_local(Vector3(size,.014,size))
+		leaves.append(Transform3D(turn,base+Vector3(x,.008+rng.randf()*.005,z)))
+	_leaf_batch(leaves,rng,_maple,AUTUMN[tree_seed%AUTUMN.size()])
 
 
-func _leaf_batch(leaves: Array[Transform3D], rng: RandomNumberGenerator, golden := false) -> void:
-	var leaf := SphereMesh.new()
-	leaf.radius = 1.0
-	leaf.height = 2.0
-	leaf.radial_segments = 5
-	leaf.rings = 1
+func _maple_branch(limbs: Array[Transform3D], leaves: Array[Transform3D], start: Vector3, axis: Vector3, length: float, depth: int, density: float, rng: RandomNumberGenerator) -> void:
+	var tip := start+axis*Vector3(1,.95,.61)*length
+	limbs.append(_segment(start,tip,length*(.021+.01*depth)))
+	if depth>0:
+		for sign_value: float in [-1,1]:
+			var fork := axis.rotated(Vector3.UP,sign_value*rng.randf_range(.4,1.09))
+			fork.y = clampf(fork.y+rng.randf_range(-.34,.19),.06,.96)
+			_maple_branch(limbs,leaves,tip,fork.normalized(),length*rng.randf_range(.59,.81),depth-1,density,rng)
+	if depth>1 or rng.randf()>density:
+		return
+	for i in 6:
+		var turn := Basis(Vector3.UP,rng.randf_range(0,TAU))*Basis(Vector3.RIGHT,rng.randf_range(.31,1.38))
+		var size := rng.randf_range(.061,.105)
+		var center := start.lerp(tip,rng.randf())+turn.z*size*.83
+		leaves.append(Transform3D(turn.scaled_local(Vector3.ONE*size),center))
 
-	_dry.vertex_color_use_as_albedo = true
-	_dry.roughness = 0.95
-	leaf.material = _dry
+
+func _maple_leaf() -> ArrayMesh:
+	var blade := SurfaceTool.new()
+	blade.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var outline := [Vector2(0,-.66),Vector2(.42,-.39),Vector2(.85,-.43),Vector2(.64,-.07),
+		Vector2(1,.41),Vector2(.5,.34),Vector2(.32,.21),Vector2(.34,.68),Vector2(.19,.62),Vector2(0,1.1)]
+	var far_indices := PackedInt32Array()
+	for side: float in [-1,1]:
+		var start := 0 if side>0 else outline.size()+1
+		blade.set_normal(Vector3.UP)
+		blade.add_vertex(Vector3(0,.11,-.21))
+		for point: Vector2 in outline:
+			blade.set_normal(Vector3(.28*side*point.x,1,-.07).normalized())
+			blade.add_vertex(Vector3(side*point.x,-.14*point.x+.07*point.y,point.y))
+		for i in outline.size()-1:
+			blade.add_index(start)
+			blade.add_index(start+i+(1 if side>0 else 2))
+			blade.add_index(start+i+(2 if side>0 else 1))
+		# Far silhouette keeps the main lobes but drops the fine serrations.
+		var silhouette := [1,3,5,10] if side>0 else [10,5,3,1]
+		for i in silhouette.size()-1:
+			far_indices.append_array(PackedInt32Array([start,start+silhouette[i],start+silhouette[i+1]]))
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,blade.commit_to_arrays(),[],{.016:far_indices})
+	var mat := StandardMaterial3D.new()
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = .98
+	mesh.surface_set_material(0,mat)
+	return mesh
+
+
+func _leaf_batch(leaves: Array[Transform3D], rng: RandomNumberGenerator, maple: ArrayMesh = null, tone := Color.WHITE) -> void:
 	var litter := MultiMesh.new()
 	litter.transform_format = MultiMesh.TRANSFORM_3D
 	litter.use_colors = true
-	litter.mesh = leaf
+	if maple:
+		litter.mesh = maple
+	else:
+		var leaf := SphereMesh.new()
+		leaf.radius = 1.0
+		leaf.height = 2.0
+		leaf.radial_segments = 5
+		leaf.rings = 1
+		_dry.vertex_color_use_as_albedo = true
+		_dry.roughness = .95
+		leaf.material = _dry
+		litter.mesh = leaf
 	litter.instance_count = leaves.size()
 	for i in leaves.size():
 		litter.set_instance_transform(i, leaves[i])
-		var color := WorldPalette.OLD_BRICK.lerp(WorldPalette.STAIR_BULB, rng.randf_range(0.05, 0.68))
-		if golden:
-			color = WorldPalette.OLD_BRICK.lerp(WorldPalette.SODIUM,rng.randf_range(.24,.98))
-		litter.set_instance_color(i, color)
+		var color: Color
+		if maple:
+			var shade := tone.lerp(AUTUMN[rng.randi_range(0,AUTUMN.size()-1)],rng.randf_range(.1,.58))
+			# MultiMesh colors go straight to the linear lighting pass.
+			color = shade.darkened(rng.randf_range(-.12,.29)).srgb_to_linear()
+		else:
+			color = WorldPalette.OLD_BRICK.lerp(WorldPalette.STAIR_BULB,rng.randf_range(.05,.68))
+		litter.set_instance_color(i,color)
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = litter
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(instance)
+
 
 
 func _tree(base: Vector3, height: float, tree_seed: int, bark: Material) -> Array[Transform3D]:
@@ -162,8 +247,10 @@ func _segment(a: Vector3, b: Vector3, radius: float) -> Transform3D:
 	return Transform3D(basis, (a + b) * 0.5)
 
 
-func _batch(parts: Array[Transform3D], finish: Material, taper: float) -> void:
+func _batch(parts: Array[Transform3D], finish: Material, taper: float, capped := true) -> void:
 	var tube := CylinderMesh.new()
+	tube.cap_top = capped
+	tube.cap_bottom = capped
 	tube.radial_segments = 6
 	tube.rings = 0
 	tube.height = 1.0

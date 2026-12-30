@@ -700,15 +700,61 @@ func _court_path(ground: StaticBody3D) -> void:
 			box(ground,Vector3(center.x,.03,center.y+side*bed.size.y*.5),Vector3(bed.size.x,.06,.08),P.WALL_TRIM)
 
 
+func _car_shadow() -> StandardMaterial3D:
+	# Street lamps do not cast dynamic shadows. Fade the contact patch into the road.
+	var mask := Image.create(64,128,false,Image.FORMAT_RGBA8)
+	for y in 128:
+		for x in 64:
+			var dx := maxf(absf(x-31.5)-17,0)/14
+			var dz := maxf(absf(y-63.5)-45,0)/18
+			mask.set_pixel(x,y,Color(0,0,0,.76*(1-smoothstep(.05,1,dx*dx+dz*dz))))
+	mask.generate_mipmaps()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(mask)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return mat
+
+
+func _parked_car(street: StaticBody3D, side: float, shadow: Material) -> void:
+	var car := preload("res://assets/models/block/street_sedan.glb").instantiate() as Node3D
+	car.position = Vector3(side*13.6,-.12,WALK+1.18)
+	car.rotation.y = -side*HALF
+	street.add_child(car)
+	var body := car.get_node("StreetSedan") as MeshInstance3D
+	for i in body.mesh.get_surface_count():
+		var original := body.mesh.surface_get_material(i) as StandardMaterial3D
+		if original.resource_name == "paint":
+			var enamel := original.duplicate() as StandardMaterial3D
+			enamel.albedo_color = P.BURGUNDY if side<0 else P.FLAG_NAVY
+			enamel.clearcoat_enabled = true
+			enamel.clearcoat = .46
+			enamel.clearcoat_roughness = .23
+			body.set_surface_override_material(i,enamel)
+		elif original.resource_name == "glass":
+			var glass := original.duplicate() as StandardMaterial3D
+			glass.rim_enabled = true
+			glass.rim = .23
+			glass.rim_tint = .65
+			body.set_surface_override_material(i,glass)
+	var plate := "JKP 728" if side<0 else "GRD 513"
+	sign_label(car,Vector3(0,.425,2.311),plate,.071,P.COAL)
+	sign_label(car,Vector3(0,.663,-2.264),plate,.071,P.COAL,PI)
+	var patch := MeshInstance3D.new()
+	patch.mesh = PlaneMesh.new()
+	patch.scale = Vector3(1.13,1,2.62)
+	patch.position.y = .004
+	patch.material_override = shadow
+	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	car.add_child(patch)
+	solid(street,car.position+Vector3.UP*.64,Vector3(4.58,1.28,1.77))
+
+
 func _street_details() -> void:
 	var street := zone("StreetDetails")
+	var shadow := _car_shadow()
 	for side: float in [-1,1]:
-		var car := preload("res://scripts/world/ParkedSedan.gd").new()
-		car.position = Vector3(side*13.6,-.12,WALK+1.18)
-		car.rotation.y = -side*HALF
-		street.add_child(car)
-		car.build(P.BURGUNDY if side < 0 else P.FLAG_NAVY, side < 0)
-		solid(street,car.position+Vector3.UP*.64,Vector3(4.5,1.28,1.75))
+		_parked_car(street,side,shadow)
 	var trees := preload("res://scripts/world/YardDetails.gd").new()
 	add_child(trees)
 	var sites: Array[Vector3] = [
