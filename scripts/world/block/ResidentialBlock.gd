@@ -11,14 +11,14 @@ const PASSAGE := 3.0
 const SHOP := -(PASSAGE + Store.WIDTH)*.5
 const END := 8.0
 const COURT := Vector2(12,10)
-const HOUSE := Vector3(0,0,-END-COURT.y)
-const CROSSING := SHOP - 1.6
+const HOUSE := Vector3(-3.25,0,-END-COURT.y)
+const CROSSING := -6.9
 const STREET_LAMPS := [-17,-9,4,16]
 const BACKDROP := STREET*.5 + 44.0
 const SPAWNS := {
 	"bus_stop": Vector3(STOP,.035,FAR-1.7),
 	"storefront": Vector3(SHOP+Store.ENTRY,.035,1.6),
-	"apartment": HOUSE+Vector3(House.APARTMENT_X,(House.STOREYS-1)*House.FLOOR+.035,-House.VEST-1.3),
+	"apartment": HOUSE+Vector3(House.APARTMENT_X,(House.STOREYS-1)*House.FLOOR+.035,-House.HALL_AXIS),
 }
 
 
@@ -26,18 +26,41 @@ const SPAWNS := {
 # Street furniture moved across the road. Use the shelter for old street saves.
 func migrate_position(saved: Vector3, version: int) -> Vector3:
 	const OLD_HOUSE := Vector3(8,0,-30)
+	if version >= 3:
+		if saved.z <= HOUSE.z:
+			var local := saved - Vector3(0,0,HOUSE.z)
+			return HOUSE + (_resize_hall(local) if version == 3 else local)
+		# Old shelf positions can now be occupied by the crosswise gondolas.
+		if saved.z < 0 and saved.z >= -6.4 and saved.x < -PASSAGE*.5:
+			return Vector3(SHOP+Store.ENTRY,.035,-1.15)
+		return saved
 	if saved.z <= OLD_HOUSE.z:
 		var local := saved - OLD_HOUSE
-		return HOUSE + (_legacy_stairs(local) if version < 2 else local)
+		return HOUSE + (_legacy_stairs(local) if version < 2 else _resize_hall(local))
 	if saved.z <= -20:
 		return saved + Vector3(-6,0,12)
-	if saved.z < 0 and absf(saved.x - 31) < Store.WIDTH*.5:
-		if saved.z > -1.0 and absf(saved.x - 29.4) < .6:
-			return Vector3(SHOP+Store.ENTRY,saved.y,saved.z)
-		return saved + Vector3(SHOP - 31,0,0)
+	if saved.z < 0 and absf(saved.x - 31) < 3.8:
+		return Vector3(SHOP+Store.ENTRY,.035,-1.15)
 	if saved.z < 0:
 		return Vector3(0,saved.y,saved.z * END / 20.0)
 	return SPAWNS.bus_stop
+
+
+# Versions 2 and 3 used the same entrance. Keep ramp heights and lateral
+# offsets on the stairs, but keep corridor spawns clear of doors and end walls.
+func _resize_hall(local: Vector3) -> Vector3:
+	const OLD_VEST := 7.8
+	const OLD_HALL := 3.6
+	var depth := -local.z
+	if depth < OLD_VEST:
+		local.x = clampf(local.x,-.68,.68)
+		local.z = -depth * House.VEST / OLD_VEST
+	elif depth < OLD_VEST + OLD_HALL:
+		local.x = clampf(local.x,House.WEST+.55,House.EAST-.55)
+		local.z = -House.HALL_AXIS
+	else:
+		local.z += OLD_VEST + OLD_HALL - House.HEAD
+	return local
 
 
 func _legacy_stairs(local: Vector3) -> Vector3:
@@ -45,9 +68,10 @@ func _legacy_stairs(local: Vector3) -> Vector3:
 	if depth <= 0 or depth > 10.4 or absf(local.x) > 3.4:
 		return local
 	if depth < 3.0:
+		local.x = clampf(local.x,-.68,.68)
 		local.z = -depth * House.VEST / 3.0
 	elif depth < 5.75:
-		local.z = -House.VEST - (depth - 3.0) * House.HALL / 2.75
+		local.z = -House.HALL_AXIS
 	else:
 		local.z = -House.HEAD - (depth - 5.75)
 		local.x *= House.HALF_WIDTH / 1.53
@@ -245,16 +269,32 @@ func _facade(id: String, pos: Vector3, yaw: float, w: float, floors: int, brick:
 	return root
 
 
-func _fire_escape(root: StaticBody3D, x: float) -> void:
-	for level in [1,2]:
-		var base := Vector3(x,level*3.15+.46,.65)
-		box(root,base,Vector3(3.55,.11,1.32),P.METAL_DARK)
-		box(root,base+Vector3(0,1,.64),Vector3(3.55,.07,.07),P.METAL_DARK)
-		for i in 13:
-			box(root,base+Vector3((i-6)*.29,.5,.64),Vector3(.035,1,.035),P.METAL_DARK)
-	for i in 15:
-		box(root,Vector3(x-1.48+i*.2,3.7+i*.21,.69),Vector3(.24,.07,.86),P.STEEL)
-	box(root,Vector3(x,5.96,1.11),Vector3(4.35,.06,.06),P.METAL_DARK,false,Vector3(0,0,.81))
+func _fire_escape(root: StaticBody3D, x: float, top_level := 2) -> void:
+	for level in range(1,top_level+1):
+		var base := Vector3(x,level*3.15+.46,.84)
+		# Two side landings leave the stairwell open between alternating flights.
+		for side: float in [-1,1]:
+			box(root,base+Vector3(side*1.86,0,0),Vector3(.72,.11,1.68),P.METAL_DARK)
+			box(root,base+Vector3(side*2.18,1,0),Vector3(.06,.07,1.68),P.METAL_DARK)
+			for i in 6:
+				box(root,base+Vector3(side*2.18,.5,(i-2.5)*.32),Vector3(.035,1,.035),P.METAL_DARK)
+		var direction := 1.0 if level%2 else -1.0
+		if level == 1 or level == top_level:
+			box(root,base+Vector3(0,0,.41*direction),Vector3(3,.11,.82),P.METAL_DARK)
+			box(root,base+Vector3(0,1,.81),Vector3(4.4,.07,.07),P.METAL_DARK)
+			for i in 15:
+				box(root,base+Vector3((i-7)*.29,.5,.81),Vector3(.035,1,.035),P.METAL_DARK)
+		if level == top_level:
+			continue
+		base.z -= .41*direction
+		for i in range(1,15):
+			box(root,base+Vector3(direction*(i-7.5)*.2,i*.21,0),Vector3(.24,.07,.78),P.STEEL)
+		var slope := Vector3(0,0,direction*atan2(3.15,3.0))
+		for z: float in [-.37,.37]:
+			box(root,base+Vector3(0,1.46,z),Vector3(4.35,.1,.05),P.METAL_DARK,false,slope)
+		box(root,base+Vector3(0,2.48,.37),Vector3(4.35,.06,.06),P.METAL_DARK,false,slope)
+		for i in [1,7,14]:
+			box(root,base+Vector3(direction*(i-7.5)*.2,i*.21+.45,.37),Vector3(.045,.93,.045),P.METAL_DARK)
 
 
 func _shelter() -> void:
@@ -289,12 +329,6 @@ func _alley() -> void:
 		box(wall,Vector3(0,h*.5,-.08),Vector3(END,h,.16),P.DARK_BRICK,true)
 		box(wall,Vector3(0,.23,.025),Vector3(END,.46,.05),P.CONCRETE)
 		box(wall,Vector3(0,h,.02),Vector3(END,.15,.23),P.WALL_TRIM)
-		for x: float in [-3.2,2.9]:
-			box(wall,Vector3(x,2.24,.12),Vector3(.22,.4,.24),P.STEEL)
-			box(wall,Vector3(x,2.24,.23),Vector3(.16,.29,.13),P.SODIUM,false,Vector3.ZERO,true)
-			lamp(wall,Vector3(x,2.2,.46),P.SODIUM,1.3,3.95)
-			for y: float in [2.06,2.42]:
-				box(wall,Vector3(x,y,.22),Vector3(.27,.06,.25),P.COAL)
 	# Close the back of the shop facing the courtyard.
 	box(paving,Vector3(-half-Store.WIDTH*.5,1.55,-END*.5+.1),Vector3(Store.WIDTH,3.1,.2),P.DARK_BRICK,true)
 
@@ -307,32 +341,82 @@ func _utilities(root: StaticBody3D, x: float) -> void:
 		box(root,Vector3(x-1.1,2.16+.115*i,.46),Vector3(1.32,.065,.025),P.COAL)
 
 
+func _court_wing(id: String, side: float, z: float, brick: Color) -> StaticBody3D:
+	var root := _facade(id,Vector3(side*COURT.x*.5,0,z),-side*HALF,COURT.y,4,brick)
+	# Return walls are visible over the low store roof from the bus stop.
+	var h := 4*3.15
+	box(root,Vector3(0,h*.5,-4.13),Vector3(COURT.y-.02,h,7.76),brick)
+	box(root,Vector3(0,h,-4.15),Vector3(COURT.y,.2,7.9),P.WALL_TRIM)
+	return root
+
+
+func _neighbor_entry(root: StaticBody3D) -> void:
+	# Closed residential entrance. Only Anna's vestibule has a playable interior.
+	box(root,Vector3(0,.06,.55),Vector3(2.28,.12,1.1),P.CONCRETE,true)
+	for side: float in [-1,1]:
+		box(root,Vector3(side*.91,1.33,.16),Vector3(.24,2.48,.42),P.CONCRETE,true)
+	box(root,Vector3(0,2.62,.49),Vector3(2.4,.19,1.12),P.WALL_TRIM)
+	box(root,Vector3(0,2.51,.53),Vector3(.55,.05,.2),P.FADED_BEIGE,false,Vector3.ZERO,true)
+	closed_door(root,Vector3(0,.12,.04),0,P.GRIME_GREEN)
+	box(root,Vector3(0,1.58,.15),Vector3(.77,.98,.03),P.COAL)
+	box(root,Vector3(0,1.58,.17),Vector3(.68,.89,.02),P.WINDOW_NIGHT)
+	box(root,Vector3(0,.32,.15),Vector3(.94,.32,.02),P.METAL)
+	box(root,Vector3(.91,1.42,.39),Vector3(.18,.39,.05),P.STEEL)
+	for i in 4:
+		box(root,Vector3(.91,1.31+i*.06,.42),Vector3(.11,.025,.02),P.METAL_LIGHT)
+
+
 func _yard() -> void:
 	var ground := zone("Courtyard",Vector3(0,0,-END-COURT.y*.5))
 	box(ground,Vector3.DOWN*.12,Vector3(COURT.x,.24,COURT.y),P.CONCRETE,true)
-	var west := _facade("CourtWest",Vector3(-COURT.x*.5,0,ground.position.z),HALF,COURT.y,4,P.OLD_BRICK)
-	_fire_escape(west,1.3)
+	var west := _court_wing("CourtWest",-1,ground.position.z,P.OLD_BRICK)
+	_fire_escape(west,1.3,3)
 	closed_door(west,Vector3.ZERO,0,P.STEEL)
-	var east := _facade("CourtEast",Vector3(COURT.x*.5,0,ground.position.z),-HALF,COURT.y,4,P.DARK_BRICK)
-	_utilities(east,1.5)
+	box(west,Vector3(0,.045,.31),Vector3(1.36,.09,.62),P.CONCRETE,true)
+	var east := _court_wing("CourtEast",1,ground.position.z,P.DARK_BRICK)
+	_neighbor_entry(east)
+	_utilities(east,2.96)
 	var wing := (COURT.x-PASSAGE)*.5
 	_facade("CourtRear",Vector3((COURT.x-wing)*.5,0,-END),PI,wing,3,P.DARK_BRICK)
-	for i in 9:
-		box(ground,Vector3(0,.002,i-4),Vector3(2.5,.004,.016),P.STEEL)
+	_court_path(ground)
 	for side: float in [-1,1]:
-		box(ground,Vector3(side*1.25,.002,0),Vector3(.03,.004,COURT.y),P.STEEL)
-	var frontage := (COURT.x-House.VEST_WIDTH)*.5
-	for side: float in [-1,1]:
-		var jamb := Vector3(side*1.28,1.36,-COURT.y*.5+.09)
+		var edge := HOUSE.x + side*House.VEST_WIDTH*.5
+		var frontage := COURT.x*.5 - side*edge
+		var jamb := Vector3(edge-side*.135,1.36,-COURT.y*.5+.09)
 		box(ground,jamb,Vector3(.21,2.72,.22),P.FADED_BEIGE)
 		box(ground,jamb+Vector3.DOWN*1.13,Vector3(.34,.46,.33),P.CONCRETE)
-		_facade("HouseWing",Vector3(side*(COURT.x-frontage)*.5,0,HOUSE.z),0,frontage,3,P.OLD_BRICK)
+		_facade("HouseWing",Vector3(edge+side*frontage*.5,0,HOUSE.z),0,frontage,3,P.OLD_BRICK)
 	var upper := _facade("HouseUpper",HOUSE+Vector3.UP*2.6,0,House.VEST_WIDTH,2,P.OLD_BRICK,false)
 	box(upper,Vector3(0,6.57,-.16),Vector3(House.VEST_WIDTH,.59,.3),P.OLD_BRICK)
 	var bins := zone("Dumpsters",Vector3(1.26-COURT.x*.5,0,-END-1.3))
 	for i in 2:
 		box(bins,Vector3(0,.59,-i*1.31),Vector3(1.64,1.18,1.06),P.GRIME_GREEN,true)
 		box(bins,Vector3(0,1.21,-i*1.31),Vector3(1.72,.12,1.15),P.COAL)
+
+
+func _court_path(ground: StaticBody3D) -> void:
+	# Square landing at each turn. Coordinates are relative to the yard centre.
+	var width := 1.8
+	var stretch := (COURT.y-width)*.5
+	for x: float in [0,HOUSE.x]:
+		var side := 1.0 if x == 0 else -1.0
+		box(ground,Vector3(x,.006,side*(stretch+width)*.5),Vector3(width,.012,stretch),P.COLD_GREY)
+		for i in range(1,4):
+			box(ground,Vector3(x,.013,side*(width*.5+i*stretch/4)),Vector3(width,.002,.018),P.STEEL)
+	box(ground,Vector3(HOUSE.x*.5,.006,0),Vector3(width-HOUSE.x,.012,width),P.COLD_GREY)
+	for x: float in [HOUSE.x+width*.5,-width*.5]:
+		box(ground,Vector3(x,.013,0),Vector3(.018,.002,width),P.STEEL)
+	var branch := (COURT.x-width)*.5
+	box(ground,Vector3((COURT.x+width)*.25,.006,0),Vector3(branch,.012,1.36),P.CONCRETE)
+	for i in 4:
+		box(ground,Vector3(width*.5+i*branch/4,.013,0),Vector3(.018,.002,1.36),P.STEEL)
+	# A planted strip around the maple and a smaller bed against the rear facade.
+	for bed: Rect2 in [Rect2(1.35,-3.95,3.65,3.15),Rect2(1.35,.8,3.65,3.1),Rect2(-1.95,-4.85,3.1,2.9)]:
+		var center := bed.get_center()
+		box(ground,Vector3(center.x,.012,center.y),Vector3(bed.size.x,.024,bed.size.y),P.PLANT_LEAF)
+		for side: float in [-1,1]:
+			box(ground,Vector3(center.x+side*bed.size.x*.5,.03,center.y),Vector3(.08,.06,bed.size.y),P.WALL_TRIM)
+			box(ground,Vector3(center.x,.03,center.y+side*bed.size.y*.5),Vector3(bed.size.x,.06,.08),P.WALL_TRIM)
 
 
 func _street_details() -> void:
@@ -349,7 +433,7 @@ func _street_details() -> void:
 	var sites: Array[Vector3] = [
 		Vector3(-10.3,0,1.85), Vector3(9,0,1.85),
 		Vector3(-12,0,FAR-1.9), Vector3(5.6,0,FAR-1.9),
-		Vector3(3.55,0,-END-4.2),
+		Vector3(3.55,.024,-END-2.75),
 	]
 	for i in sites.size():
 		var base := sites[i]

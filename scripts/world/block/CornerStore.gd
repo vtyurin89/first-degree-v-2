@@ -1,10 +1,10 @@
 extends "res://scripts/world/block/BlockKit.gd"
 
 const TITLE := "MILLER'S"
-const WIDTH := 7.6
-const DEPTH := 6.4
+const WIDTH := 9.2
+const DEPTH := 7.3
 const HEIGHT := 3.15
-const ENTRY := 2.45
+const ENTRY := WIDTH*.5 - 1.35
 
 
 func _ready() -> void:
@@ -37,7 +37,7 @@ func _front() -> void:
 		var cloth := P.GRIME_GREEN if i%2==0 else P.FADED_BEIGE
 		box(front,Vector3(x,2.37,.57),Vector3(width,.045,1.05),cloth,false,Vector3(.21,0,0))
 		box(front,Vector3(x,2.205,1.08),Vector3(width,.12,.045),cloth)
-	for x: float in [-2.5,0,2.5]:
+	for x: float in [-3.1,0,3.1]:
 		box(front,Vector3(x,3.23,.42),Vector3(.07,.07,.83),P.STEEL)
 		box(front,Vector3(x,3.13,.79),Vector3(.32,.12,.23),P.STEEL)
 		box(front,Vector3(x,3.05,.79),Vector3(.25,.04,.16),P.SODIUM,false,Vector3.ZERO,true)
@@ -46,11 +46,34 @@ func _front() -> void:
 	sign_label(front,Vector3(-1.4,2,.14),"OPEN 24 HOURS",.2,P.SODIUM)
 	for i in 2:
 		box(front,Vector3(-3.25+i*.73,1.31,.08), Vector3(.6,.86,.02), P.PAPER_AGED if i==0 else P.GRIME_GREEN)
-	box(front,Vector3(0,2.4,.72),Vector3(6.7,.072,.11),P.STORE_LIGHT,false,Vector3.ZERO,true)
+	box(front,Vector3(0,2.4,.72),Vector3(WIDTH-.9,.072,.11),P.STORE_LIGHT,false,Vector3.ZERO,true)
 	lamp(front,Vector3(.4,2.23,.84),P.SODIUM,2.15,5.3)
 	# Swing out to the pavement to leave the cross-aisle clear at the checkout.
-	var door := doorway(front,"block:shop",Vector3(ENTRY,0,0))
+	var door := doorway(front,"block:shop",Vector3(ENTRY,0,0),Callable(),_store_leaf())
 	door.rotation.y = 0
+
+
+func _store_leaf() -> Node3D:
+	# Door3D scales the unit-width leaf from its hinge. Positive Z faces the street.
+	var leaf := Node3D.new()
+	for x: float in [.04,.96]:
+		leaf_part(leaf,Vector3(x,1.075,0),Vector3(.08,2.15,.06),P.METAL_DARK)
+	leaf_part(leaf,Vector3(.5,2.1,0),Vector3(.84,.1,.06),P.METAL_DARK)
+	leaf_part(leaf,Vector3(.5,.14,0),Vector3(.84,.28,.06),P.METAL_DARK)
+	leaf_part(leaf,Vector3(.5,.14,0),Vector3(.83,.21,.066),P.METAL)
+	leaf_part(leaf,Vector3(.5,1.165,0),Vector3(.84,1.77,.014),Color(P.GLASS_TINT,.15))
+	leaf_part(leaf,Vector3(.5,1.04,0),Vector3(.84,.064,.056),P.METAL_DARK)
+	# Outside pull, inside push bar and closer.
+	for y: float in [.89,1.29]:
+		leaf_part(leaf,Vector3(.96,y,.065),Vector3(.03,.03,.08),P.CHROME)
+	leaf_part(leaf,Vector3(.96,1.09,.105),Vector3(.03,.44,.032),P.CHROME)
+	leaf_part(leaf,Vector3(.5,1.04,-.049),Vector3(.92,.04,.048),P.CHROME)
+	leaf_part(leaf,Vector3(.19,2.09,-.065),Vector3(.24,.08,.07),P.METAL)
+	# Faded decals on the glass near the latch.
+	leaf_part(leaf,Vector3(.81,1.47,.01),Vector3(.14,.09,.004),P.PAPER_AGED)
+	leaf_part(leaf,Vector3(.81,1.49,.013),Vector3(.14,.026,.004),P.OLD_BRICK)
+	leaf_part(leaf,Vector3(.83,1.38,.01),Vector3(.1,.055,.004),P.GRIME_GREEN)
+	return leaf
 
 
 func _sales_floor() -> void:
@@ -64,8 +87,8 @@ func _sales_floor() -> void:
 	box(service,Vector3(1,1.5,1.5),Vector3(2,3,.15),P.WALL_DARK,true)
 	box(service,Vector3(2,1.5,.75),Vector3(.15,3,1.5),P.WALL_DARK,true)
 	closed_door(service,Vector3(1,0,1.58),0,P.METAL)
-	for x in [-1.9,1.9]:
-		for z in [-1.5,-4.75]:
+	for x in [-2.3,2.3]:
+		for z in [-1.65,-5.25]:
 			box(hall, Vector3(x,HEIGHT-.09,z),Vector3(2.3,.1,.37),P.STORE_LIGHT,false,Vector3.ZERO,true)
 			lamp(hall,Vector3(x,HEIGHT-.34,z),P.STORE_LIGHT.lerp(P.SODIUM,.46),2.35,5.2)
 
@@ -76,15 +99,16 @@ func _fittings() -> void:
 	box(fixtures,Vector3(-2.42,.5,-2.35),Vector3(.6,1,2.4),P.WOOD,true)
 	box(fixtures,Vector3(-2.42,1.03,-2.35),Vector3(.68,.08,2.48),P.PAPER_AGED)
 	box(fixtures,Vector3(-2.4,1.2,-1.7),Vector3(.43,.26,.45),P.PLASTIC_BEIGE)
-	box(fixtures,Vector3(-3.57,1.6,-2.37),Vector3(.17,1.35,2.12),P.METAL)
+	box(fixtures,Vector3(-4.35,1.6,-2.37),Vector3(.17,1.35,2.12),P.METAL,true)
 	for i in 6:
-		box(fixtures,Vector3(-3.47,1.07+i*.21,-2.37),Vector3(.06,.14,2),P.PAPER_SHADE)
-	box(fixtures,Vector3(3.36,2.86,-.42),Vector3(.21,.17,.41),P.COAL,false,Vector3(-.42,.8,0))
-	for x in [-.54,1.25]:
-		box(fixtures,Vector3(x,.63,-3.12),Vector3(.14,1.26,2.55),P.METAL_LIGHT)
-		solid(fixtures,Vector3(x,.63,-3.12),Vector3(.64,1.26,2.55))
+		box(fixtures,Vector3(-4.25,1.07+i*.21,-2.37),Vector3(.06,.14,2),P.PAPER_SHADE)
+	box(fixtures,Vector3(WIDTH*.5-.44,2.86,-.42),Vector3(.21,.17,.41),P.COAL,false,Vector3(-.42,.8,0))
+	# Crosswise gondolas leave continuous aisles to the checkout and coolers.
+	for z: float in [-1.95,-3.75]:
+		box(fixtures,Vector3(.65,.63,z),Vector3(3.2,1.26,.14),P.METAL_LIGHT)
+		solid(fixtures,Vector3(.65,.63,z),Vector3(3.2,1.26,.64))
 		for i in 4:
-			box(fixtures,Vector3(x,.13+i*.36,-3.12),Vector3(.64,.085,2.55),P.PLASTIC_BEIGE)
+			box(fixtures,Vector3(.65,.13+i*.36,z),Vector3(3.2,.085,.64),P.PLASTIC_BEIGE)
 	var back := -DEPTH+.39
 	box(fixtures,Vector3(.9,1.07,back),Vector3(4.8,2.14,.57),P.METAL_DARK,true)
 	for i in 4:
@@ -96,3 +120,14 @@ func _fittings() -> void:
 	solid(fixtures,Vector3(shelf_x,1,-3.15),Vector3(.45,2,3.35))
 	for i in 6:
 		box(fixtures,Vector3(shelf_x,.16+i*.36,-3.15),Vector3(.45,.085,3.35),P.WOOD)
+
+	_npc_position("Cashier",Vector3(-3.5,0,-1.8),-HALF)
+	_npc_position("CoolerCustomer",Vector3(1.5,0,back+1),0)
+
+
+func _npc_position(id: String, pos: Vector3, yaw: float) -> void:
+	var marker := Marker3D.new()
+	marker.name = id
+	marker.position = pos
+	marker.rotation.y = yaw
+	add_child(marker)

@@ -18,32 +18,92 @@ func _ready() -> void:
 	var sight := PhysicsRayQueryParameters3D.create(player.camera.global_position, block.HOUSE + Vector3(0,1.5,.3))
 	sight.exclude = [player.get_rid()]
 	sight.collision_mask = 1
-	if not player.get_world_3d().direct_space_state.intersect_ray(sight).is_empty():
-		fail("Entrance hidden from bus stop")
+	for offset: float in [-.58,0,.58]:
+		sight.to.x = block.HOUSE.x + offset
+		if player.get_world_3d().direct_space_state.intersect_ray(sight).is_empty():
+			fail("Entrance visible from bus stop")
+			return
+	if not block.migrate_position(Vector3(3.1,6.275,-22.325),4).is_equal_approx(landing):
+		fail("Previous entrance position")
 		return
 	if not block.migrate_position(Vector3(11.1,6.275,-39.1),2).is_equal_approx(landing):
 		fail("Previous layout landing")
 		return
+	if not block.migrate_position(Vector3(3.1,6.275,-27.1),3).is_equal_approx(landing):
+		fail("Previous compact block landing")
+		return
+	var ramp: Vector3 = block.HOUSE + Vector3(-.91,.78,-block.House.HEAD-1.4)
+	if not block.migrate_position(Vector3(-.91,.78,-30.8),3).is_equal_approx(ramp):
+		fail("Previous stair flight")
+		return
 	var shop: float = block.SHOP + block.Store.ENTRY
+	for version in [2,3,4]:
+		var old_x := 31.0 if version == 2 else -5.3
+		var migrated := player.global_transform
+		migrated.origin = block.migrate_position(Vector3(old_x,.035,-3),version)
+		if not migrated.origin.is_equal_approx(Vector3(shop,.035,-1.15)) or player.test_move(migrated,Vector3.ZERO,null,.001,true):
+			fail("Blocked legacy store spawn")
+			return
 	await walk(block.CROSSING, block.FAR - 1.5)
 	await walk(block.CROSSING, 1.55)
 	await walk(shop, 1.55)
 	await use_door("block:shop")
 	await walk(shop, -1.32)
+	# Reserve two standing capsules and walk past them with the real controller.
+	var occupants: Array[StaticBody3D] = []
+	for id in ["Cashier","CoolerCustomer"]:
+		var marker := block.get_node("CornerStore/" + id) as Marker3D
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = .35
+		capsule.height = 1.8
+		shape.shape = capsule
+		shape.position.y = .9
+		body.add_child(shape)
+		marker.add_child(body)
+		await get_tree().physics_frame
+		var probe := PhysicsShapeQueryParameters3D.new()
+		probe.shape = capsule
+		probe.transform = shape.global_transform.translated(Vector3.UP*.025)
+		probe.exclude = [body.get_rid()]
+		if not player.get_world_3d().direct_space_state.intersect_shape(probe).is_empty():
+			fail("NPC collision " + id)
+			return
+		occupants.append(body)
+	await walk(shop,-4.85)
+	await walk(block.SHOP-1.52,-4.85)
+	await walk(block.SHOP-1.52,-1.8)
+	await walk(block.SHOP-1.52,-2.85)
+	await walk(shop,-2.85)
+	for body in occupants:
+		body.queue_free()
 	await walk(shop, 1.55)
 	await walk(0, 1.55)
 	var entry: float = block.HOUSE.z
-	await walk(0, entry + 1.4)
+	var door_x: float = block.HOUSE.x
+	var court_z: float = entry + block.COURT.y*.5
+	await walk(0,court_z)
+	sight.from = player.camera.global_position
+	sight.to.x = door_x
+	if not player.get_world_3d().direct_space_state.intersect_ray(sight).is_empty():
+		fail("Entrance hidden inside courtyard")
+		return
+	await walk(door_x,court_z)
+	await walk(door_x, entry + 1.4)
 	await use_door("block:entrance")
-	await walk(0, entry - 9.6)
+	var hall: float = entry - block.House.HALL_AXIS
+	var turn: float = entry - block.House.TURN - block.House.LANDING*.5
+	await walk(door_x, hall)
 	for floor_index in 2:
-		await walk(-.91, entry - 9.6)
-		await walk(-.91, entry - 15.15)
-		await walk(.91, entry - 15.15)
-		await walk(.91, entry - 9.6)
+		await walk(door_x-.91, hall)
+		await walk(door_x-.91, turn)
+		await walk(door_x+.91, turn)
+		await walk(door_x+.91, hall)
 		if absf(player.position.y - (floor_index + 1)*block.House.FLOOR) > .1:
 			fail("Wrong landing")
-	await walk(block.House.APARTMENT_X, entry - 9.1)
+	await walk(door_x+block.House.NEIGHBOR_X, hall)
+	await walk(door_x+block.House.APARTMENT_X, hall)
 	await use_door("block:anna_apartment")
 	if get_tree().current_scene.scene_file_path != GameManager.SCENE_APARTMENT:
 		fail("Apartment transition")

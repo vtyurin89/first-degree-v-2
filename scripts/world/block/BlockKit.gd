@@ -112,7 +112,16 @@ func closed_door(root: StaticBody3D, pos: Vector3, yaw := 0.0, color := P.DOOR_W
 	box(root, pos + basis * Vector3(.37,1,.13), Vector3(.08,.12,.07), P.METAL_LIGHT, false, rot)
 
 
-func doorway(root: StaticBody3D, id: String, pos: Vector3, callback := Callable()) -> Door3D:
+func leaf_part(leaf: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
+	var piece := MeshInstance3D.new()
+	piece.mesh = _cube
+	piece.position = pos
+	piece.scale = size
+	piece.material_override = material(color)
+	leaf.add_child(piece)
+
+
+func doorway(root: StaticBody3D, id: String, pos: Vector3, callback := Callable(), visual: Node3D = null) -> Door3D:
 	var door := Door3D.new()
 	door.interact_id = id
 	door.name = id.get_slice(":", 1).to_pascal_case()
@@ -120,19 +129,15 @@ func doorway(root: StaticBody3D, id: String, pos: Vector3, callback := Callable(
 	door.width = DOOR_W
 	door.follow_leaf = true
 	door.interaction = callback
+	door.leaf_visual = visual
 	if not callback.is_valid():
 		door.state_key = id
 		door.rotation.y = PI
-	else:
+	elif visual == null:
 		# Solid residential leaf rather than an office vision panel.
 		door.leaf_visual = Node3D.new()
 		for part in [[Vector3(.5,1.075,0),Vector3(1,2.15,.06),P.WOOD], [Vector3(.87,1,.07),Vector3(.09,.16,.08),P.CHROME], [Vector3(.5,1.5,.04),Vector3(.032,.032,.025),P.METAL_LIGHT]]:
-			var piece := MeshInstance3D.new()
-			piece.mesh = _cube
-			piece.position = part[0]
-			piece.scale = part[1]
-			piece.material_override = material(part[2])
-			door.leaf_visual.add_child(piece)
+			leaf_part(door.leaf_visual,part[0],part[1],part[2])
 	root.add_child(door)
 	for side in [-1,1]:
 		box(root, pos + Vector3(side * (DOOR_W / 2 + .04),1.1,0), Vector3(.08,2.2,.26), P.METAL_DARK)

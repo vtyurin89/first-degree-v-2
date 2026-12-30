@@ -2,14 +2,16 @@ extends "res://scripts/world/block/BlockKit.gd"
 
 const STOREYS := 3
 const FLOOR := 3.12
-const VEST := 7.8
-const VEST_WIDTH := 3.8
-const HALL := 3.6
+const VEST := 3.4
+const VEST_WIDTH := 2.6
+const OPENING := 1.65
+const HALL := 1.85
+const HALL_AXIS := VEST + HALL*.5
 # The apartment faces the yard. Its entrance is 3 m from the east wall.
 const APARTMENT_X := 3.1
 const NEIGHBOR_X := APARTMENT_X - 12.3
 const WEST := NEIGHBOR_X - 1.6
-const EAST := APARTMENT_X + 3.4
+const EAST := APARTMENT_X + 2.1
 const HALL_WIDTH := EAST - WEST
 const HALL_CENTER := (WEST + EAST) * .5
 const FLIGHT := 1.65
@@ -39,25 +41,34 @@ func _ready() -> void:
 func _entrance() -> void:
 	var vestibule := zone("Vestibule")
 	var span := (VEST_WIDTH-DOOR_W)*.5
+	var jamb := (VEST_WIDTH-OPENING)*.5
 	for side in [-1,1]:
 		box(vestibule,Vector3(side*(DOOR_W+span)*.5,1.3,0),Vector3(span,2.6,.18),P.DARK_BRICK,true)
 		box(vestibule,Vector3(side*(VEST_WIDTH+.16)*.5,1.3,-VEST*.5),Vector3(.16,2.6,VEST),P.WALL_LOWER,true)
-		box(vestibule,Vector3(side*1.55,1.27,-VEST),Vector3(.7,2.54,.17),P.WALL_DARK,true)
+		box(vestibule,Vector3(side*(OPENING+jamb)*.5,1.25,-VEST),Vector3(jamb,2.5,.17),P.WALL_DARK,true)
 	box(vestibule,Vector3(0,2.36,0),Vector3(DOOR_W,.42,.18),P.DARK_BRICK,true)
 	box(vestibule,Vector3(0,2.6,-VEST*.5),Vector3(VEST_WIDTH,.2,VEST),P.CONCRETE,true)
 	box(vestibule,Vector3(0,-.1,-VEST*.5),Vector3(VEST_WIDTH,.2,VEST),P.FLOOR_TILE,true)
-	box(vestibule,Vector3(0,2.34,-VEST),Vector3(2.4,.35,.18),P.WALL_TRIM,true)
-	for z in [-1.9,-5.9]:
-		box(vestibule,Vector3(0,2.44,z),Vector3(.48,.07,.21),P.STAIR_BULB,false,Vector3.ZERO,true)
-		lamp(vestibule,Vector3(0,2.26,z),P.STAIR_BULB,.85,3.8)
-	# Mailboxes along the entry wall, clear of the inward door swing.
-	var bank := Vector3(-VEST_WIDTH*.5+.09,1.25,-4)
+	box(vestibule,Vector3(0,2.34,-VEST),Vector3(OPENING,.35,.18),P.WALL_TRIM,true)
+	box(vestibule,Vector3(0,(2.5+FLOOR)*.5,-VEST+.09),Vector3(VEST_WIDTH,FLOOR-2.5,.18),P.WALL_MAIN,true)
+	var center := Vector3(0,2.44,-VEST*.5)
+	box(vestibule,center,Vector3(.48,.07,.21),P.STAIR_BULB,false,Vector3.ZERO,true)
+	lamp(vestibule,center-Vector3.UP*.18,P.STAIR_BULB,1.1,3.4)
+	# Inset tile border, clear of the inward door swing.
+	for side: float in [-1,1]:
+		box(vestibule,Vector3(side*(VEST_WIDTH*.5-.16),.002,-VEST*.5),Vector3(.07,.004,VEST),P.COAL)
+		box(vestibule,Vector3(side*(VEST_WIDTH*.5-.02),.075,-VEST*.5),Vector3(.04,.15,VEST),P.WALL_TRIM)
+	for z: float in [-.16,-VEST+.16]:
+		box(vestibule,Vector3(0,.002,z),Vector3(VEST_WIDTH-.39,.004,.07),P.COAL)
+	# Ten mailboxes for two ground-floor units and four on each upper floor.
+	var bank := Vector3(-VEST_WIDTH*.5+.08,1.3,-2.29)
+	box(vestibule,bank,Vector3(.16,.65,1.76),P.STEEL,true)
 	for i in 5:
-		for j in 3:
-			var pos := bank + Vector3(0,(j-1)*.28,(i-2)*.4)
-			box(vestibule,pos,Vector3(.18,.26,.38),P.METAL_LIGHT)
-			box(vestibule,pos+Vector3(.095,.04,0),Vector3(.02,.036,.27),P.METAL_DARK)
-	solid(vestibule,bank,Vector3(.18,1,2))
+		for j in 2:
+			var pos := bank + Vector3(.09,(j-.5)*.31,(i-2)*.345)
+			box(vestibule,pos,Vector3(.025,.29,.326),P.METAL_LIGHT)
+			box(vestibule,pos+Vector3(.016,.06,0),Vector3(.012,.028,.24),P.COAL)
+			box(vestibule,pos+Vector3(.016,-.045,0),Vector3(.012,.044,.115),P.PAPER_AGED)
 	var entry := zone("Entry")
 	box(entry,Vector3(0,2.74,.47),Vector3(2.98,.18,1.18),P.CONCRETE)
 	box(entry,Vector3(0,2.58,.55),Vector3(.45,.13,.23),P.SODIUM,false,Vector3.ZERO,true)
@@ -67,7 +78,7 @@ func _entrance() -> void:
 
 func _hall(level: int) -> void:
 	var floor_root := zone("Floor%d" % (level+1), Vector3.UP*level*FLOOR)
-	var z := -VEST-HALL*.5
+	var z := -HALL_AXIS
 	box(floor_root,Vector3(HALL_CENTER,-.1,z),Vector3(HALL_WIDTH,.2,HALL),P.FLOOR_TILE,true)
 	for side: float in [-1,1]:
 		var end_x := WEST if side < 0 else EAST
@@ -92,10 +103,22 @@ func _hall(level: int) -> void:
 			closed_door(floor_root,Vector3(APARTMENT_X,0,-VEST),PI)
 	if level == STOREYS-1:
 		box(floor_root,Vector3(HALL_CENTER,FLOOR-.1,z),Vector3(HALL_WIDTH,.2,HALL),P.CONCRETE,true)
-	for x in [-8.8,-4.3,0.0,4.3]:
+	# Keep the central landing open. Continue the dado along both corridor arms.
+	for side: float in [-1,1]:
+		var end := absf(WEST if side < 0 else EAST)
+		for rear in [false,true]:
+			var start := HALF_WIDTH if rear else (VEST_WIDTH*.5 if level == 0 else 0.0)
+			var face := -HEAD if rear else -VEST
+			var inset := 1.0 if rear else -1.0
+			var length := end-start
+			var x := side*(start+length*.5)
+			box(floor_root,Vector3(x,.54,face+inset*.009),Vector3(length,1.08,.018),P.GRIME_GREEN)
+			for y in [.065,1.08]:
+				box(floor_root,Vector3(x,y,face+inset*.022),Vector3(length,.13 if y < 1 else .04,.04),P.WALL_TRIM)
+	for x in [-8.8,-4.3,0.0,3.85]:
 		var ceiling := Vector3(x,FLOOR-.28,z)
 		box(floor_root,ceiling,Vector3(.32,.12,.32),P.STAIR_BULB,false,Vector3.ZERO,true)
-		lamp(floor_root,ceiling-Vector3.UP*.2,P.STAIR_BULB,1.05 if level!=1 else .82,4.75,x==0.0)
+		lamp(floor_root,ceiling-Vector3.UP*.2,P.STAIR_BULB,.84 if level!=1 else .7,4.15,x==0.0)
 	sign_label(floor_root,Vector3(HALF_WIDTH+.4,1.62,-HEAD+.02),str(level+1),.34,P.FADED_BEIGE)
 
 
