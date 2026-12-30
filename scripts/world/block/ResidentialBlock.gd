@@ -122,6 +122,19 @@ func _ready() -> void:
 	SaveManager.load_completed.connect(_check_spawn)
 
 
+func _process(_delta: float) -> void:
+	# The stairwell shares the street scene. Keep outdoor SSAO and avoid a
+	# full-screen pass indoors, including when loading directly onto a landing.
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var local := to_local(camera.global_position)-HOUSE
+	var inside := House.contains_view(local)
+	var env: Environment = $WorldEnvironment.environment
+	if env.ssao_enabled == inside:
+		env.ssao_enabled = not inside
+
+
 func _check_spawn(success: bool) -> void:
 	if not success:
 		return
@@ -149,6 +162,7 @@ func _exterior_finishes() -> void:
 	env.background_mode = Environment.BG_SKY
 	# World coordinates keep mortar courses continuous across the batched boxes.
 	var bricks := Image.create(512,512,false,Image.FORMAT_L8)
+	var joints := Image.create(512,512,false,Image.FORMAT_RGB8)
 	bricks.fill(Color("aaa49c"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1016
@@ -164,11 +178,22 @@ func _exterior_finishes() -> void:
 		for x in 512:
 			var shade := pores.get_pixel(x%256,y%256).r
 			bricks.set_pixel(x,y,bricks.get_pixel(x,y)*shade)
+			var u := (x+16*((y>>4)%2))%32
+			var v := y%16
+			var nx := -.36 if u==0 else (.36 if u==30 else 0.0)
+			var ny := .36 if v==0 else (-.36 if v==14 else 0.0)
+			joints.set_pixel(x,y,Color(.5+nx,.5+ny,1))
 	bricks.generate_mipmaps()
+	joints.generate_mipmaps()
+	var pointing := ImageTexture.create_from_image(joints)
 	var masonry := ImageTexture.create_from_image(bricks)
 	for color: Color in [P.OLD_BRICK,P.DARK_BRICK,P.DARK_BROWN]:
 		var facade := material(color)
 		facade.albedo_texture = masonry
+		facade.normal_enabled = true
+		facade.normal_texture = pointing
+		facade.normal_scale = .42
+		facade.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		facade.uv1_triplanar = true
 		facade.uv1_world_triplanar = true
 		facade.uv1_scale = Vector3(.265,.345,.265)
@@ -180,7 +205,7 @@ func _exterior_finishes() -> void:
 	patches.generate_mipmaps()
 	var damp := ImageTexture.create_from_image(patches)
 	var grit := ImageTexture.create_from_image(surface_grain(73,.048,.085))
-	for color: Color in [P.ASPHALT,P.CONCRETE]:
+	for color: Color in [P.ASPHALT,P.CONCRETE,P.COLD_GREY]:
 		var finish := material(color)
 		finish.albedo_texture = grit
 		finish.albedo_color = color.lightened(.035)
@@ -189,12 +214,22 @@ func _exterior_finishes() -> void:
 		finish.uv1_triplanar = true
 		finish.uv1_world_triplanar = true
 		finish.uv1_scale = Vector3.ONE*.32
+		finish.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	for color: Color in [P.STEEL,P.METAL,P.METAL_LIGHT,P.METAL_DARK]:
+		var metal := material(color)
+		metal.metallic = .38
+		metal.roughness = .65
+		metal.roughness_texture = grit
+		metal.uv1_triplanar = true
+		metal.uv1_world_triplanar = true
+		metal.uv1_scale = Vector3.ONE*1.4
 
 
 func _street() -> void:
 	var asphalt := zone("Road")
 	var span := BACKDROP*2
 	box(asphalt,Vector3(0,-.24,FAR*.5),Vector3(span,.24,ROAD),P.ASPHALT,true)
+	_road_fittings(asphalt)
 	for stripe in 9:
 		box(asphalt,Vector3(CROSSING,-.117,WALK + (stripe+.5)*ROAD/9),Vector3(2.65,.006,.39),P.COLD_WHITE)
 	for i in range(-10,11):
@@ -216,12 +251,21 @@ func _street() -> void:
 		var z := WALK-.3 if near_side else FAR-WALK+.3
 		var direction := 1 if near_side else -1
 		var foot := Vector3(STREET_LAMPS[i],0,z)
-		box(lights,foot+Vector3.UP*2.68,Vector3(.115,5.36,.115),P.METAL_DARK,true)
-		box(lights,foot+Vector3.UP*.26,Vector3(.27,.52,.27),P.COAL,true)
-		box(lights,foot+Vector3(0,5.3,direction*.68),Vector3(.12,.12,1.46),P.METAL)
+		solid(lights,foot+Vector3.UP*2.68,Vector3(.115,5.36,.115))
+		solid(lights,foot+Vector3.UP*.26,Vector3(.27,.52,.27))
+		_rod(lights,foot,foot+Vector3.UP*5.36,.126,P.METAL_DARK)
+		_rod(lights,foot,foot+Vector3.UP*.5,.25,P.COAL)
+		for y: float in [0,.47,4.68,5.25]:
+			_rod(lights,foot+Vector3.UP*y,foot+Vector3.UP*(y+.07),.294 if y<1 else .175,P.METAL)
+		var arm := foot+Vector3.UP*5.3
+		_rod(lights,arm,arm+Vector3.BACK*direction*1.4,.092,P.METAL)
+		_rod(lights,foot+Vector3.UP*4.71,arm+Vector3.BACK*direction*.87,.048,P.STEEL)
+		box(lights,foot+Vector3(0,.92,-direction*.063),Vector3(.085,.245,.022),P.METAL)
+		for y: float in [.83,1.01]:
+			_batch(lights,_round,material(P.METAL_LIGHT),foot+Vector3(0,y,-direction*.076),Vector3.ONE*.016,Vector3.ZERO)
 		var source := foot+Vector3(0,5.17,direction*1.38)
-		box(lights,source,Vector3(.44,.15,.77),P.METAL_DARK)
-		box(lights,source-Vector3.UP*.09,Vector3(.39,.045,.63),P.SODIUM,false,Vector3.ZERO,true)
+		_batch(lights,_round,material(P.METAL_DARK),source,Vector3(.48,.285,.88),Vector3.ZERO)
+		_batch(lights,_round,material(P.SODIUM,true),source-Vector3.UP*.105,Vector3(.39,.154,.68),Vector3.ZERO)
 		lamp(lights,source-Vector3.UP*.2,P.SODIUM,5.6,10.6)
 	for side in [-1,1]:
 		var end := zone("WestWorks" if side<0 else "EastWorks",Vector3(side*STREET*.5,0,0))
@@ -230,6 +274,25 @@ func _street() -> void:
 		for z in [WALK,FAR-WALK]:
 			box(end,Vector3(18*side,1.8,z),Vector3(3,3.8,1.3),P.CONCRETE)
 		box(end,Vector3(42*side,6,FAR*.5),Vector3(4,12,FAR+4),P.DARK_BRICK)
+
+
+func _road_fittings(root: StaticBody3D) -> void:
+	for x: float in [-16.5,-4.4,7.2,17.5]:
+		for z: float in [WALK+.21,FAR-WALK-.21]:
+			var drain := Vector3(x,-.117,z)
+			box(root,drain,Vector3(.79,.01,.38),P.STEEL)
+			box(root,drain+Vector3.UP*.006,Vector3(.73,.005,.32),P.BLACK)
+			for i in 13:
+				box(root,drain+Vector3((i-6)*.055,.011,0),Vector3(.023,.016,.34),P.METAL)
+	for x: float in [-10.2,1.7,13.8]:
+		var cover := Vector3(x,-.12,FAR*.5+.82)
+		_rod(root,cover-Vector3.UP*.02,cover+Vector3.UP*.006,.79,P.COAL)
+		_rod(root,cover,cover+Vector3.UP*.012,.69,P.METAL)
+		for i in range(-5,6):
+			var chord := 2*sqrt(.31*.31-i*i*.003025)
+			box(root,cover+Vector3(0,.013,i*.055),Vector3(chord,.005,.012),P.STEEL)
+		for side: float in [-1,1]:
+			box(root,cover+Vector3(side*.22,.017,0),Vector3(.048,.006,.071),P.COAL)
 
 
 func _frontages() -> void:
@@ -262,6 +325,17 @@ func _strip(start: float, end: float, z: float) -> void:
 			_roof_details(root,w,h,brick,variant)
 		closed_door(root,Vector3.ZERO,0,P.GRIME_GREEN)
 		box(root,Vector3(0,2.34,.32),Vector3(2.3,.19,.8),P.WALL_TRIM)
+		if absf(x)<STREET*.5:
+			for side: float in [-1,1]:
+				box(root,Vector3(side*.59,1.1,.096),Vector3(.098,2.2,.134),P.METAL)
+				_rod(root,Vector3(side*.88,1.89,.04),Vector3(side*.88,2.25,.63),.043,P.STEEL)
+			box(root,Vector3(0,.18,.105),Vector3(.92,.21,.019),P.METAL)
+			box(root,Vector3(0,1.48,.102),Vector3(.55,.54,.014),P.WINDOW_NIGHT)
+			for bar in range(-2,3):
+				box(root,Vector3(bar*.108,1.48,.122),Vector3(.018,.58,.024),P.STEEL)
+			box(root,Vector3(-.8,1.34,.055),Vector3(.192,.32,.11),P.METAL)
+			for button in 4:
+				box(root,Vector3(-.8,1.246+button*.06,.119),Vector3(.13,.029,.018),P.PLASTIC_BEIGE)
 		if i%2 and absf(x)>10:
 			_fire_escape(root,w*.22)
 
@@ -427,17 +501,39 @@ func _shelter() -> void:
 	for side in [-1,1]:
 		for z in [0,1.12]:
 			box(root,Vector3(1.93*side,1.19,z),Vector3(.075,2.38,.075),P.METAL,true)
+			box(root,Vector3(1.93*side,.061,z),Vector3(.143,.122,.143),P.STEEL)
+		for y: float in [.17,1.04,2.26]:
+			box(root,Vector3(1.93*side,y,.56),Vector3(.064,.048,1.12),P.METAL)
 		box(root,Vector3(1.93*side,1.23,.56),Vector3(.04,2.12,1.12),P.GLASS_TINT,true)
 		box(root,Vector3(1.08*side,.23,.43),Vector3(.09,.46,.37),P.METAL_DARK)
+		box(root,Vector3(1.08*side,.035,.43),Vector3(.21,.07,.48),P.STEEL)
+		_rod(root,Vector3(1.08*side,.33,.17),Vector3(1.08*side,1.01,.17),.064,P.METAL_DARK)
+		_rod(root,Vector3(1.08*side,.49,.59),Vector3(1.08*side,.71,.59),.043,P.STEEL)
+		_rod(root,Vector3(1.08*side,.71,.59),Vector3(1.08*side,.71,.23),.046,P.STEEL)
+		box(root,Vector3(1.59*side,2.29,.61),Vector3(.066,.085,1.43),P.STEEL)
 	box(root,Vector3(0,1.22,0),Vector3(3.86,2.14,.045),P.GLASS_TINT,true)
 	box(root,Vector3(0,2.39,.61),Vector3(4.1,.18,1.57),P.GRIME_GREEN,true)
-	box(root,Vector3(0,.48,.45),Vector3(2.92,.1,.45),P.WOOD,true)
-	box(root,Vector3(0,.82,.22),Vector3(2.92,.34,.06),P.WOOD)
+	box(root,Vector3(0,2.37,1.397),Vector3(4.12,.094,.05),P.METAL_LIGHT)
+	solid(root,Vector3(0,.48,.45),Vector3(2.92,.1,.45))
+	for i in 5:
+		var z := .27+i*.09
+		var wood := P.WOOD_LIGHT if i%3==0 else P.WOOD
+		box(root,Vector3(0,.48,z),Vector3(2.92,.1,.082),wood)
+		for x: float in [-1.08,1.08]:
+			_rod(root,Vector3(x,.528,z),Vector3(x,.534,z),.021,P.STEEL)
+	for i in 3:
+		box(root,Vector3(0,.71+i*.114,.22),Vector3(2.92,.103,.06),P.WOOD)
+	for x: float in [-1.62,0,1.62]:
+		box(root,Vector3(x,1.21,.025),Vector3(.042,2.22,.052),P.METAL)
+	for y: float in [.16,1.04,2.26]:
+		box(root,Vector3(0,y,.019),Vector3(3.86,.048,.06),P.METAL)
 	box(root,Vector3(.97,1.58,.073),Vector3(.93,.98,.07),P.METAL_DARK)
 	box(root,Vector3(.97,1.58,.116),Vector3(.79,.86,.02),P.PAPER_AGED)
 	for i in 7:
 		box(root,Vector3(.97,1.32+i*.086,.134),Vector3(.64,.021,.01),P.METAL)
-	box(root,Vector3(-2.4,1.24,2.1),Vector3(.063,2.48,.063),P.METAL_LIGHT,true)
+	solid(root,Vector3(-2.4,1.24,2.1),Vector3(.063,2.48,.063))
+	_rod(root,Vector3(-2.4,0,2.1),Vector3(-2.4,2.48,2.1),.071,P.METAL_LIGHT)
+	_rod(root,Vector3(-2.4,0,2.1),Vector3(-2.4,.125,2.1),.154,P.STEEL)
 	box(root,Vector3(-2.4,2.3,2.1),Vector3(.066,.72,.72),P.FLAG_NAVY)
 	sign_label(root,Vector3(-2.45,2.3,2.1),"BUS\nSTOP",.184,P.COLD_WHITE,-HALF)
 
@@ -455,13 +551,39 @@ func _alley() -> void:
 		box(wall,Vector3(0,h*.5,-depth*.5),Vector3(END,h,depth),P.DARK_BRICK,true)
 		box(wall,Vector3(0,.23,.025),Vector3(END,.46,.05),P.CONCRETE)
 		box(wall,Vector3(0,h,.02),Vector3(END,.15,.23),P.WALL_TRIM)
+		_service_wall(wall,h)
 	# Close the back of the shop facing the courtyard.
 	box(paving,Vector3(-half-Store.WIDTH*.5,1.55,-END*.5+.1),Vector3(Store.WIDTH,3.1,.2),P.DARK_BRICK,true)
 
 
+func _service_wall(root: StaticBody3D, height: float) -> void:
+	var base := Vector3(-2.95,.28,.108)
+	_rod(root,base,Vector3(base.x,height,base.z),.111,P.METAL)
+	_rod(root,base,base+Vector3(0,-.16,.14),.111,P.METAL)
+	for i in ceili(height/2):
+		var clamp_pos := base+Vector3.UP*(i*2+.42)
+		_rod(root,clamp_pos,clamp_pos+Vector3.UP*.054,.136,P.STEEL)
+		box(root,clamp_pos+Vector3(0,.027,-.068),Vector3(.19,.048,.091),P.STEEL)
+	var meter := Vector3(1.78,1.39,.087)
+	box(root,meter,Vector3(.38,.53,.174),P.METAL)
+	box(root,meter+Vector3.BACK*.091,Vector3(.344,.49,.016),P.STEEL)
+	_rod(root,meter+Vector3.BACK*.1,meter+Vector3.BACK*.158,.203,P.METAL_LIGHT)
+	_rod(root,meter+Vector3.BACK*.159,meter+Vector3.BACK*.167,.164,P.PLASTIC_BEIGE)
+	box(root,meter+Vector3(0,.017,.17),Vector3(.106,.034,.009),P.COAL)
+	for dx: float in [-.11,.11]:
+		_rod(root,Vector3(meter.x+dx,.05,.093),Vector3(meter.x+dx,2.68,.093),.032,P.STEEL)
+		_rod(root,Vector3(meter.x+dx,2.68,.093),Vector3(meter.x+dx,2.68,0),.032,P.STEEL)
+
+
 func _utilities(root: StaticBody3D, x: float) -> void:
 	for i in 2:
-		box(root,Vector3(x+i*.29,5.2,.19),Vector3(.13,10.4,.14),P.METAL_DARK,true)
+		var foot := Vector3(x+i*.29,0,.19)
+		solid(root,foot+Vector3.UP*5.2,Vector3(.13,10.4,.14))
+		_rod(root,foot,foot+Vector3.UP*10.4,.14,P.METAL_DARK)
+		for j in 4:
+			var clip := foot+Vector3.UP*(.46+j*2.74)
+			_rod(root,clip,clip+Vector3.UP*.085,.166,P.METAL)
+			box(root,clip+Vector3(0,.04,-.11),Vector3(.065,.062,.17),P.METAL)
 	box(root,Vector3(x-1.1,2.4,.23),Vector3(1.55,.72,.45),P.METAL)
 	for i in 5:
 		box(root,Vector3(x-1.1,2.16+.115*i,.46),Vector3(1.32,.065,.025),P.COAL)
@@ -513,7 +635,16 @@ func _yard() -> void:
 		var jamb := Vector3(edge-side*.135,1.36,-COURT.y*.5+.09)
 		box(ground,jamb,Vector3(.21,2.72,.22),P.FADED_BEIGE)
 		box(ground,jamb+Vector3.DOWN*1.13,Vector3(.34,.46,.33),P.CONCRETE)
+		box(ground,jamb+Vector3.UP*1.22,Vector3(.31,.12,.32),P.CONCRETE)
+		var brace := jamb+Vector3(0,.57,.105)
+		_rod(ground,brace,brace+Vector3(0,.72,.72),.044,P.STEEL)
+		box(ground,brace,Vector3(.098,.24,.037),P.METAL_DARK)
 		_facade("HouseWing",Vector3(edge+side*frontage*.5,0,HOUSE.z),0,frontage,3,P.OLD_BRICK)
+	var threshold := Vector3(HOUSE.x,.018,-COURT.y*.5+.54)
+	box(ground,threshold,Vector3(1.43,.012,.73),P.COAL)
+	for i in range(-12,13):
+		box(ground,threshold+Vector3(.054*i,.008,0),Vector3(.03,.007,.65),P.METAL_DARK)
+	box(ground,Vector3(HOUSE.x,2.74,-COURT.y*.5+1.065),Vector3(3.01,.14,.04),P.METAL)
 	# Align the windows with their neighbours independently of the vestibule ceiling.
 	var upper := _facade("HouseUpper",HOUSE+Vector3.UP*STOREY,0,House.VEST_WIDTH,2,P.OLD_BRICK,false)
 	var gap := STOREY-2.6
@@ -524,8 +655,24 @@ func _yard() -> void:
 	box(roof,Vector3(0,3*STOREY,-2.7),Vector3(COURT.x,.12,5.0),P.STEEL)
 	var bins := zone("Dumpsters",Vector3(1.26-COURT.x*.5,0,-END-1.3))
 	for i in 2:
-		box(bins,Vector3(0,.59,-i*1.31),Vector3(1.64,1.18,1.06),P.GRIME_GREEN,true)
-		box(bins,Vector3(0,1.21,-i*1.31),Vector3(1.72,.12,1.15),P.COAL)
+		var base := Vector3(0,0,-i*1.31)
+		solid(bins,base+Vector3.UP*.59,Vector3(1.64,1.18,1.06))
+		box(bins,base+Vector3.UP*.65,Vector3(1.64,1,1.06),P.GRIME_GREEN)
+		box(bins,base+Vector3.UP*1.14,Vector3(1.7,.07,1.11),P.METAL)
+		_rod(bins,base+Vector3(-.84,1.21,-.54),base+Vector3(.84,1.21,-.54),.055,P.STEEL)
+		for side: float in [-1,1]:
+			var lid := base+Vector3(side*.43,1.21,0)
+			box(bins,lid,Vector3(.85,.088,1.15),P.COAL)
+			for rib in range(-2,3):
+				box(bins,lid+Vector3(.15*rib,.05,0),Vector3(.068,.036,.98),P.METAL_DARK)
+			box(bins,base+Vector3(side*.85,.76,0),Vector3(.1,.16,.8),P.METAL)
+			box(bins,base+Vector3(side*.851,.76,.403),Vector3(.067,.11,.012),P.BLACK)
+			for dz: float in [-.38,.38]:
+				var wheel := base+Vector3(side*.68,.085,dz)
+				_rod(bins,wheel-Vector3.RIGHT*.05,wheel+Vector3.RIGHT*.05,.17,P.COAL)
+				box(bins,wheel+Vector3.UP*.055,Vector3(.13,.104,.057),P.STEEL)
+		for x: float in [-.68,-.24,.24,.68]:
+			box(bins,base+Vector3(x,.66,.54),Vector3(.064,.88,.044),P.WALL_TRIM)
 
 
 func _court_path(ground: StaticBody3D) -> void:
@@ -571,7 +718,26 @@ func _street_details() -> void:
 	]
 	for i in sites.size():
 		var base := sites[i]
-		box(street,base+Vector3.UP*.01,Vector3(1.05,.02,1.05),P.DARK_BROWN)
+		box(street,base+Vector3.UP*.01,Vector3(1.05,.02,1.05),P.WOOD_DARK)
+		if base.z>0:
+			for side: float in [-1,1]:
+				box(street,base+Vector3(side*.51,.022,0),Vector3(.04,.024,1.06),P.STEEL)
+				box(street,base+Vector3(0,.022,side*.51),Vector3(.98,.024,.04),P.STEEL)
+				for slot in range(-7,8):
+					var gap := .22 if absi(slot)<4 else .0
+					box(street,base+Vector3(slot*.065,.024,side*(.5+gap)*.5),Vector3(.028,.014,.5-gap),P.METAL)
 		solid(street,base+Vector3.UP*1.25,Vector3(.34,2.5,.34))
 		trees.add_autumn_tree(base,6.6 + .35*(i%3),107+i)
-	lamp(street,Vector3(2.6,3.2,-END-3.2),P.STAIR_BULB,1.15,6)
+	var pendant := Vector3(2.6,3.46,-END-3.2)
+	for side: float in [-1,1]:
+		var anchor := Vector3(side*COURT.x*.5,4.48,pendant.z)
+		var last := pendant+Vector3.UP*.28
+		for j in range(1,9):
+			var t := j/8.0
+			var point := (pendant+Vector3.UP*.28).lerp(anchor,t)-Vector3.UP*.65*t*(1-t)
+			_rod(street,last,point,.018,P.COAL)
+			last = point
+	_rod(street,pendant,pendant+Vector3.UP*.29,.043,P.STEEL)
+	_batch(street,_round,material(P.METAL_DARK),pendant,Vector3(.51,.22,.51),Vector3.ZERO)
+	_batch(street,_round,material(P.STAIR_BULB,true),pendant-Vector3.UP*.1,Vector3(.31,.21,.31),Vector3.ZERO)
+	lamp(street,pendant-Vector3.UP*.26,P.STAIR_BULB,1.15,6)

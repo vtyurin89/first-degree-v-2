@@ -36,12 +36,21 @@ const APARTMENT := "block:anna_apartment"
 signal apartment_requested(id: String)
 var _shade := SphereMesh.new()
 var _mount := CylinderMesh.new()
-var _tube := CylinderMesh.new()
-var _round := SphereMesh.new()
 var _section := CapsuleMesh.new()
 var _wheel := TorusMesh.new()
 var _leaf_materials := {}
 static var _timber_maps: Array[Texture2D] = []
+
+
+static func contains_view(pos: Vector3) -> bool:
+	if pos.y < 0 or pos.y >= STOREYS*FLOOR:
+		return false
+	var depth := -pos.z
+	if depth < VEST:
+		return depth > .3 and absf(pos.x) < VEST_WIDTH*.5 and pos.y < FLOOR
+	if depth <= HEAD:
+		return pos.x >= WEST and pos.x <= EAST
+	return depth <= BACK and absf(pos.x) <= HALF_WIDTH
 
 
 func _ready() -> void:
@@ -56,14 +65,6 @@ func _ready() -> void:
 
 
 func _finishes() -> void:
-	_tube.top_radius = .5
-	_tube.bottom_radius = .5
-	_tube.height = 1
-	_tube.radial_segments = 16
-	_round.radius = .5
-	_round.height = 1
-	_round.radial_segments = 16
-	_round.rings = 8
 	_section.height = 1
 	_section.radius = .08
 	_section.radial_segments = 12
@@ -246,12 +247,6 @@ func _build_timber_maps() -> void:
 	for map: Image in [tint,rough,relief]:
 		map.generate_mipmaps()
 		_timber_maps.append(ImageTexture.create_from_image(map))
-
-
-func _rod(root: StaticBody3D, a: Vector3, b: Vector3, diameter: float, color: Color) -> void:
-	var axis := b-a
-	var turn := Quaternion(Vector3.UP,axis.normalized()).get_euler()
-	_batch(root,_tube,material(color),(a+b)*.5,Vector3(diameter,axis.length(),diameter),turn)
 
 
 func _rail(root: StaticBody3D, a: Vector3, b: Vector3) -> void:
@@ -466,14 +461,15 @@ func _notice_board(root: StaticBody3D) -> void:
 func _neighbor_door(root: StaticBody3D, x: float, rear: bool, mat: Color) -> void:
 	var face := -HEAD if rear else -VEST
 	var side := 1.0 if rear else -1.0
-	closed_door(root,Vector3(x,0,face),0.0 if rear else PI,OAK,false)
-	_casing(root,Vector3(x,0,face),side*.085)
+	var inset := face-side*.12
+	closed_door(root,Vector3(x,0,inset),0.0 if rear else PI,OAK,false)
+	_casing(root,Vector3(x,0,face),0)
 	for dx: float in [-.22,.22]:
 		for y: float in [.51,1.54]:
-			var panel := Vector3(x+dx,y,face+side*.105)
+			var panel := Vector3(x+dx,y,inset+side*.105)
 			box(root,panel,Vector3(.38,.8,.012),OAK)
 			box(root,panel+Vector3.BACK*side*.008,Vector3(.33,.74,.01),P.WOOD)
-	_hardware(root,Vector3(x,0,face+side*.1),side,.37)
+	_hardware(root,Vector3(x,0,inset+side*.1),side,.37)
 	box(root,Vector3(x+.64*side,1.28,face+side*.025),Vector3(.075,.13,.05),P.PLASTIC_BEIGE)
 	box(root,Vector3(x+.64*side,1.28,face+side*.056),Vector3(.04,.04,.015),P.COAL)
 	var rug := Vector3(x,.006,face+side*.4)
@@ -481,48 +477,92 @@ func _neighbor_door(root: StaticBody3D, x: float, rear: bool, mat: Color) -> voi
 	box(root,rug+Vector3.UP*.007,Vector3(.8,.004,.4),mat)
 
 
+func _unit_number(root: StaticBody3D, x: float, rear: bool, number: int) -> void:
+	var side := 1.0 if rear else -1.0
+	var wall := -HEAD if rear else -VEST
+	var center := Vector3(x+.84*side,1.56,wall+.016*side)
+	box(root,center,Vector3(.254,.125,.032),BRASS)
+	box(root,center+Vector3.BACK*.018*side,Vector3(.24,.112,.006),P.COAL)
+	for dx: float in [-.107,.107]:
+		_batch(root,_round,material(BRASS),center+Vector3(dx,0,.022*side),Vector3(.011,.011,.007),Vector3.ZERO)
+	sign_label(root,center+Vector3.BACK*.024*side,str(number),.085,P.PAPER,0.0 if rear else PI)
+
+
+func _occluder(root: Node3D, center: Vector3, size: Vector3) -> void:
+	var shape := BoxOccluder3D.new()
+	shape.size = size-Vector3.ONE*.01
+	var blocker := OccluderInstance3D.new()
+	blocker.occluder = shape
+	blocker.position = center
+	root.add_child(blocker)
+
+
+func _hall_wall(root: StaticBody3D, left: float, right: float, rear: bool, door_x: float, anna := false) -> void:
+	var face := -HEAD if rear else -VEST
+	var side := 1.0 if rear else -1.0
+	var depth := .16 if rear else .28
+	var z := face-side*depth*.5
+	var half := DOOR_W*.5+.04 if anna else .55
+	# A thin continuous backing seals the recess without blocking the door trigger.
+	var back := Vector3((left+right)*.5,FLOOR*.5,face-side*(depth-.012))
+	var size := Vector3(right-left,FLOOR,.024)
+	solid(root,back,size)
+	box(root,Vector3(door_x,1.08,back.z),Vector3(half*2,2.16,.023),P.COAL)
+	_occluder(root,back,size)
+	var lintel := FLOOR-2.16
+	box(root,Vector3(door_x,FLOOR-lintel*.5,z),Vector3(half*2,lintel,depth),PLASTER,true)
+	for span: Vector2 in [Vector2(left,door_x-half),Vector2(door_x+half,right)]:
+		var width := span.y-span.x
+		var x := (span.x+span.y)*.5
+		box(root,Vector3(x,FLOOR*.5,z),Vector3(width,FLOOR,depth),PLASTER,true)
+		_baseboard(root,x,width,face,side)
+
+
+func _baseboard(root: StaticBody3D, x: float, width: float, face: float, side: float) -> void:
+	for y in [.07,.148]:
+		box(root,Vector3(x,y,face+side*(.012 if y < .1 else .008)),Vector3(width,.14 if y < .1 else .024,.024),OAK)
+
+
 func _hall(level: int) -> void:
 	var floor_root := zone("Floor%d" % (level+1), Vector3.UP*level*FLOOR)
+	var first := (level+1)*100+1
 	var z := -HALL_AXIS
 	_tiled_floor(floor_root,Vector3(HALL_CENTER,-.1,z),HALL_WIDTH,HALL)
+	_occluder(floor_root,Vector3(HALL_CENTER,-.1,z),Vector3(HALL_WIDTH,.2,HALL))
 	for side: float in [-1,1]:
 		var end_x := WEST if side < 0 else EAST
 		box(floor_root,Vector3(end_x+side*.08,FLOOR*.5,z),Vector3(.16,FLOOR,HALL),PLASTER,true)
+		_occluder(floor_root,Vector3(end_x+side*.08,FLOOR*.5,z),Vector3(.16,FLOOR,HALL))
 		for y in [.07,.148]:
 			box(floor_root,Vector3(end_x-side*(.022 if y < .1 else .016),y,z),Vector3(.04,.14 if y < .1 else .024,HALL),OAK)
 		var width := absf(end_x)-HALF_WIDTH
 		var rear_x := side*(HALF_WIDTH+width*.5)
-		box(floor_root,Vector3(rear_x,FLOOR*.5,-HEAD-.08),Vector3(width,FLOOR,.16),PLASTER,true)
+		_hall_wall(floor_root,rear_x-width*.5,rear_x+width*.5,true,rear_x)
 		_neighbor_door(floor_root,rear_x,true,P.CARPET_OFFICE if level==1 else P.WOOD_LIGHT)
+		_unit_number(floor_root,rear_x,true,first if side<0 else first+1)
 		if level == 0:
 			var w := absf(end_x)-VEST_WIDTH*.5
 			box(floor_root,Vector3(side*(VEST_WIDTH+w)*.5,FLOOR*.5,-VEST+.08),Vector3(w,FLOOR,.16),PLASTER,true)
+			_baseboard(floor_root,side*(VEST_WIDTH+w)*.5,w,-VEST,-1)
 	if level > 0:
-		box(floor_root,Vector3(HALL_CENTER,FLOOR*.5,-VEST+.14),Vector3(HALL_WIDTH+.32,FLOOR,.28),PLASTER,true)
+		_hall_wall(floor_root,WEST-.16,0,false,NEIGHBOR_X)
+		_hall_wall(floor_root,0,EAST+.16,false,APARTMENT_X,level==STOREYS-1)
 		_neighbor_door(floor_root,NEIGHBOR_X,false,P.FLAG_NAVY)
+		_unit_number(floor_root,NEIGHBOR_X,false,first+2)
+		_unit_number(floor_root,APARTMENT_X,false,first+3)
 		if level == STOREYS-1:
-			var apartment := zone("Apartment",Vector3(APARTMENT_X,0,-VEST-.055),PI,floor_root)
-			var door := doorway(apartment,APARTMENT,Vector3.ZERO,apartment_requested.emit,_apartment_leaf())
-			_casing(apartment,Vector3.ZERO,.135,DOOR_W*.5+.04)
+			var apartment := zone("Apartment",Vector3(APARTMENT_X,0,-VEST+.055),PI,floor_root)
+			var door := doorway(apartment,APARTMENT,Vector3.ZERO,apartment_requested.emit,_apartment_leaf(),.11)
+			_casing(apartment,Vector3.ZERO,.055,DOOR_W*.5+.04)
 			door._trigger.prompt_key = "PROMPT_APARTMENT"
 			_guard(floor_root,-AXIS,-HEAD,FLIGHT)
 		else:
 			_neighbor_door(floor_root,APARTMENT_X,false,P.DARK_BROWN)
 	if level == STOREYS-1:
 		box(floor_root,Vector3(HALL_CENTER,FLOOR-.1,z),Vector3(HALL_WIDTH,.2,HALL),P.CONCRETE,true)
-	# Keep the central landing open. Continue the baseboard along both corridor arms.
-	for side: float in [-1,1]:
-		var end := absf(WEST if side < 0 else EAST)
-		for rear in [false,true]:
-			var start := HALF_WIDTH if rear else (VEST_WIDTH*.5 if level == 0 else 0.0)
-			var face := -HEAD if rear else -VEST
-			var inset := 1.0 if rear else -1.0
-			var length := end-start
-			var x := side*(start+length*.5)
-			for y in [.07,.148]:
-				box(floor_root,Vector3(x,y,face+inset*(.022 if y < .1 else .016)),Vector3(length,.14 if y < .1 else .024,.04),OAK)
+		_occluder(floor_root,Vector3(HALL_CENTER,FLOOR-.1,z),Vector3(HALL_WIDTH,.2,HALL))
 	for x in [-8.8,-4.3,0.0,3.85]:
-		_fixture(floor_root,Vector3(x,FLOOR-.2,z),.45 if level==1 else .54,x==0.0 or (level==STOREYS-1 and x==3.85))
+		_fixture(floor_root,Vector3(x,FLOOR-.2,z),.45 if level==1 else .54,x==0.0)
 	_conduit(floor_root,Vector3(-3.6-level*.42,0,-HEAD))
 	if level == 1:
 		var mark := Vector3(-2.83,1.56,-HEAD+.003)
@@ -542,7 +582,9 @@ func _shaft() -> void:
 	var h := STOREYS*FLOOR
 	for side in [-1,1]:
 		box(shaft,Vector3(side*(HALF_WIDTH+.09),h*.5,-(BACK+HEAD)*.5),Vector3(.18,h,BACK-HEAD),PLASTER,true)
+		_occluder(shaft,Vector3(side*(HALF_WIDTH+.09),h*.5,-(BACK+HEAD)*.5),Vector3(.18,h,BACK-HEAD))
 	box(shaft,Vector3(0,h*.5,-BACK-.09),Vector3(HALF_WIDTH*2,h,.18),PLASTER,true)
+	_occluder(shaft,Vector3(0,h*.5,-BACK-.09),Vector3(HALF_WIDTH*2,h,.18))
 	# Heating risers along the rear wall.
 	for x: float in [.93,1.08]:
 		var foot := Vector3(x,0,-BACK+.11)
@@ -572,6 +614,7 @@ func _stairs(level: int) -> void:
 	var y := level*FLOOR
 	var mid := zone("Landing%d" % (level+1),Vector3(0,y+FLOOR*.5,-TURN-LANDING*.5))
 	_tiled_floor(mid,Vector3(0,-.1,0),HALF_WIDTH*2,LANDING)
+	_occluder(mid,Vector3(0,-.1,0),Vector3(HALF_WIDTH*2,.2,LANDING))
 	for side in [-1,1]:
 		var x: float = side*(HALF_WIDTH-.01)
 		box(mid,Vector3(x-side*.005,.065,0),Vector3(.03,.13,LANDING),OAK)

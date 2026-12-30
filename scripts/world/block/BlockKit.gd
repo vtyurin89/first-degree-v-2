@@ -7,6 +7,25 @@ const DOOR_H := 2.15
 var _materials := {}
 var _batches := {}
 var _cube := BoxMesh.new()
+var _tube := CylinderMesh.new()
+var _round := SphereMesh.new()
+
+
+func _init() -> void:
+	_tube.top_radius = .5
+	_tube.bottom_radius = .5
+	_tube.height = 1
+	_tube.radial_segments = 16
+	_round.radius = .5
+	_round.height = 1
+	_round.radial_segments = 16
+	_round.rings = 8
+
+
+func _rod(root: StaticBody3D, a: Vector3, b: Vector3, diameter: float, color: Color) -> void:
+	var axis := b-a
+	var turn := Quaternion(Vector3.UP,axis.normalized()).get_euler()
+	_batch(root,_tube,material(color),(a+b)*.5,Vector3(diameter,axis.length(),diameter),turn)
 
 
 # A module owns a compound collider and its own batches, so it can be moved as a unit.
@@ -143,7 +162,7 @@ func leaf_part(leaf: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
 	leaf.add_child(piece)
 
 
-func doorway(root: StaticBody3D, id: String, pos: Vector3, callback := Callable(), visual: Node3D = null) -> Door3D:
+func doorway(root: StaticBody3D, id: String, pos: Vector3, callback := Callable(), visual: Node3D = null, frame_depth := .26) -> Door3D:
 	var door := Door3D.new()
 	door.interact_id = id
 	door.name = id.get_slice(":", 1).to_pascal_case()
@@ -162,6 +181,6 @@ func doorway(root: StaticBody3D, id: String, pos: Vector3, callback := Callable(
 			leaf_part(door.leaf_visual,part[0],part[1],part[2])
 	root.add_child(door)
 	for side in [-1,1]:
-		box(root, pos + Vector3(side * (DOOR_W / 2 + .04),1.1,0), Vector3(.08,2.2,.26), P.METAL_DARK)
-	box(root, pos + Vector3(0,2.19,0), Vector3(DOOR_W,.08,.26), P.METAL_DARK)
+		box(root, pos + Vector3(side * (DOOR_W / 2 + .04),1.1,0), Vector3(.08,2.2,frame_depth), P.METAL_DARK)
+	box(root, pos + Vector3(0,2.19,0), Vector3(DOOR_W,.08,frame_depth), P.METAL_DARK)
 	return door
