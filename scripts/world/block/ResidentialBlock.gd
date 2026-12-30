@@ -81,6 +81,12 @@ func _legacy_stairs(local: Vector3) -> Vector3:
 	return local
 
 
+# Group glass across facades by lamp colour. The station shader reads blind
+# position and lighting state from each MultiMesh instance.
+var _windows := {}
+const WINDOW_LAMPS := [Color("ffc688"),Color("d7ad85"),Color("8295a4")]
+
+
 func _ready() -> void:
 	if GameManager.arrival == "bus_stop":
 		GameManager.time_of_day = GameManager.TimeOfDay.NIGHT
@@ -94,6 +100,7 @@ func _ready() -> void:
 	_alley()
 	_yard()
 	_street_details()
+	_bake_windows()
 	var store := Store.new()
 	store.name = "CornerStore"
 	store.position.x = SHOP
@@ -245,7 +252,9 @@ func _strip(start: float, end: float, z: float) -> void:
 		var root := _facade("Facade%d_%d" % [x,z],Vector3(x,0,z),PI if z else 0.0,w,3+i%3,brick)
 		# Close exposed party walls above the lower adjoining roofs.
 		var h := (3+i%3)*STOREY
-		box(root,Vector3(0,h*.5,-4.1),Vector3(w-.04,h,7.7),brick)
+		# Leave room for the recessed windows facing the courtyard.
+		var back := END-.26 if start == PASSAGE*.5 and i == 0 else 7.95
+		box(root,Vector3(0,h*.5,-(back+.25)*.5),Vector3(w-.04,h,back-.25),brick)
 		box(root,Vector3(0,h,-4.04),Vector3(w-.14,.18,7.9),P.STEEL)
 		var variant := posmod(i+roundi(start)+roundi(z*.5),3)
 		_roofline(root,w,h,brick,variant,7.95)
@@ -303,23 +312,76 @@ func _roof_details(root: StaticBody3D, w: float, h: float, brick: Color, style: 
 func _facade(id: String, pos: Vector3, yaw: float, w: float, floors: int, brick: Color, ground := true) -> StaticBody3D:
 	var root := zone(id,pos,yaw)
 	var h := floors*STOREY
-	box(root,Vector3(0,h*.5,-.13),Vector3(w,h,.26),brick,ground)
 	if ground:
+		solid(root,Vector3(0,h*.5,-.13),Vector3(w,h,.26))
 		box(root,Vector3(0,.26,-.08),Vector3(w,.52,.23),P.CONCRETE)
 		box(root,Vector3(0,3.03,-.07),Vector3(w,.16,.32),P.METAL)
 	var columns := maxi(1,floori(w/2.38))
-	for i in columns:
-		var x := w*((i+.5)/columns-.5)
-		for j in floors:
+	var bay := w/columns
+	for j in floors:
+		var y := j*STOREY
+		# Full-width courses above and below the recessed openings.
+		box(root,Vector3(0,y+.455,-.13),Vector3(w,.91,.26),brick)
+		box(root,Vector3(0,y+2.87,-.13),Vector3(w,.56,.26),brick)
+		for i in columns:
+			var x := (i+.5)*bay-w*.5
+			var center := Vector3(x,y+1.75,-.13)
 			if ground and j==0 and absf(x)<1.28:
+				box(root,center,Vector3(bay,1.68,.26),brick)
 				continue
-			var center := Vector3(x,1.75+j*STOREY,.04)
-			var on := posmod(i*13+j*7+roundi(pos.x*3+pos.z),17)<3
-			box(root,center,Vector3(1.25,1.68,.11),P.COAL)
-			box(root,center+Vector3(0,0,.062),Vector3(1.05,1.49,.02),P.FADED_BEIGE if on else P.WINDOW_NIGHT,false,Vector3.ZERO,on)
-			box(root,center+Vector3(0,.14,.086),Vector3(1.12,.063,.04),P.WALL_TRIM)
-			box(root,center+Vector3(0,-.83,.04),Vector3(1.39,.11,.22),P.CONCRETE)
+			var jamb := (bay-1.25)*.5
+			for side: float in [-1,1]:
+				box(root,center+Vector3(side*(bay-jamb)*.5,0,0),Vector3(jamb,1.68,.26),brick)
+			var key := hash(Vector3i(roundi(pos.x*10),roundi(pos.z*10),j*columns+i))
+			_window(root,center,key,brick)
 	return root
+
+
+func _window(root: StaticBody3D, center: Vector3, key: int, brick: Color) -> void:
+	var trim := P.WALL_TRIM if brick == P.OLD_BRICK else P.METAL_DARK
+	box(root,center,Vector3(1.25,1.68,.07),trim)
+	box(root,center+Vector3(0,.09,.062),Vector3(1.11,.058,.04),trim)
+	if brick == P.DARK_BRICK:
+		box(root,center+Vector3(0,0,.059),Vector3(.041,1.51,.034),trim)
+	box(root,center+Vector3(0,-.85,.105),Vector3(1.41,.11,.32),P.CONCRETE)
+	var lintel := P.CONCRETE if brick == P.DARK_BRICK else brick
+	box(root,center+Vector3(0,.91,.115),Vector3(1.43,.14,.115),lintel)
+
+	var lit := posmod(key,100)<19
+	var tone := posmod(key>>10,5)
+	var tint: Color = WINDOW_LAMPS[tone if lit and tone<WINDOW_LAMPS.size() else 0]
+	var style := posmod(key>>16,5)
+	var pane := root.transform * Transform3D(Basis.IDENTITY,center+Vector3(0,0,.038))
+	if not _windows.has(tint):
+		_windows[tint] = []
+	_windows[tint].append([pane,Color(1,style,1 if lit else 0,1)])
+
+
+func _bake_windows() -> void:
+	var glass := QuadMesh.new()
+	glass.size = Vector2(1.09,1.5)
+	for tint in _windows:
+		var panes: Array = _windows[tint]
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.use_custom_data = true
+		batch.mesh = glass
+		batch.instance_count = panes.size()
+		for i in panes.size():
+			batch.set_instance_transform(i,panes[i][0])
+			batch.set_instance_custom_data(i,panes[i][1])
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://shaders/yard_window.gdshader")
+		mat.set_shader_parameter("glass",P.STEEL)
+		mat.set_shader_parameter("fabric",P.CURTAIN_BLIND)
+		mat.set_shader_parameter("lamp",tint)
+		mat.set_shader_parameter("evening",true)
+		var group := MultiMeshInstance3D.new()
+		group.multimesh = batch
+		group.material_override = mat
+		group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(group)
+	_windows.clear()
 
 
 func _fire_escape(root: StaticBody3D, x: float, top_level := 2) -> void:
